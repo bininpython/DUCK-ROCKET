@@ -22,7 +22,7 @@
     if (lastSnap) S.hist.push(lastSnap);
     if (S.hist.length > 120) S.hist.shift();
     lastSnap = s; S.fut = [];
-    B.store.set(KEY, S.proj);
+    B.store.set(KEY, S.proj); DR.Studio.remember(S);
     updUndo();
   }, 450);
   const updUndo = () => {
@@ -59,7 +59,7 @@
   const drawVP = () => {
     if (!S.M) return;
     if (S.vmode === 'cad') ctx.cad.set(S.M, S.sel);
-    else if (S.vmode === '3d') ctx.c3.set(DR.Asm.build(S.M, { xray: B.$('#xray').checked }), S.sel);
+    else if (S.vmode === '3d') ctx.c3.set(DR.Studio.model(S), S.sel);
     else ctx.draw.set(S.M, B.$('#cut').checked, S.sel);
   };
   const setVMode = (m) => {
@@ -67,6 +67,7 @@
     B.store.set('duckrocket.vista.v1', S.vmode);
     const vp = B.$('#vp');
     vp.dataset.mode = S.vmode;
+    DR.Studio.panel(S);
     vp.querySelectorAll('[data-vmode]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.vmode === S.vmode)));
     vp.querySelectorAll('.vpv').forEach((el) => el.toggleAttribute('hidden', el.dataset.v !== S.vmode));
     B.$('#vpLegend').innerHTML = S.vmode === '3d' ? 'Arraste: girar · roda ou pinça: zoom · Shift ou botão direito: mover · clique: editar peça'
@@ -196,7 +197,7 @@
       const raw = JSON.parse(await B.readFile(f));
       if (!Array.isArray(raw.stages)) return B.toast('Escolha um projeto de foguete.');
       S.work = 'foguete';
-      S.hist.push(snapshot()); S.proj = raw; S.cloud = null; persistLink(); afterLoad(); lastSnap = snapshot();
+      S.hist.push(snapshot()); S.proj = P.normalize(raw); DR.Studio.reset(S); S.cloud = null; persistLink(); afterLoad(); lastSnap = snapshot();
       if (S.tab !== 'projeto' && S.tab !== 'impressao') location.hash = '#projeto';
       B.toast('Projeto aberto: ' + (S.proj.name || f.name));
     } catch (e) { B.toast('Não consegui ler este arquivo (.duck.json esperado).'); }
@@ -205,17 +206,18 @@
   /* ---------- início ---------- */
   const persistLink = () => B.store.set(LKEY, links);
   /* carrega um projeto (da nuvem, de um modelo…) mantendo o atual no histórico */
-  const load = (data, cloudMeta, newName) => {
+  const load = (data, cloudMeta, newName, recentId) => {
     if (!Array.isArray(data.stages)) return B.toast('Projeto incompatível.');
     if (S.tab !== 'projeto' && S.tab !== 'impressao') location.hash = '#projeto';
     S.hist.push(snapshot());
     S.proj = P.normalize(U.clone(data));
     if (newName) S.proj.name = newName;
+    DR.Studio.reset(S,recentId);
     S.cloud = cloudMeta || null; persistLink();
     S.sel = null; afterLoad(); lastSnap = snapshot();
   };
 
-  const showWelcome = () => { const dlg = B.$('#dlgNew'); if (dlg.showModal) { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', ''); };
+  const showWelcome = () => { DR.Studio.recent(S); const dlg = B.$('#dlgNew'); if (dlg.showModal) { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', ''); };
 
   /* ---------- início ---------- */
   const init = async () => {
@@ -225,6 +227,7 @@
     const lk = B.store.get(LKEY);
     if (lk && lk.id) links.foguete = lk; else if (lk) links = Object.assign(links, lk);
     S.proj = P.normalize(S.proj);
+    S.proj.localKey ||= U.uid();
     lastSnap = snapshot();
     ctx.draw = DR.Draw(B.$('#rocketSvg'));
     ctx.draw.onPick(pick);
@@ -232,6 +235,7 @@
     ctx.cad.onPick(pick);
     ctx.c3 = DR.Cad3D(B.$('#cad3d'));
     ctx.c3.onPick(pick);
+    DR.Studio.bind(S,{ctx,commit,load,showWelcome,setVMode,saveFile,svgDownload,zipAll,drawVP});
     S.vmode = B.store.get('duckrocket.vista.v1') || 'lateral';
     ctx.v3d = DR.Viewer3D(B.$('#cv3d'), B.$('#ov3d'));
 

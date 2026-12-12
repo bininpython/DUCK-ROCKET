@@ -4,7 +4,7 @@ const path = require('path');
 const out = process.argv[2] || '/tmp/shots';
 require('fs').mkdirSync(out, { recursive: true });
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({channel:process.env.CHROME_CHANNEL});
   const errs = [];
   const run = async (vp, tag) => {
     const pg = await b.newPage({ viewport: vp, deviceScaleFactor: 1 });
@@ -13,7 +13,7 @@ require('fs').mkdirSync(out, { recursive: true });
     await pg.route(/fonts\.(googleapis|gstatic)\.com|supabase\.co/, (r) => r.abort());
     await pg.goto('file://' + path.join(__dirname, '..', 'index.html'));
     await pg.click('[data-tpl="duck2"]');
-    await pg.waitForTimeout(400);
+    await pg.click('button[data-level=pro]'); await pg.waitForTimeout(400);
     await pg.screenshot({ path: `${out}/${tag}_lateral.png` });
     // cotas
     await pg.click('[data-vmode="cad"]'); await pg.waitForTimeout(200);
@@ -38,7 +38,7 @@ require('fs').mkdirSync(out, { recursive: true });
     const span = pg.locator('#props [data-path$="fins.span"]').first();
     await span.fill('90');
     await span.dispatchEvent('input');
-    await pg.waitForTimeout(60);
+    await pg.waitForFunction(n=>document.querySelector('#cad3d').toDataURL().length!==n,before,{timeout:5000});
     const after = await pg.evaluate(() => document.querySelector('#cad3d').toDataURL().length);
     await pg.screenshot({ path: `${out}/${tag}_3d_edit.png` });
     const k0 = await pg.evaluate(() => document.querySelector('#kpis').innerText.replace(/\s+/g, ' '));

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const core = ['util', 'motors', 'geometry', 'project', 'aero', 'checks', 'calc', 'coach', 'assembly', 'solid', 'flight'].map((f) => `src/core/${f}.js`);
-const ui = ['base', 'icons', 'draw', 'cad2d', 'cad3d', 'viewer3d', 'editor', 'builder', 'views', 'flightview', 'cloud', 'app'].map((f) => `src/ui/${f}.js`);
+const ui = ['base', 'icons', 'draw', 'cad2d', 'cad3d', 'viewer3d', 'editor', 'builder', 'views', 'flightview', 'studio', 'cloud', 'app'].map((f) => `src/ui/${f}.js`);
 const read = (f) => readFileSync(join(root, f), 'utf8');
 
 const js0 = [...core, ...ui].map((f) => `/* ===== ${f} ===== */\n${read(f)}`).join('\n');

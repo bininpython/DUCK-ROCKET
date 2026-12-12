@@ -578,6 +578,45 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
 }
 #reportCad{display:none}@media print{#reportCad{display:block;width:100%;max-height:72mm;background:black;print-color-adjust:exact}body[data-tab=simulacao] main{margin:0}body[data-tab=simulacao] .flightStats{margin:6px 0}}
 
+.studioBar,#viewActions:not([hidden]),#inspector{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.studioBar{justify-content:space-between;margin:0 0 12px}
+#viewActions{padding:4px 10px 10px}
+#cube{position:absolute;right:8px;top:8px;width:66px;height:66px;z-index:2;cursor:pointer}
+body[data-level=pro] #coach{display:none}
+#inspector button[aria-pressed=true],#viewActions button[aria-pressed=true],[data-star][aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+#props[inert]{opacity:.55}
+#contextHelp:not(:empty){flex-basis:100%;padding:10px;border-left:2px solid var(--accent);font-size:14px}
+#contextHelp svg{width:32px;height:32px;color:var(--accent);vertical-align:middle}
+#contextHelp p{margin:4px 0}
+.advancedFields{grid-column:1/-1}
+.advancedFields summary{cursor:pointer;color:var(--accent);padding:8px 0}
+#contextHelp select,#output select{background:#111;color:white;max-width:100%;padding:8px}
+#output,#versions,#recent:not(:empty){padding:20px}
+#output h3,#versions form,#output form{margin:22px 0 8px}
+#output button{margin:3px 0}
+.recentGrid{display:flex;gap:10px;overflow-x:auto;padding-top:12px}
+.recentGrid>div{position:relative;min-width:175px;border:1px solid var(--line)}
+.recentGrid button{background:none;cursor:pointer;border:0}
+.miniProject{padding:16px;width:100%;text-align:left}
+.miniProject b,.miniProject small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:132px}
+.miniProject small{color:var(--muted);margin-top:4px}
+[data-star]{position:absolute;top:0;right:0;font-size:21px}
+@media(max-width:520px){.studioBar{gap:4px}.studioBar .btn,.studioBar .seg button{font-size:11px;padding:6px;letter-spacing:0}.studioBar .seg{order:3}}
+
+dialog.welcome{max-height:90dvh;overflow:auto} .pal[draggable=true]:enabled{cursor:grab}
+@media(max-width:600px){
+header .bar{gap:5px 10px;padding:6px 10px}
+header .brand{font-size:13px;letter-spacing:.12em;gap:5px}
+header .brand img{width:30px;height:30px}
+header .pname{min-width:0;flex:1 1 100px;text-align:right;font-size:14px;padding:6px}
+header .actions{width:100%;gap:4px;justify-content:space-between}
+header .actions .btn{min-width:34px;padding:6px 8px}
+header .user-chip{max-width:82px;overflow:hidden;white-space:nowrap;padding:0 6px;font-size:11px}
+header nav.tabs{padding:0 6px;justify-content:space-between}
+header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px 3px}
+#cube{width:46px;height:46px}
+}
+
 </style>
 </head>
 <body>
@@ -608,6 +647,7 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
 <main>
   <!-- ============ PROJETO ============ -->
   <section class="view" id="v-projeto">
+    <div class="studioBar"><button class="btn small" id="library">Projetos</button><div class="seg"><button data-level="basic">Iniciante</button><button data-level="pro">Avançado</button></div><button class="btn small" id="exports">Exportar ↗</button></div>
     <div class="coach" id="coach" aria-live="polite"></div>
     <div class="ws">
       <aside class="card ws-left">
@@ -636,7 +676,8 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
             <button class="btn small ghost" id="fit3" title="Enquadrar (ou duplo clique)">Enquadrar</button>
           </div>
         </div>
-        <div class="vp-body">
+        <div id="viewActions" hidden></div><div class="vp-body">
+          <canvas id="cube" width="144" height="144" hidden title="Clique para alternar a orientação"></canvas>
           <svg id="rocketSvg" class="vpv" data-v="lateral" role="img" aria-label="Desenho lateral do foguete"></svg>
           <svg id="cadSvg" class="vpv" data-v="cad" role="img" aria-label="Desenho técnico cotado do foguete" hidden></svg>
           <canvas id="cad3d" class="vpv" data-v="3d" tabindex="0" aria-label="Foguete em 3D. Arraste para girar, role para aproximar." hidden></canvas>
@@ -646,7 +687,7 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
       </div>
       <aside class="ws-right">
         <div class="card props" id="props"></div>
-        <div class="tipbox" id="tips"></div>
+        <div id="inspector"></div><div class="tipbox" id="tips"></div>
       </aside>
     </div>
 
@@ -711,6 +752,8 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
         <li><div><b>Ajustar estabilidade:</b> muda aletas, tubo e lastro até o foguete ficar com cerca de 1,6 calibre, com o motor cheio e vazio.</div></li>
         <li><div><b>Impressão 3D:</b> baixe os STL de cada peça, já com encaixes, e siga a ordem de impressão.</div></li>
       </ol>
+      <h3>Modos de edição</h3><p>Iniciante exibe o passo a passo e agrupa os campos adicionais. Avançado abre as propriedades e oferece uma régua longitudinal em Medir. Arraste uma peça da paleta para a montagem ou toque nela para adicionar. Em 3D, selecione a peça e use Focar peça. O bloqueio protege o painel de edição durante esta sessão.</p>
+      <h3>Projetos</h3><p>Os oito projetos recentes e seus favoritos ficam neste navegador. Em Nuvem, Versões recupera uma cópia de até 20 revisões anteriores. Excluir um projeto na nuvem também exclui as versões dele.</p>
       <h3>Simulação</h3><p>Fixe uma curva como referência antes de editar o projeto. Volte à simulação para comparar as duas versões. A linha tracejada representa a referência.</p>
       <h3>Arquivos e nuvem</h3>
       <p>Salvar baixa o foguete em .duck.json. Abrir recupera o arquivo. Na Nuvem você pode compartilhar uma cópia pública.</p>
@@ -737,11 +780,11 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
 </main>
 
 <dialog id="dlgNew" class="welcome">
-  <div class="hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Logo Duck Rocket"><div><h2>Novo foguete</h2><p>Escolha um modelo ou comece do zero. O assistente explica cada etapa.</p></div></div>
-  <div class="opts" id="tplList"></div>
+  <div class="hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Logo Duck Rocket"><div><h2>Meus projetos</h2><p>Escolha um modelo ou comece do zero. O assistente explica cada etapa.</p></div></div>
+  <div id="recent"></div><div class="opts" id="tplList"></div>
   <div class="foot"><span class="muted" style="font-size:14px">O projeto atual fica no histórico: use Desfazer para voltar.</span><button class="btn" id="dlgClose">Fechar</button></div>
 </dialog>
-<div class="toast" id="toast" role="status"></div>
+<dialog class="welcome" id="output"></dialog><dialog class="welcome" id="versions"></dialog><div class="toast" id="toast" role="status"></div>
 <script>
 /* ===== src/core/util.js ===== */
 /* Duck Rocket — utilidades compartilhadas (sem dependências) */
@@ -3103,6 +3146,20 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
         const yv = z * cp - y1 * sp, d = y1 * cp + z * sp; // d: profundidade (maior = mais longe)
         return [ox + x1 * sc, oy - yv * sc, d];
       };
+      if(!model.world){
+        const cube=document.getElementById('cube'), g=cube.getContext('2d');
+        g.clearRect(0,0,144,144);
+        const vertices=Array.from({length:8},(_,i)=>{
+          const [x,y,d]=P(i&1?1:-1,i&2?1:-1,i&4?1:-1);
+          return [72+(x-ox)*35/sc,72+(y-oy)*35/sc,d];
+        });
+        const faces=[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];
+        const depth=f=>f.reduce((s,i)=>s+vertices[i][2],0);
+        for(const f of faces.sort((a,b)=>depth(b)-depth(a))){
+          g.beginPath();for(const i of f)g.lineTo(...vertices[i].slice(0,2));g.closePath();
+          g.fillStyle=f.includes(4)&&f.includes(7)?'#fd6502':'#242931';g.fill();g.strokeStyle='#ddd';g.lineWidth=2;g.stroke();
+        }
+      }
       const ink = css('--ink', '#e9ecf1'), grid = css('--line', 'rgba(255,255,255,.1)');
 
       // chão (grade) e sombra do eixo
@@ -3240,6 +3297,16 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
       set(m, selKey) { const first = !model || !!model.world !== !!(m && m.world); model = m; items = m ? prep(m) : null; sel = selKey || null; if (first && m && m.world) { yaw = 0.65; pitch = 0.55; } kick(); },
       select(k) { sel = k || null; kick(); },
       view(name) { const v = VIEWS[name]; if (!v) return; yaw = v[0]; pitch = v[1]; spin = false; kick(); },
+      focus(key){
+        const points=items.filter(o=>o.part===key).flatMap(o=>o.pts);
+        if(!points.length)return DR.UI.toast('Selecione uma peça visível em 3D.');
+        const zs=points.map(p=>p[2]), lo=Math.min(...zs),hi=Math.max(...zs);
+        yaw=.6;pitch=0;spin=false;
+        const h=canvas.clientHeight,w=canvas.clientWidth;
+        const scale=Math.min(.86*h/Math.max(model.L,model.rmax*3.2),.8*w/(2*model.rmax+1));
+        zoom=Math.min(8,.7*h/(scale*Math.max(hi-lo,2*model.R)),.7*w/(scale*2*model.rmax));
+        pan=[0,(lo+hi)*.5*zoom*scale];kick();
+      },
       fit() { zoom = 1; pan = [0, 0]; kick(); },
       spin(on) { spin = on === undefined ? !spin : !!on; kick(); return spin; },
       onPick(f) { onPick = f; },
@@ -3531,15 +3598,25 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
     if (S.addStage == null || S.addStage >= p.stages.length) S.addStage = 0;
     B.$('#addStageBox').innerHTML = p.stages.length > 1
       ? `<label for="addStage">Em:</label><select id="addStage">${p.stages.map((s, i) => `<option value="${i}" ${i === S.addStage ? 'selected' : ''}>${B.esc(s.name)}</option>`).join('')}</select>` : '';
-    B.$('#palette').innerHTML = K.palette(p, S.addStage).map((o) => `<button class="pal" data-add="${o.kind}" ${o.why ? 'disabled' : ''} title="${B.esc(o.why || o.desc)}">${I[o.kind] || ''}<span>${B.esc(o.label)}</span></button>`).join('');
+    B.$('#palette').innerHTML = K.palette(p, S.addStage).map((o) => `<button draggable="true" class="pal" data-add="${o.kind}" ${o.why ? 'disabled' : ''} title="${B.esc(o.why || o.desc)}">${I[o.kind] || ''}<span>${B.esc(o.label)}</span></button>`).join('');
   };
 
   /* ---------- propriedades + dicas ---------- */
   Bd.props = (S) => {
+    if(!validKey(S,S.sel)) S.sel='nose';
     const c = E.component(S.proj, S.sel || 'nose');
     B.$('#props').innerHTML = `<h3><span class="ic">${c.icon}</span>${B.esc(c.title)}</h3><div style="margin-top:12px">${c.html}</div>${c.foot ? `<div style="margin-top:12px">${c.foot}</div>` : ''}`;
+    if(document.body.dataset.level==='basic'){
+      for(const group of B.$$('#props .fields')){
+        const extra=Array.from(group.children).filter(f=>f.matches('.f')&&!f.querySelector('[type=color]')).slice(3);
+        if(!extra.length)continue;
+        const more=document.createElement('details');more.className='advancedFields';
+        more.innerHTML='<summary>Mais propriedades</summary>';more.append(...extra);group.append(more);
+      }
+    }
   };
   Bd.tips = (S) => {
+    DR.Studio.panel(S);
     const t = K.tips(S, S.sel || 'nose');
     B.$('#tips').innerHTML = `<h4>${I.tip} Dicas</h4><ul>${t.map((x) => `<li>${B.esc(x)}</li>`).join('')}</ul>`;
   };
@@ -3865,6 +3942,180 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
 })(globalThis.DR);
 
 
+/* ===== src/ui/studio.js ===== */
+(function(DR){
+  const B=DR.UI, $=B.$, D=DR.Studio={}, key='duck.studio.recent';
+  let api, pro=!!B.store.get('duck.pro'), exploded=false, hidden=new Set(), faded=new Set(), locked=new Set();
+  const part=k=>(k||'nose').replace(/^tube-/,'stage-');
+  const entries=()=>B.store.get(key)||[];
+  const button=(action,title,on=false)=>`<button class="btn small" data-tool="${action}" aria-pressed="${on}">${title}</button>`;
+  D.remember=S=>{
+    const p=S.proj;
+    p.localKey ||= DR.U.uid();
+    const old=entries(), id=p.localKey;
+    const item={id,when:Date.now(),star:!!old.find(x=>x.id===id)?.star,p};
+    const list=[item,...old.filter(x=>x.id!==id)];
+    try{ localStorage.setItem(key,JSON.stringify(list.filter((x,i)=>i<8||x.star))); }
+    catch{ B.toast('Biblioteca cheia. Salve uma cópia em arquivo.'); }
+  };
+  D.reset=(S,id)=>{
+    hidden.clear();faded.clear();locked.clear();exploded=false;
+    S.proj.localKey=id||DR.U.uid();D.remember(S);
+  };
+  D.recent=S=>{
+    const cards=entries().sort((a,b)=>Number(b.star)-Number(a.star));
+    $('#recent').innerHTML=cards.length?`<h3>Recentes neste navegador</h3><div class="recentGrid">${cards.map(({p,star,when},i)=>{
+      const r=Math.max(3,Math.min(16,p.body.D*86/(p.nose.L+p.stages.reduce((n,s)=>n+s.L,0))));
+      const col=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#fd6502';
+      return `<div><button class="miniProject" data-recent="${i}"><svg viewBox="0 0 180 50"><g transform="translate(6 25)"><path fill="${col(p.nose.color)}" d="M0 0 Q12 ${-r} 36 ${-r} V${r} Q12 ${r} 0 0"/><rect x="37" y="${-r}" width="122" height="${2*r}" fill="${col(p.stages[0].color)}"/>${p.stages.at(-1).fins.n?`<path d="M120 ${-r}L161 -22V${-r} M120 ${r}L161 22V${r}" fill="${col(p.nose.color)}"/>`:''}</g></svg><b>${B.esc(p.name)}</b><small>${new Date(when).toLocaleDateString('pt-BR')}</small></button><button data-star="${i}" aria-label="Favorito" aria-pressed="${star}">${star?'★':'☆'}</button></div>`;
+    }).join('')}</div>`:'';
+    $('#recent').onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.star!=null){
+        const item=cards[b.dataset.star];item.star=!item.star;
+        B.store.set(key,cards.sort((a,b)=>b.when-a.when));D.recent(S);
+      }else{
+        const item=cards[b.dataset.recent];$('#dlgNew').close();
+        api.load(item.p,null,null,item.id);location.hash='#projeto';
+      }
+    };
+  };
+  D.model=S=>{
+    const m=DR.Asm.build(S.M,{xray:$('#xray').checked||exploded});
+    const gap=m.L*.15;
+    if(hidden.size||exploded||faded.size)m.lines=[];
+    m.polys=m.polys.filter(q=>!hidden.has(q.part));
+    for(const q of m.polys){
+      if(faded.has(q.part))q.alpha=.23;
+      if(exploded){
+        const [type,i]=q.part.split('-'), shift=type==='nose'?0:gap*(1+(+i||0));
+        q.pts=q.pts.map(([x,y,z])=>{
+          const factor=type==='fins'||type==='lug'?1.45:1;
+          return [x+shift,y*factor,z*factor];
+        });
+      }
+    }
+    if(exploded){m.L+=gap*S.M.n;m.rmax*=1.45}
+    return m;
+  };
+  D.panel=S=>{
+    const k=part(S.sel), three=S.vmode==='3d';
+    document.body.dataset.level=pro?'pro':'basic';
+    B.$$('button[data-level]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.level===(pro?'pro':'basic'))));
+    $('#cube').hidden=$('#viewActions').hidden=!three;
+    $('#viewActions').innerHTML=button('explode','Explodir',exploded)+button('focus','Focar peça')+button('reset','Restaurar vista');
+    $('#props').inert=locked.has(k);
+    const available=three&&S.M&&DR.Asm.build(S.M,{xray:true}).polys.some(q=>q.part===k);
+    $('#inspector').innerHTML=button('lock',locked.has(k)?'Desbloquear':'Bloquear edição',locked.has(k))+
+      (available?button('hide',hidden.has(k)?'Mostrar':'Ocultar',hidden.has(k))+button('fade','Transparência',faded.has(k)):'')+
+      (pro&&S.M?button('measure','Medir'):'')+'<div id="contextHelp"></div>';
+    B.$$('#tree [data-del]').forEach(b=>b.disabled=locked.has(part(b.dataset.del)));
+  };
+  function measure(S){
+    const m=S.M, st=DR.Aero.stability(m,m.n-1,[]);
+    const marks=[['Ponta',0],['Fim da coifa',S.proj.nose.L],['CG',st.cg],['CP',st.cp],...m.dims.pos.map((p,i)=>['Base '+(i+1),p.xBot])];
+    const opts=marks.map(([l,v])=>`<option value="${Number(v)}">${l}</option>`).join('');
+    const el=$('#contextHelp');
+    el.innerHTML=`<p>Distância longitudinal</p><select aria-label="De">${opts}</select> → <select aria-label="Até">${opts}</select><p></p>`;
+    const [a,b]=el.querySelectorAll('select');b.selectedIndex=marks.length-1;
+    el.onchange=()=>el.lastChild.textContent=DR.U.fmt(Math.abs(a.value-b.value),2)+' mm';
+    el.onchange();
+  }
+
+  function meshFile(S,index,type){
+    const p=S.M.parts[index], name=B.slug(S.proj.name)+'_'+B.slug(p.name);
+    const points=[], ids=new Map();
+    const faces=DR.Geo.partMesh(p,{res:.1,seg:144}).map(tri=>tri.map(v=>{
+      const id=v.join(' ');
+      if(!ids.has(id)){ids.set(id,points.length);points.push(v)}
+      return ids.get(id);
+    }));
+    if(type==='obj')return B.download(name+'.obj',points.map(v=>'v '+v.join(' ')).concat(faces.map(f=>'f '+f.map(n=>n+1).join(' '))).join('\n'),'text/plain');
+    const files=[
+      {name:'[Content_Types].xml',data:'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'},
+      {name:'_rels/.rels',data:'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'},
+      {name:'3D/3dmodel.model',data:`<model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><object id="1" type="model"><mesh><vertices>${points.map(([x,y,z])=>`<vertex x="${x}" y="${y}" z="${z}"/>`).join('')}</vertices><triangles>${faces.map(([a,b,c])=>`<triangle v1="${a}" v2="${b}" v3="${c}"/>`).join('')}</triangles></mesh></object></resources><build><item objectid="1"/></build></model>`}
+    ];
+    B.download(name+'.3mf',B.zip(files));
+  }
+  function output(S){
+    const dlg=$('#output'), group=(title,opts)=>'<h3>'+title+'</h3>'+opts.map(([a,t])=>button(a,t)).join(' ');
+    dlg.innerHTML='<h2>Exportar</h2>'+group('Projeto',[['json','Duck JSON'],['svg','Desenho SVG'],['png','Vista 3D PNG'],['pdfFlight','Relatório PDF']])+
+      '<h3>Peça para impressão</h3><select aria-label="Peça">'+S.M.parts.map((p,i)=>`<option value="${i}">${B.esc(p.name)}</option>`).join('')+'</select> '+
+      [['stl','STL'],['obj','OBJ'],['3mf','3MF'],['zip','Todas em ZIP']].map(v=>button(...v)).join(' ')+
+      group('Voo virtual',[['pngFlight','Gráfico PNG'],['xlsFlight','Excel'],['csvFlight','CSV']])+'<form method="dialog"><button class="btn">Fechar</button></form>';
+    dlg.onclick=e=>{
+      const a=e.target.dataset.tool;if(!a)return;
+      const i=+dlg.querySelector('select').value;dlg.close();
+      if(a==='json')return api.saveFile();
+      if(a==='zip')return api.zipAll();
+      if(a==='svg'){api.setVMode('cad');return api.svgDownload()}
+      if(a==='png'){api.setVMode('3d');return requestAnimationFrame(()=>$('#cad3d').toBlob(b=>B.download(B.slug(S.proj.name)+'.png',b)))}
+      if(a==='stl'){const p=S.M.parts[i];return B.download(B.slug(p.name)+'.stl',DR.Geo.toSTL(DR.Geo.partMesh(p,{res:.1,seg:144}),p.id),'model/stl')}
+      if(['obj','3mf'].includes(a))return meshFile(S,i,a);
+      window.addEventListener('hashchange',()=>{const b=$('#'+a);if(b)b.click();else B.toast('Confira os requisitos da simulação.')},{once:true});
+      location.hash='#simulacao';
+    };
+    dlg.showModal();
+  }
+  D.bind=(S,a)=>{
+    api=a;
+    $('#exports').onclick=()=>output(S);
+    $('#library').onclick=api.showWelcome;
+    B.$$('button[data-level]').forEach(b=>b.onclick=()=>{
+      pro=b.dataset.level==='pro';B.store.set('duck.pro',pro);D.panel(S);DR.Builder.props(S);
+    });
+    let side=0;
+    $('#cube').onclick=()=>api.ctx.c3.view(['frente','lado','topo','iso'][side++%4]);
+    $('#v-projeto').addEventListener('click',e=>{
+      const a=e.target.dataset.tool,k=part(S.sel); if(!a)return;
+      if(a==='measure')return measure(S);
+      if(a==='focus'){
+        hidden.delete(k);
+        if(!D.model(S).polys.some(q=>q.part===k))$('#xray').checked=true;
+        api.drawVP();D.panel(S);return api.ctx.c3.focus(k);
+      }
+      if(a==='reset'){hidden.clear();faded.clear();exploded=false;$('#xray').checked=false;api.ctx.c3.view('iso');api.ctx.c3.fit()}
+      if(a==='explode')exploded=!exploded;
+      const set={lock:locked,hide:hidden,fade:faded}[a];
+      if(set)set.has(k)?set.delete(k):set.add(k);
+      D.panel(S);api.drawVP();
+    });
+    document.addEventListener('click',e=>{
+      if(!locked.size)return;
+      const b=e.target.closest('[data-add],[data-coach],[data-del]');
+      if(!b)return;
+      const kind=b.dataset.add||b.dataset.kind;
+      if((b.dataset.del&&locked.has(part(b.dataset.del)))||
+        (kind&&locked.has(kind+'-'+S.addStage))||
+        (b.dataset.coach&&b.dataset.coach!=='add')||
+        (b.dataset.del?.startsWith('tube-'))){
+        e.preventDefault();e.stopImmediatePropagation();B.toast('Desbloqueie as peças antes de aplicar esta alteração.');
+      }
+    },true);
+    $('#palette').ondragstart=e=>{
+      const b=e.target.closest('[data-add]');if(b&&!b.disabled)e.dataTransfer.setData('application/x-duck',b.dataset.add);
+    };
+    for(const zone of [$('#vp'),$('#tree')]){
+      zone.ondragover=e=>{if(e.dataTransfer.types.includes('application/x-duck'))e.preventDefault()};
+      zone.ondrop=e=>{
+        e.preventDefault();
+        const kind=e.dataTransfer.getData('application/x-duck');
+        const node=e.target.closest('[data-node]');
+        if(node)DR.Builder.select(S,node.dataset.node);
+        B.$$('#palette [data-add]').find(b=>b.dataset.add===kind)?.click();
+      };
+    }
+    $('#props').onfocusin=e=>{
+      const f=e.target.closest('.f');if(!f)return;
+      const label=f.querySelector('label')?.textContent.replace('?','').trim(), unit=f.querySelector('.u')?.textContent||'';
+      const help=f.querySelector('.help')?.title||({mm:'Medida em milímetros. Dez milímetros equivalem a um centímetro.',g:'Massa em gramas. A tabela de massas soma as contribuições de cada peça.'}[unit]||'A vista é atualizada ao editar este campo.');
+      const icon=DR.Coach.nodes(S.proj).find(n=>n.key===S.sel)?.icon;
+      $('#contextHelp').innerHTML=`<span class="ic">${DR.Icons[icon]||''}</span> <b>${B.esc(label)} · ${B.esc(unit)}</b><p>${B.esc(help)}</p>`;
+    };
+  };
+})(globalThis.DR);
+
 /* ===== src/ui/cloud.js ===== */
 /* Duck Rocket — nuvem (Supabase): conta, projetos e galeria da comunidade.
    Usa só fetch (REST do Supabase), sem bibliotecas. A chave publicável é pública por natureza:
@@ -3999,7 +4250,7 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
     return `<div class="plist">${rows.map((r) => `<div class="pitem"><div><b>${B.esc(r.name)}</b><br><small class="muted">${mine ? 'Atualizado em ' + when(r.updated_at) : 'por ' + B.esc(r.author_name || 'anônimo') + ' · ' + when(r.updated_at)}${r.description ? ' · ' + B.esc(r.description) : ''}</small></div>
       <div class="row">${mine ? `<label class="check" style="min-height:34px;font-size:14px"><input type="checkbox" data-pub="${r.id}" ${r.is_public ? 'checked' : ''}> Público</label>` : ''}
         <button class="btn small primary" data-open="${r.id}" data-mine="${mine ? 1 : 0}">${mine ? 'Abrir' : 'Abrir cópia'}</button>
-        ${mine ? `<button class="btn small ghost" data-delp="${r.id}" aria-label="Excluir ${B.esc(r.name)}">Excluir</button>` : ''}</div>
+        ${mine ? `<button class="btn small" data-history="${r.id}">Versões</button><button class="btn small ghost" data-delp="${r.id}" aria-label="Excluir ${B.esc(r.name)}">Excluir</button>` : ''}</div>
       <div class="chips">${chips(r.summary || {})}${S().cloud && S().cloud.id === r.id ? '<span class="chip" style="background:var(--accent-soft);color:var(--accent)">aberto agora</span>' : ''}</div></div>`).join('')}</div>`;
   };
   const S = () => app.S;
@@ -4065,6 +4316,22 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
       if (t.id === 'cSave') { Cl.saveCurrent(false); return; }
       if (t.id === 'cSaveNew') { Cl.saveCurrent(true); return; }
       if (t.id === 'cRefresh') { cache.mine = null; cache.pub = null; V.render(); return; }
+      if(t.dataset.history){
+        try {
+          const rows=await http('/rest/v1/rocket_versions?select=id,saved_at&project_id=eq.'+t.dataset.history+'&order=saved_at.desc&limit=20');
+          const dlg=B.$('#versions');
+          dlg.innerHTML='<h2>Versões anteriores</h2><p>Abra uma cópia para revisar sem substituir o original.</p>'+ (rows.map(r=>'<button class="btn" data-version="'+r.id+'">'+B.esc(new Date(r.saved_at).toLocaleString('pt-BR'))+'</button>').join(' ')||'Ainda não há versões anteriores.')+'<form method="dialog"><button class="btn">Fechar</button></form>';
+          dlg.onclick=async ev=>{
+            if(!ev.target.dataset.version)return;
+            try{
+              const [r]=await http('/rest/v1/rocket_versions?select=data&id=eq.'+ev.target.dataset.version);
+              app.load(r.data,null,r.data.name+' (versão)');dlg.close();
+            }catch(err){fail(err)}
+          };
+          dlg.showModal();
+        } catch(err){fail(err)}
+        return;
+      }
       const op = t.closest('[data-open]');
       if (op) {
         try {
@@ -4078,7 +4345,7 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
       }
       const dp = t.closest('[data-delp]');
       if (dp) {
-        if (!confirm('Excluir este projeto da nuvem? Isso não pode ser desfeito.')) return;
+        if (!confirm('Excluir este projeto e suas versões anteriores da nuvem? Isso não pode ser desfeito.')) return;
         try { await Cl.deleteProject(dp.dataset.delp); if (S().cloud && S().cloud.id === dp.dataset.delp) { S().cloud = null; app.persistLink(); } cache.mine = null; cache.pub = null; V.render(); B.toast('Projeto excluído.'); } catch (er) { fail(er); }
         return;
       }
@@ -4148,7 +4415,7 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
     if (lastSnap) S.hist.push(lastSnap);
     if (S.hist.length > 120) S.hist.shift();
     lastSnap = s; S.fut = [];
-    B.store.set(KEY, S.proj);
+    B.store.set(KEY, S.proj); DR.Studio.remember(S);
     updUndo();
   }, 450);
   const updUndo = () => {
@@ -4185,7 +4452,7 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
   const drawVP = () => {
     if (!S.M) return;
     if (S.vmode === 'cad') ctx.cad.set(S.M, S.sel);
-    else if (S.vmode === '3d') ctx.c3.set(DR.Asm.build(S.M, { xray: B.$('#xray').checked }), S.sel);
+    else if (S.vmode === '3d') ctx.c3.set(DR.Studio.model(S), S.sel);
     else ctx.draw.set(S.M, B.$('#cut').checked, S.sel);
   };
   const setVMode = (m) => {
@@ -4193,6 +4460,7 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
     B.store.set('duckrocket.vista.v1', S.vmode);
     const vp = B.$('#vp');
     vp.dataset.mode = S.vmode;
+    DR.Studio.panel(S);
     vp.querySelectorAll('[data-vmode]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.vmode === S.vmode)));
     vp.querySelectorAll('.vpv').forEach((el) => el.toggleAttribute('hidden', el.dataset.v !== S.vmode));
     B.$('#vpLegend').innerHTML = S.vmode === '3d' ? 'Arraste: girar · roda ou pinça: zoom · Shift ou botão direito: mover · clique: editar peça'
@@ -4322,7 +4590,7 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
       const raw = JSON.parse(await B.readFile(f));
       if (!Array.isArray(raw.stages)) return B.toast('Escolha um projeto de foguete.');
       S.work = 'foguete';
-      S.hist.push(snapshot()); S.proj = raw; S.cloud = null; persistLink(); afterLoad(); lastSnap = snapshot();
+      S.hist.push(snapshot()); S.proj = P.normalize(raw); DR.Studio.reset(S); S.cloud = null; persistLink(); afterLoad(); lastSnap = snapshot();
       if (S.tab !== 'projeto' && S.tab !== 'impressao') location.hash = '#projeto';
       B.toast('Projeto aberto: ' + (S.proj.name || f.name));
     } catch (e) { B.toast('Não consegui ler este arquivo (.duck.json esperado).'); }
@@ -4331,17 +4599,18 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
   /* ---------- início ---------- */
   const persistLink = () => B.store.set(LKEY, links);
   /* carrega um projeto (da nuvem, de um modelo…) mantendo o atual no histórico */
-  const load = (data, cloudMeta, newName) => {
+  const load = (data, cloudMeta, newName, recentId) => {
     if (!Array.isArray(data.stages)) return B.toast('Projeto incompatível.');
     if (S.tab !== 'projeto' && S.tab !== 'impressao') location.hash = '#projeto';
     S.hist.push(snapshot());
     S.proj = P.normalize(U.clone(data));
     if (newName) S.proj.name = newName;
+    DR.Studio.reset(S,recentId);
     S.cloud = cloudMeta || null; persistLink();
     S.sel = null; afterLoad(); lastSnap = snapshot();
   };
 
-  const showWelcome = () => { const dlg = B.$('#dlgNew'); if (dlg.showModal) { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', ''); };
+  const showWelcome = () => { DR.Studio.recent(S); const dlg = B.$('#dlgNew'); if (dlg.showModal) { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', ''); };
 
   /* ---------- início ---------- */
   const init = async () => {
@@ -4351,6 +4620,7 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
     const lk = B.store.get(LKEY);
     if (lk && lk.id) links.foguete = lk; else if (lk) links = Object.assign(links, lk);
     S.proj = P.normalize(S.proj);
+    S.proj.localKey ||= U.uid();
     lastSnap = snapshot();
     ctx.draw = DR.Draw(B.$('#rocketSvg'));
     ctx.draw.onPick(pick);
@@ -4358,6 +4628,7 @@ body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,sectio
     ctx.cad.onPick(pick);
     ctx.c3 = DR.Cad3D(B.$('#cad3d'));
     ctx.c3.onPick(pick);
+    DR.Studio.bind(S,{ctx,commit,load,showWelcome,setVMode,saveFile,svgDownload,zipAll,drawVP});
     S.vmode = B.store.get('duckrocket.vista.v1') || 'lateral';
     ctx.v3d = DR.Viewer3D(B.$('#cv3d'), B.$('#ov3d'));
 

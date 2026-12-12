@@ -1,48 +1,53 @@
-// Abre o index.html no Chromium, percorre as abas, coleta erros e tira capturas
-// uso: node tests/ui_smoke.cjs [pasta-das-capturas] [largura]
-const { chromium } = require('playwright');
-const path = require('path');
-const out = process.argv[2] || '/tmp/shots';
-const W = +(process.argv[3] || 1360);
-(async () => {
-  const b = await chromium.launch();
-  const pg = await b.newPage({ viewport: { width: W, height: W < 800 ? 820 : 900 }, deviceScaleFactor: 1 });
-  const errs = [];
-  pg.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-  pg.on('console', (m) => { if (m.type() === 'error' && !/fonts|ERR_FAILED|supabase/.test(m.text())) errs.push('console: ' + m.text()); });
-  await pg.route(/fonts\.(googleapis|gstatic)\.com|supabase\.co/, (r) => r.abort());
-  await pg.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
-  await pg.waitForTimeout(800);
-  await pg.click('[data-tpl="duck2"]');
-  await pg.waitForTimeout(500);
-  const shot = (n, full = true) => pg.screenshot({ path: `${out}/${W}_${n}.png`, fullPage: full });
-  for (const t of ['projeto', 'impressao', 'eletronica', 'drone', 'nuvem', 'ajuda']) {
-    await pg.evaluate((h) => { location.hash = h; }, '#' + t);
-    await pg.waitForTimeout(700);
-    await shot(t);
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path'),fs=require('node:fs');
+const out=process.argv[2]||'node_modules/studio-test';
+fs.mkdirSync(out,{recursive:true});
+(async()=>{
+ const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL});
+ try{
+ for(const width of [1440,390]){
+  const pg=await browser.newPage({viewport:{width,height:900}});
+  pg.setDefaultTimeout(5500);
+  const errors=[];
+  pg.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
+  await pg.route(/fonts\.|supabase\.co/,r=>r.abort());
+  await pg.goto(require('url').pathToFileURL(path.resolve('index.html')).href);
+  const click=s=>pg.locator(s).first().click(), tool=k=>click('[data-tool="'+k+'"]');
+  await click('[data-tpl=simples]');
+  await pg.waitForSelector('#coach');
+  await pg.screenshot({path:out+'/'+width+'.png'});
+  assert(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width);
+  await click('button[data-level=pro]');
+  await click('[data-node=nose]');
+  await tool('measure');
+  assert.match(await pg.innerText('#contextHelp'),/mm/);
+  await tool('lock');assert(await pg.$eval('#props',e=>e.inert));await tool('lock');
+  await click('[data-vmode="3d"]');
+  for(const k of ['explode','focus','fade','hide','reset'])await tool(k);
+  await click('#cube');
+  await pg.locator('#palette [data-add=mass]').dragTo(pg.locator('#vp'));
+  await pg.waitForSelector('[data-node^="mass-"]');
+  await pg.fill('#pname','Oficina '+width);await pg.waitForTimeout(650);
+  await click('#library');await click('[data-star]');await click('[data-recent]');
+  assert.equal(await pg.inputValue('#pname'),'Oficina '+width);
+  await click('[href="#simulacao"]');
+  await pg.waitForSelector('#flightChart');
+  await click('#pinFlight');await click('#atEnd');await click('#atPeak');
+  for(let n=1;n<=6;n++)await pg.selectOption('#flightAxis',String(n));
+  await click('#v-simulacao details summary');await pg.fill('#simAlt','300');await click('#flightBody form button');
+  await pg.pdf({path:out+'/report'+width+'.pdf'});
+  if(width===1440){
+    for(const k of ['json','svg','png','obj','3mf','stl','zip','pngFlight','xlsFlight','csvFlight']){
+      await click('nav [href="#projeto"]');await click('#exports');
+      const [d]=await Promise.all([pg.waitForEvent('download'),tool(k)]);
+      await d.saveAs(out+'/'+k);assert(fs.statSync(out+'/'+k).size>50,k);console.log('OK',k);
+    }
   }
-  // foguete
-  await pg.evaluate(() => { location.hash = '#projeto'; });
-  await pg.waitForTimeout(300);
-  console.log('KPIs foguete:', await pg.$eval('#kpis', (e) => e.innerText.replace(/\n/g, ' | ')));
-  for (const m of ['cad', '3d']) { await pg.click(`[data-vmode="${m}"]`); await pg.waitForTimeout(300); await shot('projeto_' + m, false); }
-  // eletrônica: placas, modos
-  await pg.evaluate(() => { location.hash = '#eletronica'; });
-  await pg.waitForTimeout(300);
-  for (const bd of ['esp32', 'pico', 'pi4', 'uno']) { await pg.click(`[data-board="${bd}"]`); await pg.waitForTimeout(200); }
-  await pg.click('[data-add="gps"]'); await pg.waitForTimeout(200);
-  await pg.click('[data-add="oled"]'); await pg.waitForTimeout(200);
-  console.log('KPIs eletrônica:', await pg.$eval('#eKpis', (e) => e.innerText.replace(/\n/g, ' | ')));
-  await shot('eletronica_circ', false);
-  for (const m of ['placa', 'caixa', 'codigo']) { await pg.click(`[data-emode="${m}"]`); await pg.waitForTimeout(400); await shot('eletronica_' + m, false); }
-  await pg.click('[data-emode="caixa"]'); await pg.click('[data-enctype="treno"]'); await pg.waitForTimeout(400); await shot('eletronica_treno', false);
-  await pg.click('[data-emode="circ"]');
-  // drone
-  await pg.evaluate(() => { location.hash = '#drone'; });
-  await pg.waitForTimeout(300);
-  console.log('KPIs drone:', await pg.$eval('#dKpis', (e) => e.innerText.replace(/\n/g, ' | ')));
-  for (const m of ['cotas', '3d', 'ligacoes']) { await pg.click(`[data-dmode="${m}"]`); await pg.waitForTimeout(400); await shot('drone_' + m, false); }
-  await pg.click('[data-dmode="3d"]');
-  console.log(errs.length ? errs.join('\n') : 'sem erros de JS');
-  await b.close();
+  await click('nav [href="#projeto"]');await pg.reload();
+  assert.equal(await pg.getAttribute('body','data-level'),'pro');
+  await click('button[data-level=basic]');assert.deepEqual(errors,[]);
+  console.log('OK',width);await pg.close();
+ }
+ }finally{await browser.close()}
 })();

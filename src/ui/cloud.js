@@ -131,7 +131,7 @@
     return `<div class="plist">${rows.map((r) => `<div class="pitem"><div><b>${B.esc(r.name)}</b><br><small class="muted">${mine ? 'Atualizado em ' + when(r.updated_at) : 'por ' + B.esc(r.author_name || 'anônimo') + ' · ' + when(r.updated_at)}${r.description ? ' · ' + B.esc(r.description) : ''}</small></div>
       <div class="row">${mine ? `<label class="check" style="min-height:34px;font-size:14px"><input type="checkbox" data-pub="${r.id}" ${r.is_public ? 'checked' : ''}> Público</label>` : ''}
         <button class="btn small primary" data-open="${r.id}" data-mine="${mine ? 1 : 0}">${mine ? 'Abrir' : 'Abrir cópia'}</button>
-        ${mine ? `<button class="btn small ghost" data-delp="${r.id}" aria-label="Excluir ${B.esc(r.name)}">Excluir</button>` : ''}</div>
+        ${mine ? `<button class="btn small" data-history="${r.id}">Versões</button><button class="btn small ghost" data-delp="${r.id}" aria-label="Excluir ${B.esc(r.name)}">Excluir</button>` : ''}</div>
       <div class="chips">${chips(r.summary || {})}${S().cloud && S().cloud.id === r.id ? '<span class="chip" style="background:var(--accent-soft);color:var(--accent)">aberto agora</span>' : ''}</div></div>`).join('')}</div>`;
   };
   const S = () => app.S;
@@ -197,6 +197,22 @@
       if (t.id === 'cSave') { Cl.saveCurrent(false); return; }
       if (t.id === 'cSaveNew') { Cl.saveCurrent(true); return; }
       if (t.id === 'cRefresh') { cache.mine = null; cache.pub = null; V.render(); return; }
+      if(t.dataset.history){
+        try {
+          const rows=await http('/rest/v1/rocket_versions?select=id,saved_at&project_id=eq.'+t.dataset.history+'&order=saved_at.desc&limit=20');
+          const dlg=B.$('#versions');
+          dlg.innerHTML='<h2>Versões anteriores</h2><p>Abra uma cópia para revisar sem substituir o original.</p>'+ (rows.map(r=>'<button class="btn" data-version="'+r.id+'">'+B.esc(new Date(r.saved_at).toLocaleString('pt-BR'))+'</button>').join(' ')||'Ainda não há versões anteriores.')+'<form method="dialog"><button class="btn">Fechar</button></form>';
+          dlg.onclick=async ev=>{
+            if(!ev.target.dataset.version)return;
+            try{
+              const [r]=await http('/rest/v1/rocket_versions?select=data&id=eq.'+ev.target.dataset.version);
+              app.load(r.data,null,r.data.name+' (versão)');dlg.close();
+            }catch(err){fail(err)}
+          };
+          dlg.showModal();
+        } catch(err){fail(err)}
+        return;
+      }
       const op = t.closest('[data-open]');
       if (op) {
         try {
@@ -210,7 +226,7 @@
       }
       const dp = t.closest('[data-delp]');
       if (dp) {
-        if (!confirm('Excluir este projeto da nuvem? Isso não pode ser desfeito.')) return;
+        if (!confirm('Excluir este projeto e suas versões anteriores da nuvem? Isso não pode ser desfeito.')) return;
         try { await Cl.deleteProject(dp.dataset.delp); if (S().cloud && S().cloud.id === dp.dataset.delp) { S().cloud = null; app.persistLink(); } cache.mine = null; cache.pub = null; V.render(); B.toast('Projeto excluído.'); } catch (er) { fail(er); }
         return;
       }

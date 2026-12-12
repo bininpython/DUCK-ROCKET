@@ -42,6 +42,7 @@
 <main>
   <!-- ============ PROJETO ============ -->
   <section class="view" id="v-projeto">
+    <div class="studioBar"><button class="btn small" id="library">Projetos</button><div class="seg"><button data-level="basic">Iniciante</button><button data-level="pro">Avançado</button></div><button class="btn small" id="exports">Exportar ↗</button></div>
     <div class="coach" id="coach" aria-live="polite"></div>
     <div class="ws">
       <aside class="card ws-left">
@@ -70,7 +71,8 @@
             <button class="btn small ghost" id="fit3" title="Enquadrar (ou duplo clique)">Enquadrar</button>
           </div>
         </div>
-        <div class="vp-body">
+        <div id="viewActions" hidden></div><div class="vp-body">
+          <canvas id="cube" width="144" height="144" hidden title="Clique para alternar a orientação"></canvas>
           <svg id="rocketSvg" class="vpv" data-v="lateral" role="img" aria-label="Desenho lateral do foguete"></svg>
           <svg id="cadSvg" class="vpv" data-v="cad" role="img" aria-label="Desenho técnico cotado do foguete" hidden></svg>
           <canvas id="cad3d" class="vpv" data-v="3d" tabindex="0" aria-label="Foguete em 3D. Arraste para girar, role para aproximar." hidden></canvas>
@@ -80,7 +82,7 @@
       </div>
       <aside class="ws-right">
         <div class="card props" id="props"></div>
-        <div class="tipbox" id="tips"></div>
+        <div id="inspector"></div><div class="tipbox" id="tips"></div>
       </aside>
     </div>
 
@@ -145,6 +147,8 @@
         <li><div><b>Ajustar estabilidade:</b> muda aletas, tubo e lastro até o foguete ficar com cerca de 1,6 calibre, com o motor cheio e vazio.</div></li>
         <li><div><b>Impressão 3D:</b> baixe os STL de cada peça, já com encaixes, e siga a ordem de impressão.</div></li>
       </ol>
+      <h3>Modos de edição</h3><p>Iniciante exibe o passo a passo e agrupa os campos adicionais. Avançado abre as propriedades e oferece uma régua longitudinal em Medir. Arraste uma peça da paleta para a montagem ou toque nela para adicionar. Em 3D, selecione a peça e use Focar peça. O bloqueio protege o painel de edição durante esta sessão.</p>
+      <h3>Projetos</h3><p>Os oito projetos recentes e seus favoritos ficam neste navegador. Em Nuvem, Versões recupera uma cópia de até 20 revisões anteriores. Excluir um projeto na nuvem também exclui as versões dele.</p>
       <h3>Simulação</h3><p>Fixe uma curva como referência antes de editar o projeto. Volte à simulação para comparar as duas versões. A linha tracejada representa a referência.</p>
       <h3>Arquivos e nuvem</h3>
       <p>Salvar baixa o foguete em .duck.json. Abrir recupera o arquivo. Na Nuvem você pode compartilhar uma cópia pública.</p>
@@ -171,11 +175,11 @@
 </main>
 
 <dialog id="dlgNew" class="welcome">
-  <div class="hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Logo Duck Rocket"><div><h2>Novo foguete</h2><p>Escolha um modelo ou comece do zero. O assistente explica cada etapa.</p></div></div>
-  <div class="opts" id="tplList"></div>
+  <div class="hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Logo Duck Rocket"><div><h2>Meus projetos</h2><p>Escolha um modelo ou comece do zero. O assistente explica cada etapa.</p></div></div>
+  <div id="recent"></div><div class="opts" id="tplList"></div>
   <div class="foot"><span class="muted" style="font-size:14px">O projeto atual fica no histórico: use Desfazer para voltar.</span><button class="btn" id="dlgClose">Fechar</button></div>
 </dialog>
-<div class="toast" id="toast" role="status"></div>
+<dialog class="welcome" id="output"></dialog><dialog class="welcome" id="versions"></dialog><div class="toast" id="toast" role="status"></div>
 <script>
 /*JS*/
 </script>

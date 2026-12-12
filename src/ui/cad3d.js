@@ -89,6 +89,20 @@
         const yv = z * cp - y1 * sp, d = y1 * cp + z * sp; // d: profundidade (maior = mais longe)
         return [ox + x1 * sc, oy - yv * sc, d];
       };
+      if(!model.world){
+        const cube=document.getElementById('cube'), g=cube.getContext('2d');
+        g.clearRect(0,0,144,144);
+        const vertices=Array.from({length:8},(_,i)=>{
+          const [x,y,d]=P(i&1?1:-1,i&2?1:-1,i&4?1:-1);
+          return [72+(x-ox)*35/sc,72+(y-oy)*35/sc,d];
+        });
+        const faces=[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];
+        const depth=f=>f.reduce((s,i)=>s+vertices[i][2],0);
+        for(const f of faces.sort((a,b)=>depth(b)-depth(a))){
+          g.beginPath();for(const i of f)g.lineTo(...vertices[i].slice(0,2));g.closePath();
+          g.fillStyle=f.includes(4)&&f.includes(7)?'#fd6502':'#242931';g.fill();g.strokeStyle='#ddd';g.lineWidth=2;g.stroke();
+        }
+      }
       const ink = css('--ink', '#e9ecf1'), grid = css('--line', 'rgba(255,255,255,.1)');
 
       // chão (grade) e sombra do eixo
@@ -226,6 +240,16 @@
       set(m, selKey) { const first = !model || !!model.world !== !!(m && m.world); model = m; items = m ? prep(m) : null; sel = selKey || null; if (first && m && m.world) { yaw = 0.65; pitch = 0.55; } kick(); },
       select(k) { sel = k || null; kick(); },
       view(name) { const v = VIEWS[name]; if (!v) return; yaw = v[0]; pitch = v[1]; spin = false; kick(); },
+      focus(key){
+        const points=items.filter(o=>o.part===key).flatMap(o=>o.pts);
+        if(!points.length)return DR.UI.toast('Selecione uma peça visível em 3D.');
+        const zs=points.map(p=>p[2]), lo=Math.min(...zs),hi=Math.max(...zs);
+        yaw=.6;pitch=0;spin=false;
+        const h=canvas.clientHeight,w=canvas.clientWidth;
+        const scale=Math.min(.86*h/Math.max(model.L,model.rmax*3.2),.8*w/(2*model.rmax+1));
+        zoom=Math.min(8,.7*h/(scale*Math.max(hi-lo,2*model.R)),.7*w/(scale*2*model.rmax));
+        pan=[0,(lo+hi)*.5*zoom*scale];kick();
+      },
       fit() { zoom = 1; pan = [0, 0]; kick(); },
       spin(on) { spin = on === undefined ? !spin : !!on; kick(); return spin; },
       onPick(f) { onPick = f; },

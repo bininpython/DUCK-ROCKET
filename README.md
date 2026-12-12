@@ -24,3 +24,25 @@ O navegador salva o trabalho localmente. Salvar e Abrir usam arquivos .duck.json
 ## Desenvolvimento
 
 Edite src/core e src/ui. Rode `node tools/build.mjs` com Node 18+ para gerar index.html antes do commit. O simulador está em src/core/flight.js e o painel em src/ui/flightview.js. O histórico SQL fica em supabase/migrations. Os módulos antigos de eletrônica e drones estão fora do pacote gerado.
+
+## Área de trabalho
+
+- **Iniciante** mostra o passo a passo e recolhe propriedades extras. **Avançado** libera a régua entre referências longitudinais e expande os campos. A preferência fica neste navegador.
+- Arraste da paleta para o modelo ou toque na peça para adicionar. A montagem controla o estágio de destino. Use a vista 3D para explorar a montagem explodida, focar, ocultar ou aplicar transparência. O bloqueio é do painel de edição da peça, durante a sessão.
+- **Projetos** mostra miniaturas ilustrativas dos últimos oito projetos locais e favoritos. O botão de estrela mantém o item na lista. Os favoritos ficam no dispositivo. **Nuvem → Meus projetos → Versões** abre uma versão anterior como cópia. O banco guarda até 20 versões anteriores a partir da migração rocket_versions. Ao excluir o original, o histórico associado também é apagado.
+- **Exportar** reúne o documento editável, desenho SVG, captura PNG do modelo, relatório PDF pela impressão do navegador, STL, OBJ e 3MF por peça, ZIP e dados de simulação.
+
+## Testes do editor
+
+Instale Playwright e Chromium para desenvolvimento. Para usar o Chrome local, defina CHROME_CHANNEL=chrome. Execute na raiz:
+
+```sh
+node tools/build.mjs
+node tests/ui_cad.cjs node_modules/ui_cad
+node tests/ui_v2.cjs node_modules/ui_v2
+node tests/ui_smoke.cjs node_modules/ui_smoke
+node tests/exports.cjs
+```
+
+A suíte ui_v2 simula a API da nuvem em memória. A verificação de exportações lê os arquivos produzidos por ui_smoke.
+

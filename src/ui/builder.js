@@ -42,15 +42,25 @@
     if (S.addStage == null || S.addStage >= p.stages.length) S.addStage = 0;
     B.$('#addStageBox').innerHTML = p.stages.length > 1
       ? `<label for="addStage">Em:</label><select id="addStage">${p.stages.map((s, i) => `<option value="${i}" ${i === S.addStage ? 'selected' : ''}>${B.esc(s.name)}</option>`).join('')}</select>` : '';
-    B.$('#palette').innerHTML = K.palette(p, S.addStage).map((o) => `<button class="pal" data-add="${o.kind}" ${o.why ? 'disabled' : ''} title="${B.esc(o.why || o.desc)}">${I[o.kind] || ''}<span>${B.esc(o.label)}</span></button>`).join('');
+    B.$('#palette').innerHTML = K.palette(p, S.addStage).map((o) => `<button draggable="true" class="pal" data-add="${o.kind}" ${o.why ? 'disabled' : ''} title="${B.esc(o.why || o.desc)}">${I[o.kind] || ''}<span>${B.esc(o.label)}</span></button>`).join('');
   };
 
   /* ---------- propriedades + dicas ---------- */
   Bd.props = (S) => {
+    if(!validKey(S,S.sel)) S.sel='nose';
     const c = E.component(S.proj, S.sel || 'nose');
     B.$('#props').innerHTML = `<h3><span class="ic">${c.icon}</span>${B.esc(c.title)}</h3><div style="margin-top:12px">${c.html}</div>${c.foot ? `<div style="margin-top:12px">${c.foot}</div>` : ''}`;
+    if(document.body.dataset.level==='basic'){
+      for(const group of B.$$('#props .fields')){
+        const extra=Array.from(group.children).filter(f=>f.matches('.f')&&!f.querySelector('[type=color]')).slice(3);
+        if(!extra.length)continue;
+        const more=document.createElement('details');more.className='advancedFields';
+        more.innerHTML='<summary>Mais propriedades</summary>';more.append(...extra);group.append(more);
+      }
+    }
   };
   Bd.tips = (S) => {
+    DR.Studio.panel(S);
     const t = K.tips(S, S.sel || 'nose');
     B.$('#tips').innerHTML = `<h4>${I.tip} Dicas</h4><ul>${t.map((x) => `<li>${B.esc(x)}</li>`).join('')}</ul>`;
   };
