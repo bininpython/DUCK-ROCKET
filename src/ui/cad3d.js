@@ -168,7 +168,7 @@
       ctx.globalAlpha = 1;
     };
 
-    const kick = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); if (spin) { yaw += 0.008; kick(); } }); };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); if (spin && canvas.clientWidth && !document.hidden) { yaw += 0.008; kick(); } }); };
 
     const hit = (x, y) => {
       for (let k = drawn.length - 1; k >= 0; k--) {
@@ -203,7 +203,7 @@
       }
       const dx = e.clientX - last[0], dy = e.clientY - last[1];
       moved += Math.abs(dx) + Math.abs(dy);
-      if (mode === 'pan') { pan[0] += dx; pan[1] += dy; }
+      if (mode === 'pan'||canvas.dataset.pan==='true') { pan[0] += dx; pan[1] += dy; }
       else { yaw -= dx * 0.009; pitch = Math.max(-1.55, Math.min(1.55, pitch + dy * 0.009)); }
       last = [e.clientX, e.clientY]; kick();
     });
@@ -234,10 +234,11 @@
       else return;
       e.preventDefault(); kick();
     });
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&spin)kick()});
     new ResizeObserver(() => kick()).observe(canvas);
 
     const api = {
-      set(m, selKey) { const first = !model || !!model.world !== !!(m && m.world); model = m; items = m ? prep(m) : null; sel = selKey || null; if (first && m && m.world) { yaw = 0.65; pitch = 0.55; } kick(); },
+      set(m, selKey) { if(model===m){sel=selKey;kick();return;} const first = !model || !!model.world !== !!(m && m.world); model = m; items = m ? prep(m) : null; sel = selKey || null; if (first && m && m.world) { yaw = 0.65; pitch = 0.55; } kick(); },
       select(k) { sel = k || null; kick(); },
       view(name) { const v = VIEWS[name]; if (!v) return; yaw = v[0]; pitch = v[1]; spin = false; kick(); },
       focus(key){

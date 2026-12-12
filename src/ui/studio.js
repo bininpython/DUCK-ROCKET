@@ -35,7 +35,10 @@
       }
     };
   };
+  let cached;
   D.model=S=>{
+    const signature=JSON.stringify([$('#xray').checked,exploded,[...hidden],[...faded]]);
+    if(cached?.source===S.M&&cached.signature===signature)return cached.mesh;
     const m=DR.Asm.build(S.M,{xray:$('#xray').checked||exploded});
     const gap=m.L*.15;
     if(hidden.size||exploded||faded.size)m.lines=[];
@@ -51,19 +54,23 @@
       }
     }
     if(exploded){m.L+=gap*S.M.n;m.rmax*=1.45}
-    return m;
+    cached={mesh:m,source:S.M,signature};return m;
   };
   D.panel=S=>{
     const k=part(S.sel), three=S.vmode==='3d';
     document.body.dataset.level=pro?'pro':'basic';
     B.$$('button[data-level]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.level===(pro?'pro':'basic'))));
-    $('#cube').hidden=$('#viewActions').hidden=!three;
+    $('#orbitTools').hidden=$('#cube').hidden=$('#viewActions').hidden=!three;
     $('#viewActions').innerHTML=button('explode','Explodir',exploded)+button('focus','Focar peça')+button('reset','Restaurar vista');
     $('#props').inert=locked.has(k);
-    const available=three&&S.M&&DR.Asm.build(S.M,{xray:true}).polys.some(q=>q.part===k);
+    const available=three&&S.M&&k!=='body'&&!DR.Coach.nodes(S.proj).find(n=>n.key===S.sel)?.missing;
+    const inspectorKey=[S.sel,pro,three,available,hidden.has(k),faded.has(k),locked.has(k)].join('/');
+    if($('#inspector').dataset.key!==inspectorKey){
+    $('#inspector').dataset.key=inspectorKey;
     $('#inspector').innerHTML=button('lock',locked.has(k)?'Desbloquear':'Bloquear edição',locked.has(k))+
       (available?button('hide',hidden.has(k)?'Mostrar':'Ocultar',hidden.has(k))+button('fade','Transparência',faded.has(k)):'')+
       (pro&&S.M?button('measure','Medir'):'')+'<div id="contextHelp"></div>';
+    }
     B.$$('#tree [data-del]').forEach(b=>b.disabled=locked.has(part(b.dataset.del)));
   };
   function measure(S){
@@ -117,8 +124,11 @@
     api=a;
     $('#exports').onclick=()=>output(S);
     $('#library').onclick=api.showWelcome;
+    D.level=level=>{
+      pro=level==='pro';B.store.set('duck.pro',pro);D.panel(S);DR.Builder.props(S);
+    };
     B.$$('button[data-level]').forEach(b=>b.onclick=()=>{
-      pro=b.dataset.level==='pro';B.store.set('duck.pro',pro);D.panel(S);DR.Builder.props(S);
+      D.level(b.dataset.level);DR.Guide.save({editor_level:b.dataset.level});
     });
     let side=0;
     $('#cube').onclick=()=>api.ctx.c3.view(['frente','lado','topo','iso'][side++%4]);
@@ -130,7 +140,7 @@
         if(!D.model(S).polys.some(q=>q.part===k))$('#xray').checked=true;
         api.drawVP();D.panel(S);return api.ctx.c3.focus(k);
       }
-      if(a==='reset'){hidden.clear();faded.clear();exploded=false;$('#xray').checked=false;api.ctx.c3.view('iso');api.ctx.c3.fit()}
+      if(a==='reset'){$('#cad3d').dataset.pan='false';$('#orbitTools [aria-pressed]').setAttribute('aria-pressed','false');hidden.clear();faded.clear();exploded=false;$('#xray').checked=false;api.ctx.c3.view('iso');api.ctx.c3.fit()}
       if(a==='explode')exploded=!exploded;
       const set={lock:locked,hide:hidden,fade:faded}[a];
       if(set)set.has(k)?set.delete(k):set.add(k);

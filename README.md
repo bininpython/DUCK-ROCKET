@@ -50,3 +50,20 @@ node tests/exports.cjs
 
 A suíte ui_v2 simula a API da nuvem em memória. A verificação de exportações lê os arquivos produzidos por ui_smoke.
 
+
+## Primeiros passos e acessibilidade
+
+Selecione **Conhecer o editor** na tela inicial ou **Ajuda → Visita guiada** para percorrer as vistas do projeto. Use Voltar e Próximo ou pressione Esc para sair. A busca do glossário aceita siglas e palavras sem acento. Na vista 3D, use + e − para o zoom, setas para girar e o botão de movimento para arrastar com um dedo. No celular, deslize a faixa de etapas para ver as demais.
+
+O modo de edição e a conclusão da visita ficam no dispositivo. Após login, o perfil do Supabase também guarda alterações dessas preferências. A migração editor_preferences mantém as políticas de acesso do perfil.
+
+### Verificações adicionais
+
+```sh
+node tests/ui_guide.cjs node_modules/ui_guide
+node tests/reference.cjs
+node tests/perf.cjs
+```
+
+O ensaio de desempenho alterna 40 seleções no exemplo de dois estágios e mede o trecho síncrono de seleção no Chrome. Não mede o tempo total de apresentação do quadro. A verificação de referência compara a atmosfera com a [aproximação da NASA Glenn](https://www.grc.nasa.gov/www/k-12/airplane/atmosmet.html), a pressão dinâmica com um caso conhecido e a queda livre ideal com a solução analítica. Ela não valida o voo completo com dados experimentais.
+

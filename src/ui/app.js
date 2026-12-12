@@ -175,6 +175,7 @@
   /* ---------- abas ---------- */
   const route = () => {
     const h = (location.hash || '').replace('#', '');
+    if(h&&h!=='projeto')DR.Guide.end();
     S.tab = TABS.includes(h) ? h : 'projeto';
     TABS.forEach((t) => {
       B.$('#v-' + t).classList.toggle('on', t === S.tab);
@@ -184,6 +185,7 @@
     document.body.dataset.tab = S.tab;
     syncName(); updUndo();
     if (S.tab === 'projeto') Bd.props(S);
+    if(S.tab!=='projeto'){ctx.c3.spin(false);B.$('#spin3').setAttribute('aria-pressed','false')}
     if (S.tab === 'simulacao') compute();
     renderAll();
   };
@@ -249,7 +251,9 @@
       return {kind:'foguete', name:S.proj.name, data:{...S.proj,kind:'foguete'}, summary:Cl.summary(S)};
     };
     Cl.View.bind({ S, load, persistLink, current });
+    DR.Guide.bind(S,setVMode);
     Cl.onChange = (sess) => {
+      DR.Guide.session(sess);
       const ch = B.$('#userChip');
       ch.classList.toggle('on', !!sess);
       ch.querySelector('span').textContent = sess ? Cl.name() : 'Entrar';

@@ -85,6 +85,12 @@
 
   /* dados */
   const sel = 'id,name,description,summary,is_public,author_name,created_at,updated_at,user_id';
+  Cl.preferences=(body)=>{
+    const id=Cl.user()?.id;
+    if(!id)return Promise.resolve([]);
+    return http('/rest/v1/profiles?id=eq.'+id+'&select=editor_level,tour_completed',
+      body?{method:'PATCH',body,prefer:'return=representation'}:{});
+  };
   Cl.conditions=()=>http('/rest/v1/flight_conditions?select=name,altitude,temperature,wind,direction&order=name');
   Cl.saveCondition=row=>http('/rest/v1/flight_conditions?on_conflict=user_id,name',{method:'POST',body:{...row,user_id:Cl.user().id},prefer:'resolution=merge-duplicates,return=minimal'});
   Cl.deleteCondition=name=>http('/rest/v1/flight_conditions?user_id=eq.'+Cl.user().id+'&name=eq.'+encodeURIComponent(name),{method:'DELETE',prefer:'return=minimal'});

@@ -14,7 +14,7 @@ const SUPA = 'https://tejmlldcholzntxacggi.supabase.co';
   await pg.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
 
   // ---- Supabase simulado (memória) ----
-  const db = { projects: [], rocket_versions: [], flight_conditions: [] };
+  const db = { profiles:[{id:'11111111-1111-1111-1111-111111111111',editor_level:'basic',tour_completed:false}], projects: [], rocket_versions: [], flight_conditions: [] };
   const user = { id: '11111111-1111-1111-1111-111111111111', email: 'teste@example.com', user_metadata: { display_name: 'Piloto' } };
   const tok = { access_token: 'tok', refresh_token: 'ref', expires_in: 3600, user };
   await pg.route(SUPA + '/**', async (route) => {
@@ -35,7 +35,7 @@ const SUPA = 'https://tejmlldcholzntxacggi.supabase.co';
       return json(200, rows);
     }
     if (m === 'POST') { const row = Object.assign({ id: 'id-' + Math.random().toString(36).slice(2), user_id: user.id, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }, JSON.parse(req.postData())); db[t].push(row); return json(201, [row]); }
-    if (m === 'PATCH') { const r = db[t].find((x) => x.id === id); db.rocket_versions.push({id:'v1',saved_at:r.updated_at,data:r.data}); Object.assign(r, JSON.parse(req.postData()), { updated_at: new Date().toISOString() }); return json(200, [r]); }
+    if (m === 'PATCH') { const r = db[t].find((x) => x.id === id); if(t==='projects')db.rocket_versions.push({id:'v1',saved_at:r.updated_at,data:r.data}); Object.assign(r, JSON.parse(req.postData()), { updated_at: new Date().toISOString() }); return json(200, [r]); }
     if (m === 'DELETE') { db[t] = db[t].filter((x) => x.id !== id); return json(204, {}); }
   });
 
@@ -97,6 +97,9 @@ const SUPA = 'https://tejmlldcholzntxacggi.supabase.co';
   console.log('chip:', await pg.$eval('#userChip', (e) => e.textContent.trim()));
   // A nuvem agora abre diretamente no projeto de foguete. await pg.waitForTimeout(200);
   await pg.evaluate(()=>DR.App.load(DR.Project.templates.simples.make(),null));
+  await pg.click('button[data-level=pro]');
+  await pg.waitForTimeout(300);
+  if(db.profiles[0].editor_level!=='pro')throw Error('Preferência não sincronizada');
   await pg.click('nav [href="#simulacao"]');
   await pg.click('#flightBody details:first-of-type summary');
   pg.once('dialog',d=>d.accept('Teste da conta'));

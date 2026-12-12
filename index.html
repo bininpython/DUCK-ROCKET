@@ -627,6 +627,39 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
 #flightBody .spread.controls{flex-wrap:wrap;gap:8px}
 @media print{#path3{max-height:88mm}#pathHint{display:none}}
 
+#startGuide{margin:14px 20px 0}
+#tour:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:2px solid var(--accent);padding:12px 16px;background:#151515;scroll-margin-top:calc(var(--hdr,0px) + 10px)}
+#tour>div:first-child{flex:1 1 340px}
+#tour b,#terms svg{color:var(--accent)}
+#tour p,#terms p{margin:4px 0 0;font-size:15px;line-height:1.45}
+.tutorialFocus{outline:1px solid var(--accent);outline-offset:2px}
+.tourActive #coach{display:none}
+#orbitTools:not([hidden]){position:absolute;z-index:2;right:9px;top:80px;display:grid;gap:4px}
+#orbitTools button{color:#eee;background:#101010;border:1px solid #ffffff30;width:36px;height:36px;cursor:pointer;font-size:20px}
+#orbitTools button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+#cad3d[data-pan=true]{cursor:move}
+#illustrated{margin:24px 0}
+#findTerm{width:100%;background:#101010;padding:12px;color:white;border:1px solid var(--line);margin:12px 0}
+#terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:6px 24px}
+#terms article{display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+#terms svg{width:78px;flex:none}
+#terms p{color:#c3c6ca}
+.massDetail summary,#v-ajuda summary{cursor:pointer;letter-spacing:.09em;text-transform:uppercase;font-size:13px;font-weight:600}
+#massTable{margin-top:12px}
+@media(max-width:760px){
+ #coach .stepper{display:flex;flex-wrap:nowrap;overflow-x:auto;width:100%;min-width:0}
+ #coach .st{flex:none;font-size:11px;letter-spacing:.03em}
+ #coach .spread{display:block;min-width:0}
+ #coach .spread>span{display:none}
+ #coach .now{gap:8px}
+ #coach .now p{font-size:14px}
+ #coach{min-width:0;grid-template-columns:minmax(0,1fr);gap:8px}
+ #orbitTools:not([hidden]){top:54px;gap:3px}
+ #tour{scroll-margin-top:5px}
+ #terms svg{width:60px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -658,6 +691,7 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
   <!-- ============ PROJETO ============ -->
   <section class="view" id="v-projeto">
     <div class="studioBar"><button class="btn small" id="library">Projetos</button><div class="seg"><button data-level="basic">Iniciante</button><button data-level="pro">Avançado</button></div><button class="btn small" id="exports">Exportar ↗</button></div>
+    <aside id="tour" hidden aria-label="Visita guiada"></aside>
     <div class="coach" id="coach" aria-live="polite"></div>
     <div class="ws">
       <aside class="card ws-left">
@@ -687,6 +721,7 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
           </div>
         </div>
         <div id="viewActions" hidden></div><div class="vp-body">
+          <div id="orbitTools" hidden><button aria-label="Aproximar">+</button><button aria-label="Afastar">−</button><button aria-label="Mover modelo" aria-pressed="false">✥</button></div>
           <canvas id="cube" width="144" height="144" hidden title="Clique para alternar a orientação"></canvas>
           <svg id="rocketSvg" class="vpv" data-v="lateral" role="img" aria-label="Desenho lateral do foguete"></svg>
           <svg id="cadSvg" class="vpv" data-v="cad" role="img" aria-label="Desenho técnico cotado do foguete" hidden></svg>
@@ -710,10 +745,10 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
         <h3 style="margin-bottom:10px">Alertas do projeto</h3>
         <div class="alerts" id="alerts"></div>
       </div>
-      <div class="card">
-        <h3 style="margin-bottom:6px">Massas</h3>
+      <details class="card massDetail">
+        <summary>Massas por peça</summary>
         <div id="massTable" class="scroll"></div>
-      </div>
+      </details>
     </div>
   </section>
 
@@ -750,7 +785,10 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
   <!-- ============ AJUDA ============ -->
   <section class="view" id="v-ajuda">
     <div class="prose">
-      <h2>Como usar o Duck Rocket</h2>
+      <h2>Aprenda na prática</h2>
+      <button class="btn small" id="replayGuide">Visita guiada</button>
+      <button class="btn small" id="examples">Exemplos</button>
+      <div id="illustrated"></div><details><summary>Manual do editor</summary>
       <p>Comece pelo modelo simples. Experimente mudar uma medida, confira a vista 3D e veja como o gráfico muda em Simulação.</p>
       <h3 style="margin-top:18px">Foguete</h3>
       <ol class="steps" style="margin:10px 0 18px">
@@ -769,7 +807,7 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
       <p>Salvar baixa o foguete em .duck.json. Abrir recupera o arquivo. Na Nuvem você pode compartilhar uma cópia pública.</p>
       <h3>O semáforo</h3>
       <p><span style="color:var(--bad);font-weight:700">Vermelho</span>: não lance assim. <span style="color:var(--warn);font-weight:700">Amarelo</span>: funciona, mas com pouca margem. <span style="color:var(--ok);font-weight:700">Verde</span>: dentro do recomendado.</p>
-      <h3 style="margin-top:20px">Glossário</h3>
+      <h3 style="margin-top:20px">Termos do projeto</h3>
       <dl class="gl" style="margin-top:10px">
         <dt>CG</dt><dd>Centro de gravidade: o ponto de equilíbrio do foguete. Meça equilibrando o foguete pronto num dedo.</dd>
         <dt>CP</dt><dd>Centro de pressão: onde o ar "empurra" o foguete. Tem que ficar atrás do CG.</dd>
@@ -784,14 +822,14 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
         <li>Peças 3D: sólidos fechados (sem furos na malha), prontos para o fatiador.</li>
       </ul>
       <div class="note">O voo virtual é uma estimativa educacional. Não certifica a segurança do modelo.</div>
-      <p class="muted" style="margin-top:18px">Duck Rocket: projeto aberto, código próprio, sem dependências.</p>
+      </details>
     </div>
   </section>
 </main>
 
 <dialog id="dlgNew" class="welcome">
-  <div class="hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Logo Duck Rocket"><div><h2>Meus projetos</h2><p>Escolha um modelo ou comece do zero. O assistente explica cada etapa.</p></div></div>
-  <div id="recent"></div><div class="opts" id="tplList"></div>
+  <div class="hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Logo Duck Rocket"><div><h2>Meus projetos</h2><p>Comece do zero, abra um exemplo ou continue de onde parou.</p></div></div>
+  <button class="btn small" id="startGuide">Conhecer o editor · 4 passos →</button><div id="recent"></div><div class="opts" id="tplList"></div>
   <div class="foot"><span class="muted" style="font-size:14px">O projeto atual fica no histórico: use Desfazer para voltar.</span><button class="btn" id="dlgClose">Fechar</button></div>
 </dialog>
 <dialog class="welcome" id="output"></dialog><dialog class="welcome" id="versions"></dialog><div class="toast" id="toast" role="status"></div>
@@ -3283,7 +3321,7 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
       ctx.globalAlpha = 1;
     };
 
-    const kick = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); if (spin) { yaw += 0.008; kick(); } }); };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); if (spin && canvas.clientWidth && !document.hidden) { yaw += 0.008; kick(); } }); };
 
     const hit = (x, y) => {
       for (let k = drawn.length - 1; k >= 0; k--) {
@@ -3318,7 +3356,7 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
       }
       const dx = e.clientX - last[0], dy = e.clientY - last[1];
       moved += Math.abs(dx) + Math.abs(dy);
-      if (mode === 'pan') { pan[0] += dx; pan[1] += dy; }
+      if (mode === 'pan'||canvas.dataset.pan==='true') { pan[0] += dx; pan[1] += dy; }
       else { yaw -= dx * 0.009; pitch = Math.max(-1.55, Math.min(1.55, pitch + dy * 0.009)); }
       last = [e.clientX, e.clientY]; kick();
     });
@@ -3349,10 +3387,11 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
       else return;
       e.preventDefault(); kick();
     });
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&spin)kick()});
     new ResizeObserver(() => kick()).observe(canvas);
 
     const api = {
-      set(m, selKey) { const first = !model || !!model.world !== !!(m && m.world); model = m; items = m ? prep(m) : null; sel = selKey || null; if (first && m && m.world) { yaw = 0.65; pitch = 0.55; } kick(); },
+      set(m, selKey) { if(model===m){sel=selKey;kick();return;} const first = !model || !!model.world !== !!(m && m.world); model = m; items = m ? prep(m) : null; sel = selKey || null; if (first && m && m.world) { yaw = 0.65; pitch = 0.55; } kick(); },
       select(k) { sel = k || null; kick(); },
       view(name) { const v = VIEWS[name]; if (!v) return; yaw = v[0]; pitch = v[1]; spin = false; kick(); },
       focus(key){
@@ -4166,7 +4205,10 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
       }
     };
   };
+  let cached;
   D.model=S=>{
+    const signature=JSON.stringify([$('#xray').checked,exploded,[...hidden],[...faded]]);
+    if(cached?.source===S.M&&cached.signature===signature)return cached.mesh;
     const m=DR.Asm.build(S.M,{xray:$('#xray').checked||exploded});
     const gap=m.L*.15;
     if(hidden.size||exploded||faded.size)m.lines=[];
@@ -4182,19 +4224,23 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
       }
     }
     if(exploded){m.L+=gap*S.M.n;m.rmax*=1.45}
-    return m;
+    cached={mesh:m,source:S.M,signature};return m;
   };
   D.panel=S=>{
     const k=part(S.sel), three=S.vmode==='3d';
     document.body.dataset.level=pro?'pro':'basic';
     B.$$('button[data-level]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.level===(pro?'pro':'basic'))));
-    $('#cube').hidden=$('#viewActions').hidden=!three;
+    $('#orbitTools').hidden=$('#cube').hidden=$('#viewActions').hidden=!three;
     $('#viewActions').innerHTML=button('explode','Explodir',exploded)+button('focus','Focar peça')+button('reset','Restaurar vista');
     $('#props').inert=locked.has(k);
-    const available=three&&S.M&&DR.Asm.build(S.M,{xray:true}).polys.some(q=>q.part===k);
+    const available=three&&S.M&&k!=='body'&&!DR.Coach.nodes(S.proj).find(n=>n.key===S.sel)?.missing;
+    const inspectorKey=[S.sel,pro,three,available,hidden.has(k),faded.has(k),locked.has(k)].join('/');
+    if($('#inspector').dataset.key!==inspectorKey){
+    $('#inspector').dataset.key=inspectorKey;
     $('#inspector').innerHTML=button('lock',locked.has(k)?'Desbloquear':'Bloquear edição',locked.has(k))+
       (available?button('hide',hidden.has(k)?'Mostrar':'Ocultar',hidden.has(k))+button('fade','Transparência',faded.has(k)):'')+
       (pro&&S.M?button('measure','Medir'):'')+'<div id="contextHelp"></div>';
+    }
     B.$$('#tree [data-del]').forEach(b=>b.disabled=locked.has(part(b.dataset.del)));
   };
   function measure(S){
@@ -4248,8 +4294,11 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
     api=a;
     $('#exports').onclick=()=>output(S);
     $('#library').onclick=api.showWelcome;
+    D.level=level=>{
+      pro=level==='pro';B.store.set('duck.pro',pro);D.panel(S);DR.Builder.props(S);
+    };
     B.$$('button[data-level]').forEach(b=>b.onclick=()=>{
-      pro=b.dataset.level==='pro';B.store.set('duck.pro',pro);D.panel(S);DR.Builder.props(S);
+      D.level(b.dataset.level);DR.Guide.save({editor_level:b.dataset.level});
     });
     let side=0;
     $('#cube').onclick=()=>api.ctx.c3.view(['frente','lado','topo','iso'][side++%4]);
@@ -4261,7 +4310,7 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
         if(!D.model(S).polys.some(q=>q.part===k))$('#xray').checked=true;
         api.drawVP();D.panel(S);return api.ctx.c3.focus(k);
       }
-      if(a==='reset'){hidden.clear();faded.clear();exploded=false;$('#xray').checked=false;api.ctx.c3.view('iso');api.ctx.c3.fit()}
+      if(a==='reset'){$('#cad3d').dataset.pan='false';$('#orbitTools [aria-pressed]').setAttribute('aria-pressed','false');hidden.clear();faded.clear();exploded=false;$('#xray').checked=false;api.ctx.c3.view('iso');api.ctx.c3.fit()}
       if(a==='explode')exploded=!exploded;
       const set={lock:locked,hide:hidden,fade:faded}[a];
       if(set)set.has(k)?set.delete(k):set.add(k);
@@ -4299,6 +4348,107 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
       const icon=DR.Coach.nodes(S.proj).find(n=>n.key===S.sel)?.icon;
       $('#contextHelp').innerHTML=`<span class="ic">${DR.Icons[icon]||''}</span> <b>${B.esc(label)} · ${B.esc(unit)}</b><p>${B.esc(help)}</p>`;
     };
+  };
+})(globalThis.DR);
+
+/* ===== src/ui/guide.js ===== */
+(function(DR){
+  const B=DR.UI, $=B.$, G=DR.Guide={};
+  const concepts=[
+    ['Coifa','A ponta do modelo. Na vista lateral, selecione a coifa para ver a forma e o comprimento.','M8 40Q38 14 91 14V66Q38 66 8 40Z M91 22H114V58H91'],
+    ['Ombro','Trecho da coifa que se encaixa dentro do tubo. A vista em corte mostra a parte escondida.','M6 40Q30 18 61 18V62Q30 62 6 40 M61 25H88V55H61 M64 18H116V62H64'],
+    ['Diâmetro','Distância entre lados opostos de um círculo passando pelo centro. O símbolo Ø identifica essa medida.','M60 9A31 31 0 1 0 60 71A31 31 0 1 0 60 9 M29 40H91 M36 35L29 40L36 45 M84 35L91 40L84 45'],
+    ['Centro de gravidade · CG','O ponto de equilíbrio da massa. Compare o marcador azul na vista lateral com a tabela de massas.','M7 38H113 M60 40L47 62H73Z M14 38V19H36V38 M84 38V19H106V38'],
+    ['Centro de pressão · CP','Posição equivalente da força aerodinâmica lateral. O editor mostra sua estimativa em laranja.','M8 40L29 29H110V51H29Z M78 6V29 M72 22L78 29L84 22 M78 51V72'],
+    ['Margem em calibres','A distância longitudinal entre CG e CP é expressa em diâmetros do corpo. Use Medir no modo avançado para ler a distância em milímetros.','M23 14V66 M97 14V66 M23 40H97 M30 33L23 40L30 47 M90 33L97 40L90 47'],
+    ['Apogeu','Maior altura da trajetória. Em Simulação, toque em Apogeu e observe a velocidade vertical no mesmo instante.','M10 8V69H113 M10 69Q45 -40 110 69 M55 15H68 M61 9V21'],
+    ['Arrasto','Força que se opõe ao movimento em relação ao ar. No gráfico, a unidade é o newton (N).','M15 40H105 M94 30L105 40L94 50 M80 16H20L28 9 M20 16L28 23 M80 64H20L28 57 M20 64L28 71'],
+    ['Vento e deriva','A direção indica de onde o vento vem. Fixe uma referência sem vento e compare a curva com outro cenário.','M12 26H78C104 26 102 5 85 9 M12 40H110 M12 54H66C92 54 90 74 72 70'],
+    ['Malha 3D','Triângulos formam a superfície de cada peça. O arquivo STL registra essa superfície para o fatiador.','M16 27L60 6L104 27V57L60 76L16 57Z M16 27L60 47L104 27 M60 47V76 M16 57L60 47L104 57 M60 6V47']
+  ];
+  const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  G.bind=(S,setMode)=>{
+    const tour=$('#tour'),start=$('#startGuide'),canvas=$('#cad3d');
+    let active=false, step=0, previous, version=0, target;
+    const steps=[
+      ['Selecione uma peça','Clique na ponta do desenho ou em Coifa na montagem. O painel mostra as propriedades da seleção.','lateral','#vp'],
+      ['Leia as medidas','A vista Cotas mostra o desenho técnico em milímetros. Toque em uma peça para ver os campos correspondentes.','cad','#vp'],
+      ['Explore em 3D','Arraste para girar. Use + e − para mudar o zoom. Ative Mover para deslocar o modelo com um dedo.','3d','#vp'],
+      ['Guarde seu projeto','Salvar baixa um arquivo editável. Exportar reúne o desenho, as peças e os relatórios. Você pode repetir a visita na Ajuda.',null,'.studioBar']
+    ];
+    function show(){
+      const [title,copy,mode,selector]=steps[step];
+      target?.classList.remove('tutorialFocus');
+      target=$(selector);target.classList.add('tutorialFocus');
+      if(mode)setMode(mode);
+      tour.hidden=false;
+      tour.innerHTML=`<div aria-live="polite"><b>${step+1} / 4 · ${title}</b><p>${copy}</p></div>
+       <div><button class="btn small ghost" data-tour="exit">Sair</button>
+       ${step?'<button class="btn small" data-tour="prev">Voltar</button>':''}
+       <button class="btn primary small" data-tour="next">${step===3?'Concluir':'Próximo →'}</button></div>`;
+      tour.querySelector('[data-tour=next]').focus({preventScroll:true});
+      tour.scrollIntoView({block:'start'});
+    }
+    G.end=()=>{
+      if(!active)return;
+      active=false;tour.hidden=true;target?.classList.remove('tutorialFocus');
+      document.body.classList.remove('tourActive');setMode(previous);
+    };
+    function begin(){
+      $('#dlgNew').close();
+      if(location.hash!=='#projeto'){
+        window.addEventListener('hashchange',begin,{once:true});location.hash='#projeto';return;
+      }
+      previous=S.vmode;step=0;active=true;document.body.classList.add('tourActive');show();
+    }
+    start.onclick=$('#replayGuide').onclick=begin;
+    $('#examples').onclick=()=>$('#library').click();
+
+    for(const sel of ['#library','#bNew','#bOpen'])$(sel).addEventListener('click',G.end);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog[open]'))G.end()});
+    tour.onclick=e=>{
+      const a=e.target.dataset.tour;
+      if(a==='exit')return G.end();
+      if(a==='prev')step--;
+      else if(a==='next')step++;
+      else return;
+      if(step===steps.length){
+        G.end();G.save({tour_completed:true});$('#library').focus();
+      }else show();
+    };
+    const status=done=>start.textContent=done?'Rever visita guiada':'Conhecer o editor · 4 passos →';
+    status(B.store.get('duck.tour'));
+    G.save=async data=>{
+      version++;
+      if(data.tour_completed){status(true);B.store.set('duck.tour',true)}
+      if(!DR.Cloud.user())return;
+      try{const rows=await DR.Cloud.preferences(data);if(!rows?.length)throw Error()}
+      catch{B.toast('Preferência guardada apenas neste navegador.')}
+    };
+    G.session=async sess=>{
+      const token=++version;
+      if(!sess){status(B.store.get('duck.tour'));return}
+      try{
+        const [row]=await DR.Cloud.preferences();
+        if(token!==version||!row)return;
+        if(row.editor_level)DR.Studio.level(row.editor_level);
+        status(row.tour_completed);
+      }catch{ /* Preferências locais continuam disponíveis offline. */ }
+    };
+    $('#orbitTools').onclick=e=>{
+      if(e.target.tagName!=='BUTTON')return;
+      if(e.target.hasAttribute('aria-pressed')){
+        canvas.dataset.pan=String(canvas.dataset.pan!=='true');
+        e.target.setAttribute('aria-pressed',canvas.dataset.pan);
+      }else canvas.dispatchEvent(new KeyboardEvent('keydown',{key:e.target.textContent==='+'?'+':'-'}));
+    };
+    $('#illustrated').innerHTML='<h3>Glossário ilustrado</h3><input type="search" id="findTerm" placeholder="Buscar termo ou sigla" aria-label="Buscar no glossário"><div id="terms"></div>';
+    const search=$('#findTerm');
+    search.oninput=()=>{
+      const results=concepts.filter(([term,text])=>clean(term+' '+text).includes(clean(search.value.trim())));
+      $('#terms').innerHTML=results.map(([term,text,path])=>`<article><svg viewBox="0 0 120 80" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/></svg><div><b>${term}</b><p>${text}</p></div></article>`).join('')||'<p>Nenhum termo encontrado. Tente CG, apogeu ou vento.</p>';
+    };
+    search.oninput();
   };
 })(globalThis.DR);
 
@@ -4390,6 +4540,12 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
 
   /* dados */
   const sel = 'id,name,description,summary,is_public,author_name,created_at,updated_at,user_id';
+  Cl.preferences=(body)=>{
+    const id=Cl.user()?.id;
+    if(!id)return Promise.resolve([]);
+    return http('/rest/v1/profiles?id=eq.'+id+'&select=editor_level,tour_completed',
+      body?{method:'PATCH',body,prefer:'return=representation'}:{});
+  };
   Cl.conditions=()=>http('/rest/v1/flight_conditions?select=name,altitude,temperature,wind,direction&order=name');
   Cl.saveCondition=row=>http('/rest/v1/flight_conditions?on_conflict=user_id,name',{method:'POST',body:{...row,user_id:Cl.user().id},prefer:'resolution=merge-duplicates,return=minimal'});
   Cl.deleteCondition=name=>http('/rest/v1/flight_conditions?user_id=eq.'+Cl.user().id+'&name=eq.'+encodeURIComponent(name),{method:'DELETE',prefer:'return=minimal'});
@@ -4757,6 +4913,7 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
   /* ---------- abas ---------- */
   const route = () => {
     const h = (location.hash || '').replace('#', '');
+    if(h&&h!=='projeto')DR.Guide.end();
     S.tab = TABS.includes(h) ? h : 'projeto';
     TABS.forEach((t) => {
       B.$('#v-' + t).classList.toggle('on', t === S.tab);
@@ -4766,6 +4923,7 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
     document.body.dataset.tab = S.tab;
     syncName(); updUndo();
     if (S.tab === 'projeto') Bd.props(S);
+    if(S.tab!=='projeto'){ctx.c3.spin(false);B.$('#spin3').setAttribute('aria-pressed','false')}
     if (S.tab === 'simulacao') compute();
     renderAll();
   };
@@ -4831,7 +4989,9 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
       return {kind:'foguete', name:S.proj.name, data:{...S.proj,kind:'foguete'}, summary:Cl.summary(S)};
     };
     Cl.View.bind({ S, load, persistLink, current });
+    DR.Guide.bind(S,setVMode);
     Cl.onChange = (sess) => {
+      DR.Guide.session(sess);
       const ch = B.$('#userChip');
       ch.classList.toggle('on', !!sess);
       ch.querySelector('span').textContent = sess ? Cl.name() : 'Entrar';
