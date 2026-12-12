@@ -85,8 +85,8 @@
 
   /* dados */
   const sel = 'id,name,description,summary,is_public,author_name,created_at,updated_at,user_id';
-  Cl.listMine = () => http(`/rest/v1/projects?select=${sel}&user_id=eq.${Cl.user().id}&order=updated_at.desc&limit=200`);
-  Cl.listPublic = (q) => http(`/rest/v1/projects?select=${sel}&is_public=eq.true${q ? '&name=ilike.' + encodeURIComponent('*' + q.replace(/[*,()]/g, ' ') + '*') : ''}&order=updated_at.desc&limit=60`);
+  Cl.listMine = () => http(`/rest/v1/projects?select=${sel}&project_kind=eq.foguete&user_id=eq.${Cl.user().id}&order=updated_at.desc&limit=200`);
+  Cl.listPublic = (q) => http(`/rest/v1/projects?select=${sel}&project_kind=eq.foguete&is_public=eq.true${q ? '&name=ilike.' + encodeURIComponent('*' + q.replace(/[*,()]/g, ' ') + '*') : ''}&order=updated_at.desc&limit=60`);
   Cl.getProject = (id) => http(`/rest/v1/projects?select=*&id=eq.${encodeURIComponent(id)}`).then((r) => r[0]);
   Cl.saveProject = (row, id) => (id
     ? http(`/rest/v1/projects?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: row, prefer: 'return=representation' })
@@ -148,8 +148,8 @@
     root.innerHTML = `<div class="spread card" style="margin-bottom:16px"><div><b>Olá, ${B.esc(Cl.name())}!</b><br><small class="muted">${B.esc(Cl.user().email)}</small></div>
         <div class="row"><button class="btn small" id="chPass">Trocar senha</button><button class="btn small" id="logout">Sair</button></div></div>
       <div class="cols"><div class="grid">
-        <div class="card"><div class="seg small" role="radiogroup" aria-label="O que salvar" style="margin-bottom:10px">${[['foguete', 'Foguete'], ['circuito', 'Circuito'], ['drone', 'Drone']].map(([k, t]) => `<button role="radio" data-work="${k}" aria-checked="${app.current().kind === k}">${t}</button>`).join('')}</div>
-          <h3>${{ foguete: 'Foguete', circuito: 'Circuito', drone: 'Drone' }[app.current().kind]} aberto: ${B.esc(app.current().name)}</h3>
+        <div class="card">
+          <h3>Foguete aberto · ${B.esc(app.current().name)}</h3>
           <p class="hint">${linked ? 'Ligado a um projeto da nuvem: "Salvar" atualiza a mesma cópia.' : 'Ainda não está na nuvem.'}</p>
           <div class="fields" style="margin-top:8px"><div class="f" style="grid-column:1/-1"><label for="cDesc">Descrição curta (opcional)</label><div class="in"><input id="cDesc" maxlength="600" value="${B.esc((s.cloud && s.cloud.description) || '')}" placeholder="Ex.: 2 estágios, KNSU, PLA na A1 mini"></div></div></div>
           <label class="check"><input type="checkbox" id="cPub" ${s.cloud && s.cloud.is_public ? 'checked' : ''}> Mostrar na galeria da comunidade</label>

@@ -3,20 +3,15 @@
   'use strict';
   const U = DR.U, B = DR.UI, P = DR.Project, V = DR.Views, G = DR.Geo, Bd = DR.Builder, Cl = DR.Cloud;
   const KEY = 'duckrocket.projeto.v1', LKEY = 'duckrocket.nuvem.v1';
-  const TABS = ['projeto', 'impressao', 'eletronica', 'drone', 'nuvem', 'ajuda'];
+  const TABS = ['projeto','simulacao','impressao','nuvem','ajuda'];
 
   const S = {
     proj: null, M: null, sim: null, checks: [], selPart: null,
     hist: [], fut: [], tab: 'projeto', vmode: 'lateral', dirty: {}, sel: null, addStage: 0, coachStep: null, work: 'foguete'
   };
   const ctx = {};
-  /* três tipos de trabalho: foguete, circuito e drone. Cada um tem seu link com a nuvem. */
-  const TAB_WORK = { projeto: 'foguete', impressao: 'foguete', eletronica: 'circuito', drone: 'drone' };
-  const WORK_TAB = { foguete: 'projeto', circuito: 'eletronica', drone: 'drone' };
-  let links = { foguete: null, circuito: null, drone: null };
+  let links = { foguete: null };
   Object.defineProperty(S, 'cloud', { get: () => links[S.work], set: (v) => { links[S.work] = v; }, enumerable: true });
-  const ws = () => (S.tab === 'eletronica' ? DR.ElecView : S.tab === 'drone' ? DR.DroneView : null);
-  const wsOf = (k) => (k === 'circuito' ? DR.ElecView : k === 'drone' ? DR.DroneView : null);
 
   /* ---------- histórico ---------- */
   let lastSnap = '';
@@ -31,12 +26,11 @@
     updUndo();
   }, 450);
   const updUndo = () => {
-    const w = ws();
-    B.$('#bUndo').disabled = w ? !w.canUndo : !S.hist.length; B.$('#bRedo').disabled = w ? !w.canRedo : !S.fut.length;
+    B.$('#bUndo').disabled = !S.hist.length; B.$('#bRedo').disabled = !S.fut.length;
   };
-  const syncName = () => { const w = wsOf(S.work); const el = B.$('#pname'); if (document.activeElement !== el) el.value = (w ? w.name() : S.proj.name) || ''; };
-  const undo = () => { const w = ws(); if (w) { w.undo(); syncName(); updUndo(); return; } if (!S.hist.length) return; S.fut.push(snapshot()); const s = S.hist.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
-  const redo = () => { const w = ws(); if (w) { w.redo(); syncName(); updUndo(); return; } if (!S.fut.length) return; S.hist.push(snapshot()); const s = S.fut.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
+  const syncName = () => { const el = B.$('#pname'); if (document.activeElement !== el) el.value = S.proj.name || ''; };
+  const undo = () => { if (!S.hist.length) return; S.fut.push(snapshot()); const s = S.hist.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
+  const redo = () => { if (!S.fut.length) return; S.hist.push(snapshot()); const s = S.fut.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
 
   /* ---------- cálculo ---------- */
   const compute = () => {
@@ -56,6 +50,7 @@
     if (S.tab === 'projeto') { drawVP(); V.project(S); Bd.render(S); }
     if (S.tab === 'nuvem') Cl.View.render();
     if (S.tab === 'impressao') { V.print(S); showPart(); }
+    if (S.tab === 'simulacao') DR.flightView(S, pushHist);
     S.dirty = {};
   };
   const recalc = B.debounce(() => { compute(); renderAll(); }, 120);
@@ -185,25 +180,21 @@
       const a = B.$(`nav.tabs a[href="#${t}"]`);
       if (t === S.tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    if (TAB_WORK[S.tab]) S.work = TAB_WORK[S.tab];
     document.body.dataset.tab = S.tab;
     syncName(); updUndo();
     if (S.tab === 'projeto') Bd.props(S);
-    if (S.tab === 'eletronica') DR.ElecView.show();
-    if (S.tab === 'drone') DR.DroneView.show();
+    if (S.tab === 'simulacao') compute();
     renderAll();
   };
 
   /* ---------- arquivos de projeto ---------- */
   const saveFile = () => {
-    const w = ws();
-    if (w) { B.download(B.slug(w.name()) + '.duck.json', JSON.stringify(w.doc(), null, 1), 'application/json'); return; }
     B.download(B.slug(S.proj.name) + '.duck.json', JSON.stringify(S.proj, null, 1), 'application/json');
   };
   const openFile = async (f) => {
     try {
       const raw = JSON.parse(await B.readFile(f));
-      if (raw.kind === 'circuito' || raw.kind === 'drone') { load(raw, null); B.toast('Aberto: ' + (wsOf(raw.kind).name() || f.name)); return; }
+      if (!Array.isArray(raw.stages)) return B.toast('Escolha um projeto de foguete.');
       S.work = 'foguete';
       S.hist.push(snapshot()); S.proj = raw; S.cloud = null; persistLink(); afterLoad(); lastSnap = snapshot();
       if (S.tab !== 'projeto' && S.tab !== 'impressao') location.hash = '#projeto';
@@ -215,17 +206,7 @@
   const persistLink = () => B.store.set(LKEY, links);
   /* carrega um projeto (da nuvem, de um modelo…) mantendo o atual no histórico */
   const load = (data, cloudMeta, newName) => {
-    const kind = data && (data.kind === 'circuito' || data.kind === 'drone') ? data.kind : 'foguete';
-    S.work = kind;
-    if (kind !== 'foguete') {
-      const w = wsOf(kind);
-      w.open(U.clone(data));
-      if (newName) w.setName(newName);
-      S.cloud = cloudMeta || null; persistLink();
-      location.hash = '#' + WORK_TAB[kind];
-      syncName(); updUndo();
-      return;
-    }
+    if (!Array.isArray(data.stages)) return B.toast('Projeto incompatível.');
     if (S.tab !== 'projeto' && S.tab !== 'impressao') location.hash = '#projeto';
     S.hist.push(snapshot());
     S.proj = P.normalize(U.clone(data));
@@ -261,16 +242,9 @@
     }
     Bd.bind(S, { commit, redraw: drawVP });
     const current = () => {
-      const w = wsOf(S.work);
-      if (!w) return { kind: 'foguete', name: S.proj.name, data: S.proj, summary: Cl.summary(S) };
-      const doc = w.doc();
-      if (S.work === 'circuito') { const bd = DR.Boards.board(doc.circuit.board); return { kind: 'circuito', name: w.name(), data: doc, summary: { tag: 'Circuito', board: bd.name.replace(/\s*\(.*\)/, ''), mods: doc.circuit.parts.length } }; }
-      const c = DR.Drone.calc(doc.d);
-      return { kind: 'drone', name: w.name(), data: doc, summary: { tag: 'Drone', type: DR.Drone.TYPES[doc.d.type].split(' (')[0], prop: doc.d.prop, mass: Math.round(c.mass), tw: +c.tw.toFixed(1) } };
+      return {kind:'foguete', name:S.proj.name, data:{...S.proj,kind:'foguete'}, summary:Cl.summary(S)};
     };
     Cl.View.bind({ S, load, persistLink, current });
-    DR.ElecView.bind({ S, updUndo });
-    DR.DroneView.bind({ S, updUndo });
     Cl.onChange = (sess) => {
       const ch = B.$('#userChip');
       ch.classList.toggle('on', !!sess);
@@ -291,7 +265,7 @@
     });
     const hdr = () => document.documentElement.style.setProperty('--hdr', `${getComputedStyle(B.$('header')).position === 'sticky' ? B.$('header').offsetHeight : 0}px`);
     hdr(); window.addEventListener('resize', hdr);
-    B.$('#pname').addEventListener('input', (e) => { const w = ws(); if (w) { w.setName(e.target.value); updUndo(); return; } S.proj.name = e.target.value; pushHist(); });
+    B.$('#pname').addEventListener('input', (e) => { S.proj.name = e.target.value; pushHist(); });
     B.$('#bSave').addEventListener('click', saveFile);
     B.$('#bOpen').addEventListener('click', () => B.$('#fOpen').click());
     B.$('#fOpen').addEventListener('change', (e) => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; });
@@ -307,14 +281,9 @@
     const icon = { branco: 'wand', simples: 'tube', duck2: 'stage' };
     B.$('#tplList').innerHTML = P.templateOrder.map((k) => { const t = P.templates[k]; return `<button class="opt ${k === 'branco' ? 'main' : ''}" data-tpl="${k}"><span style="color:var(--accent)">${DR.Icons[icon[k]] ? DR.Icons[icon[k]].replace('<svg ', '<svg width="26" height="26" ') : ''}</span><b>${B.esc(t.title)}</b><span>${B.esc(t.desc)}</span></button>`; }).join('') +
       `<button class="opt" data-tpl="@open"><span style="color:var(--accent)">${DR.Icons.avbay.replace('<svg ', '<svg width="26" height="26" ')}</span><b>Abrir arquivo</b><span>Um projeto .duck.json salvo no computador.</span></button>
-       <button class="opt" data-tpl="@elec"><span style="color:var(--accent)">${DR.Icons.chip.replace('<svg ', '<svg width="26" height="26" ')}</span><b>Eletrônica</b><span>Circuito com Arduino, ESP32 ou Raspberry Pi, caixa e código.</span></button>
-       <button class="opt" data-tpl="@drone"><span style="color:var(--accent)">${DR.Icons.drone.replace('<svg ', '<svg width="26" height="26" ')}</span><b>Drone</b><span>Frame, componentes, tempo de voo e STL.</span></button>
        <button class="opt" data-tpl="@cloud"><span style="color:var(--accent)">${DR.Icons.chute.replace('<svg ', '<svg width="26" height="26" ')}</span><b>Nuvem e galeria</b><span>Seus projetos salvos e os da comunidade.</span></button>`;
     B.$('#bNew').addEventListener('click', () => {
-      const w = ws();
-      if (!w) { showWelcome(); return; }
-      if (!confirm(S.tab === 'drone' ? 'Começar um drone novo? O atual fica no Desfazer.' : 'Começar um circuito novo (mesma placa)? O atual fica no Desfazer.')) return;
-      w.reset(); S.cloud = null; persistLink(); syncName(); updUndo();
+      showWelcome();
     });
     B.$('#dlgClose').addEventListener('click', () => dlg.close());
     B.$('#tplList').addEventListener('click', (e) => {
@@ -323,8 +292,6 @@
       dlg.close();
       if (k === '@open') { B.$('#fOpen').click(); return; }
       if (k === '@cloud') { location.hash = '#nuvem'; return; }
-      if (k === '@elec') { location.hash = '#eletronica'; return; }
-      if (k === '@drone') { location.hash = '#drone'; return; }
       load(P.templates[k].make(), null);
       location.hash = '#projeto';
       if (k === 'branco') B.toast('Siga a barra de passos no topo: ela mostra o próximo passo.', 4500);

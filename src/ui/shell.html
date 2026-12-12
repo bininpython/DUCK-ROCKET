@@ -3,11 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Duck Rocket — foguetes, eletrônica e drones</title>
-<meta name="claude:search" content="Duck Rocket é um programa de navegador, em português, para montar e modelar: minifoguetes peça por peça (com estabilidade CG/CP, desenho cotado, vista 3D e STL), circuitos com Arduino, ESP32 e Raspberry Pi (ligação pino a pino com verificação, placa em 3D, caixa e trenó para a baia do foguete, código inicial) e drones (frame quad X, H ou hexa, componentes, empuxo/peso, tempo de voo, ligações e STL do frame). Projetos salvos na nuvem. Visual escuro estilo SpaceX, cantos quadrados, títulos em caixa alta e detalhes em laranja, com a logo do pato.">
+<title>Duck Rocket — Oficina de minifoguetes</title>
 <link rel="icon" id="favicon" href="data:,">
 <meta name="theme-color" content="#02050b">
-<meta name="description" content="Montagem e modelagem de minifoguetes, circuitos com Arduino, ESP32 e Raspberry Pi e drones, com peças para impressão 3D, em português, direto no navegador.">
+<meta name="description" content="Modele minifoguetes em 3D, explore o voo virtual e exporte seus projetos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -32,10 +31,9 @@
     </div>
   </div>
   <nav class="tabs" aria-label="Seções">
-    <a href="#projeto">Foguete</a>
+    <a href="#projeto">Projeto</a>
+    <a href="#simulacao">Simulação</a>
     <a href="#impressao">Impressão 3D</a>
-    <a href="#eletronica">Eletrônica</a>
-    <a href="#drone">Drone</a>
     <a href="#nuvem">Nuvem</a>
     <a href="#ajuda">Ajuda</a>
   </nav>
@@ -102,107 +100,10 @@
     </div>
   </section>
 
-  <!-- ============ ELETRÔNICA ============ -->
-  <section class="view" id="v-eletronica">
-    <div class="ws">
-      <aside class="card ws-left lib" id="eLib"></aside>
-      <div class="vp" id="evp" data-mode="circ">
-        <div class="vp-bar">
-          <div class="seg" role="tablist" aria-label="Vista da eletrônica">
-            <button role="tab" data-emode="circ" aria-selected="true">Circuito</button>
-            <button role="tab" data-emode="placa" aria-selected="false">Placa 3D</button>
-            <button role="tab" data-emode="caixa" aria-selected="false">Caixa</button>
-            <button role="tab" data-emode="codigo" aria-selected="false">Código</button>
-          </div>
-          <div class="vp-opts" data-for="circ">
-            <button class="btn small primary" data-eact="auto" title="Liga todos os pinos que faltam">Ligar tudo</button>
-            <button class="btn small ghost" data-eact="clearw">Apagar fios</button>
-            <button class="btn small ghost" data-eact="arrange" title="Põe cada módulo do lado dos seus pinos">Organizar</button>
-            <button class="btn small ghost" data-eact="dlsvg" title="Baixar o esquema em SVG">SVG</button>
-            <button class="btn small ghost" data-eact="fit">Enquadrar</button>
-          </div>
-          <div class="vp-opts" data-for="placa caixa">
-            <div class="seg small" aria-label="Vistas prontas"><button data-eview3="iso">ISO</button><button data-eview3="topo">TOPO</button><button data-eview3="frente">FRENTE</button><button data-eview3="lado">LADO</button></div>
-            <button class="btn small ghost" data-eact="fit">Enquadrar</button>
-          </div>
-          <div class="vp-opts" data-for="codigo">
-            <span class="chip" id="eCodeLang"></span>
-            <button class="btn small primary" data-eact="copy">Copiar</button>
-            <button class="btn small" data-eact="dlcode">Baixar</button>
-          </div>
-        </div>
-        <div class="vp-body">
-          <svg id="eSvg" class="vpv csvg" data-v="circ" role="img" aria-label="Esquema de ligações. Clique num pino e depois noutro para ligar."></svg>
-          <canvas id="e3d" class="vpv c3d" data-v="placa" tabindex="0" aria-label="Placa em 3D" hidden></canvas>
-          <pre id="eCode" class="vpv code" data-v="codigo" hidden></pre>
-          <div class="vp-legend" id="eLegend"></div>
-        </div>
-        <div class="kpis mini" id="eKpis"></div>
-      </div>
-      <aside class="ws-right">
-        <div class="card props" id="eSide"></div>
-        <div class="card"><h3 style="margin-bottom:10px">Verificação</h3><div class="alerts" id="eChecks"></div></div>
-      </aside>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <div class="spread"><h3>Lista de ligações</h3><span class="hint" style="margin:0">Leve para a bancada: cada linha é um fio.</span></div>
-      <div class="scroll" id="eList" style="margin-top:8px"></div>
-    </div>
-  </section>
-
-  <!-- ============ DRONE ============ -->
-  <section class="view" id="v-drone">
-    <div class="ws">
-      <aside class="card ws-left" id="dForm"></aside>
-      <div class="vp" id="dvp" data-mode="3d">
-        <div class="vp-bar">
-          <div class="seg" role="tablist" aria-label="Vista do drone">
-            <button role="tab" data-dmode="cotas" aria-selected="false">Cotas</button>
-            <button role="tab" data-dmode="3d" aria-selected="true">3D</button>
-            <button role="tab" data-dmode="ligacoes" aria-selected="false">Ligações</button>
-          </div>
-          <div class="vp-opts" data-for="cotas"><button class="btn small ghost" data-dact="svg">Baixar SVG</button></div>
-          <div class="vp-opts" data-for="3d">
-            <div class="seg small" aria-label="Vistas prontas"><button data-dview3="iso">ISO</button><button data-dview3="topo">TOPO</button><button data-dview3="frente">FRENTE</button><button data-dview3="lado">LADO</button></div>
-            <button class="btn small ghost" data-dact="fit">Enquadrar</button>
-          </div>
-          <div class="vp-opts" data-for="ligacoes">
-            <button class="btn small" data-dact="rewire" title="Refaz o esquema com os componentes escolhidos">Refazer pelos componentes</button>
-            <button class="btn small ghost" data-dact="code">Betaflight CLI</button>
-            <button class="btn small ghost" data-dact="fit">Enquadrar</button>
-          </div>
-        </div>
-        <div class="vp-body">
-          <svg id="dSvg" class="vpv" data-v="cotas" role="img" aria-label="Desenho cotado do drone, vista de cima" hidden></svg>
-          <canvas id="d3d" class="vpv c3d" data-v="3d" tabindex="0" aria-label="Drone em 3D"></canvas>
-          <svg id="dWire" class="vpv csvg" data-v="ligacoes" role="img" aria-label="Ligações da eletrônica do drone" hidden></svg>
-          <div class="vp-legend" id="dLegend"></div>
-        </div>
-        <div class="kpis mini" id="dKpis"></div>
-      </div>
-      <aside class="ws-right">
-        <div class="card">
-          <div class="spread"><h3>Verificação</h3><span id="dStatus"></span></div>
-          <button class="btn primary" data-dact="fix" style="width:100%;margin:10px 0">Corrigir projeto</button>
-          <div class="alerts" id="dChecks"></div>
-        </div>
-        <div class="card" hidden><h3 style="margin-bottom:10px">Ligações</h3><div class="alerts" id="dWChecks"></div></div>
-        <div class="card"><h3 style="margin-bottom:6px">Massas</h3><div id="dMass"></div></div>
-      </aside>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <div class="spread"><div><h3>Melhores combinações</h3><p class="hint" style="margin:2px 0 0">Motores, baterias e ESC da biblioteca que servem na sua hélice, testados no seu frame.</p></div></div>
-      <div class="scroll" id="dCombos" style="margin-top:8px"></div>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <div class="spread"><h3>Peças para imprimir</h3><button class="btn primary" data-dact="zip">Baixar todas (.zip)</button></div>
-      <div class="scroll" id="dParts" style="margin-top:8px"></div>
-    </div>
-  </section>
-
+  <section class="view" id="v-simulacao"></section>
   <!-- ============ NUVEM ============ -->
   <section class="view" id="v-nuvem">
-    <div class="cloud-hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt=""><div><h2>Duck Rocket na nuvem</h2><p>Guarde foguetes, circuitos e drones, abra em qualquer computador e compartilhe com a comunidade.</p></div></div>
+    <div class="cloud-hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt=""><div><h2>Duck Rocket na nuvem</h2><p>Guarde seus foguetes, abra em qualquer computador e compartilhe com a comunidade.</p></div></div>
     <div id="cloud"></div>
   </section>
 
@@ -233,7 +134,7 @@
   <section class="view" id="v-ajuda">
     <div class="prose">
       <h2>Como usar o Duck Rocket</h2>
-      <p>O Duck Rocket é uma oficina de projeto: você <b>monta e modela</b> foguetes, circuitos e drones, confere medidas e equilíbrio e baixa as peças para imprimir. Não tem simulação de voo nem projeto de motor: o foco é a peça certa, na medida certa.</p>
+      <p>Comece pelo modelo simples. Experimente mudar uma medida, confira a vista 3D e veja como o gráfico muda em Simulação.</p>
       <h3 style="margin-top:18px">Foguete</h3>
       <ol class="steps" style="margin:10px 0 18px">
         <li><div><b>Novo → Começar do zero:</b> o foguete começa só com coifa e tubo. A barra de passos no topo mostra o próximo passo.</div></li>
@@ -244,23 +145,9 @@
         <li><div><b>Ajustar estabilidade:</b> muda aletas, tubo e lastro até o foguete ficar com cerca de 1,6 calibre, com o motor cheio e vazio.</div></li>
         <li><div><b>Impressão 3D:</b> baixe os STL de cada peça, já com encaixes, e siga a ordem de impressão.</div></li>
       </ol>
-      <h3>Eletrônica (Arduino, ESP32, Raspberry Pi)</h3>
-      <ol class="steps" style="margin:10px 0 18px">
-        <li><div><b>Escolha a placa</b> na lista da esquerda: Uno, Nano, Mega, ESP32, Pico, Pi 4, Pi Zero ou controladora de drone.</div></li>
-        <li><div><b>Adicione módulos</b> (barômetro, GPS, cartão SD, servo, bateria…). Eles entram já ligados nos pinos certos.</div></li>
-        <li><div><b>Para ligar à mão:</b> clique num pino e depois no pino de destino. Clique num fio para ver se está certo ou apagar (tecla Delete).</div></li>
-        <li><div><b>Verificação:</b> avisa tensão errada (5 V num pino de 3,3 V), corrente demais no regulador, pino usado duas vezes, TX/RX trocados, endereço I²C repetido e pinos de boot.</div></li>
-        <li><div><b>Placa 3D</b> mostra a placa em tamanho real, com furos. <b>Caixa</b> gera caixa com tampa, base com espaçadores ou o <b>trenó da baia do foguete</b> (usa o diâmetro do seu tubo). <b>Código</b> gera o programa inicial (Arduino, MicroPython, Python ou Betaflight).</div></li>
-      </ol>
-      <h3>Drone</h3>
-      <ol class="steps" style="margin:10px 0 18px">
-        <li><div><b>Frame:</b> quad X, quad H ou hexa, tamanho da hélice, distância entre motores, braços e placas. Peça única ou braços parafusados.</div></li>
-        <li><div><b>Componentes:</b> motores, bateria, ESC, controladora, câmera, vídeo, receptor e GPS. O Duck Rocket soma a massa e estima empuxo/peso, tempo de voo e corrente.</div></li>
-        <li><div><b>Corrigir projeto</b> ajusta motor, bateria, ESC, distância entre motores e espessura dos braços. <b>Melhores combinações</b> lista as peças da biblioteca que servem na sua hélice.</div></li>
-        <li><div><b>Vistas:</b> Cotas (de cima, com medidas), 3D e Ligações (controladora, ESC, receptor, GPS, vídeo).</div></li>
-      </ol>
+      <h3>Simulação</h3><p>Fixe uma curva como referência antes de editar o projeto. Volte à simulação para comparar as duas versões. A linha tracejada representa a referência.</p>
       <h3>Arquivos e nuvem</h3>
-      <p>Tudo fica guardado neste navegador. <b>Salvar</b> baixa o arquivo da aba aberta (foguete, circuito ou drone) e <b>Abrir</b> reconhece o tipo sozinho. <b>Nuvem</b> guarda na sua conta e permite compartilhar na galeria.</p>
+      <p>Salvar baixa o foguete em .duck.json. Abrir recupera o arquivo. Na Nuvem você pode compartilhar uma cópia pública.</p>
       <h3>O semáforo</h3>
       <p><span style="color:var(--bad);font-weight:700">Vermelho</span>: não lance assim. <span style="color:var(--warn);font-weight:700">Amarelo</span>: funciona, mas com pouca margem. <span style="color:var(--ok);font-weight:700">Verde</span>: dentro do recomendado.</p>
       <h3 style="margin-top:20px">Glossário</h3>
@@ -268,26 +155,23 @@
         <dt>CG</dt><dd>Centro de gravidade: o ponto de equilíbrio do foguete. Meça equilibrando o foguete pronto num dedo.</dd>
         <dt>CP</dt><dd>Centro de pressão: onde o ar "empurra" o foguete. Tem que ficar atrás do CG.</dd>
         <dt>Calibre (cal)</dt><dd>Distância entre CP e CG dividida pelo diâmetro. Entre 1,3 e 2 é o ideal. Abaixo de 1 é instável.</dd>
-        <dt>Empuxo/peso (E/P)</dt><dd>Quanto o drone empurra para cima em aceleração total dividido pelo peso. Abaixo de 2 voa mal; 3 a 5 é bom para filmar; acima de 7 é corrida.</dd>
-        <dt>I²C, SPI, UART</dt><dd>Formas de um módulo conversar com a placa. I²C usa 2 fios (SDA e SCL) que podem ser divididos por vários módulos. UART usa TX de um no RX do outro.</dd>
-        <dt>Nível lógico</dt><dd>A tensão dos pinos de sinal: 5 V no Arduino Uno, 3,3 V no ESP32 e no Raspberry Pi. 5 V num pino de 3,3 V pode queimar a placa.</dd>
+        <dt>Apogeu</dt><dd>Altura máxima acima do ponto de partida. Nesse instante a velocidade vertical passa por zero.</dd>
+        <dt>Arrasto</dt><dd>Força do ar que se opõe ao movimento. Depende da forma, da densidade do ar e da velocidade.</dd>
         <dt>Ombro</dt><dd>Parte mais fina que entra no tubo vizinho para encaixar as peças.</dd>
       </dl>
       <h3 style="margin-top:22px">Como os cálculos são feitos</h3>
       <ul>
         <li>Foguete: CP pelo método de Barrowman (coifa + aletas com interferência do corpo). Massas pelo volume exato de cada peça × densidade do material, mais motor, eletrônica e lastro.</li>
-        <li>Drone: empuxo e corrente escalados da medição de referência de cada motor; tempo de voo pela teoria do momento com eficiência realista; resistência dos braços por flexão na raiz.</li>
-        <li>Eletrônica: limites de tensão e corrente de cada placa e módulo, e as regras de cada barramento.</li>
         <li>Peças 3D: sólidos fechados (sem furos na malha), prontos para o fatiador.</li>
       </ul>
-      <div class="note" style="margin-top:18px"><b>Segurança.</b> Use motores de foguete certificados ou testados atrás de proteção e lance em campo aberto, respeitando o espaço aéreo (DECEA/ANAC). Baterias LiPo pegam fogo se furadas ou carregadas errado: carregue num saco à prova de fogo. Tire as hélices do drone antes de mexer na eletrônica.</div>
+      <div class="note">O voo virtual é uma estimativa educacional. Não certifica a segurança do modelo.</div>
       <p class="muted" style="margin-top:18px">Duck Rocket: projeto aberto, código próprio, sem dependências.</p>
     </div>
   </section>
 </main>
 
 <dialog id="dlgNew" class="welcome">
-  <div class="hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Logo Duck Rocket"><div><h2>O que vamos construir?</h2><p>Um foguete, um circuito ou um drone. Você pode trocar tudo depois, e o assistente explica cada passo.</p></div></div>
+  <div class="hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Logo Duck Rocket"><div><h2>Novo foguete</h2><p>Escolha um modelo ou comece do zero. O assistente explica cada etapa.</p></div></div>
   <div class="opts" id="tplList"></div>
   <div class="foot"><span class="muted" style="font-size:14px">O projeto atual fica no histórico: use Desfazer para voltar.</span><button class="btn" id="dlgClose">Fechar</button></div>
 </dialog>

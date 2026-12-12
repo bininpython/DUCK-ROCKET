@@ -3,11 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Duck Rocket — foguetes, eletrônica e drones</title>
-<meta name="claude:search" content="Duck Rocket é um programa de navegador, em português, para montar e modelar: minifoguetes peça por peça (com estabilidade CG/CP, desenho cotado, vista 3D e STL), circuitos com Arduino, ESP32 e Raspberry Pi (ligação pino a pino com verificação, placa em 3D, caixa e trenó para a baia do foguete, código inicial) e drones (frame quad X, H ou hexa, componentes, empuxo/peso, tempo de voo, ligações e STL do frame). Projetos salvos na nuvem. Visual escuro estilo SpaceX, cantos quadrados, títulos em caixa alta e detalhes em laranja, com a logo do pato.">
+<title>Duck Rocket — Oficina de minifoguetes</title>
 <link rel="icon" id="favicon" href="data:,">
 <meta name="theme-color" content="#02050b">
-<meta name="description" content="Montagem e modelagem de minifoguetes, circuitos com Arduino, ESP32 e Raspberry Pi e drones, com peças para impressão 3D, em português, direto no navegador.">
+<meta name="description" content="Modele minifoguetes em 3D, explore o voo virtual e exporte seus projetos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -553,6 +552,32 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
 @media(max-width:1280px){#v-eletronica .ws-left,#v-drone .ws-left{max-height:none;position:static}}
 @media(max-width:760px){#v-eletronica .ws,#v-drone .ws{grid-template-areas:"vp" "left" "right"}}
 
+#v-simulacao{max-width:1100px;margin:auto;overflow-wrap:anywhere}
+.flightStats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.flightStats strong{display:block;font-size:clamp(22px,3vw,36px);font-weight:500;margin-top:6px;font-variant-numeric:tabular-nums}
+.flightStats span,.flightStats small{font-size:14px;color:var(--muted)}
+#flightChart{display:block;width:100%;margin:16px auto 6px;cursor:crosshair}
+#flightTime{width:100%;accent-color:var(--accent)}
+#flightPoint{display:block;margin:10px 0;font-variant-numeric:tabular-nums}
+.flightTools{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-top:14px}
+#v-simulacao select,.flightTools input{background:#11151a;color:white;padding:9px;border:1px solid #555;max-width:100%}
+.flightTools input{width:110px}
+#v-simulacao summary{cursor:pointer}
+#v-simulacao details{margin:12px 0}
+@media(max-width:680px){
+.flightStats{grid-template-columns:1fr 1fr}
+#v-simulacao .spread{flex-wrap:wrap;gap:8px}
+#flightChart{aspect-ratio:2/1}
+}
+@media print{
+body[data-tab=simulacao],body[data-tab=simulacao] main,body[data-tab=simulacao] .card{background:white!important;color:black!important;padding:0!important}
+body[data-tab=simulacao] *{color:black!important}
+body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,section.view:not(#v-simulacao)){display:none!important}
+#v-simulacao .flightStats{grid-template-columns:repeat(4,1fr)}
+#flightChart{break-inside:avoid}
+}
+#reportCad{display:none}@media print{#reportCad{display:block;width:100%;max-height:72mm;background:black;print-color-adjust:exact}body[data-tab=simulacao] main{margin:0}body[data-tab=simulacao] .flightStats{margin:6px 0}}
+
 </style>
 </head>
 <body>
@@ -572,10 +597,9 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
     </div>
   </div>
   <nav class="tabs" aria-label="Seções">
-    <a href="#projeto">Foguete</a>
+    <a href="#projeto">Projeto</a>
+    <a href="#simulacao">Simulação</a>
     <a href="#impressao">Impressão 3D</a>
-    <a href="#eletronica">Eletrônica</a>
-    <a href="#drone">Drone</a>
     <a href="#nuvem">Nuvem</a>
     <a href="#ajuda">Ajuda</a>
   </nav>
@@ -642,107 +666,10 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
     </div>
   </section>
 
-  <!-- ============ ELETRÔNICA ============ -->
-  <section class="view" id="v-eletronica">
-    <div class="ws">
-      <aside class="card ws-left lib" id="eLib"></aside>
-      <div class="vp" id="evp" data-mode="circ">
-        <div class="vp-bar">
-          <div class="seg" role="tablist" aria-label="Vista da eletrônica">
-            <button role="tab" data-emode="circ" aria-selected="true">Circuito</button>
-            <button role="tab" data-emode="placa" aria-selected="false">Placa 3D</button>
-            <button role="tab" data-emode="caixa" aria-selected="false">Caixa</button>
-            <button role="tab" data-emode="codigo" aria-selected="false">Código</button>
-          </div>
-          <div class="vp-opts" data-for="circ">
-            <button class="btn small primary" data-eact="auto" title="Liga todos os pinos que faltam">Ligar tudo</button>
-            <button class="btn small ghost" data-eact="clearw">Apagar fios</button>
-            <button class="btn small ghost" data-eact="arrange" title="Põe cada módulo do lado dos seus pinos">Organizar</button>
-            <button class="btn small ghost" data-eact="dlsvg" title="Baixar o esquema em SVG">SVG</button>
-            <button class="btn small ghost" data-eact="fit">Enquadrar</button>
-          </div>
-          <div class="vp-opts" data-for="placa caixa">
-            <div class="seg small" aria-label="Vistas prontas"><button data-eview3="iso">ISO</button><button data-eview3="topo">TOPO</button><button data-eview3="frente">FRENTE</button><button data-eview3="lado">LADO</button></div>
-            <button class="btn small ghost" data-eact="fit">Enquadrar</button>
-          </div>
-          <div class="vp-opts" data-for="codigo">
-            <span class="chip" id="eCodeLang"></span>
-            <button class="btn small primary" data-eact="copy">Copiar</button>
-            <button class="btn small" data-eact="dlcode">Baixar</button>
-          </div>
-        </div>
-        <div class="vp-body">
-          <svg id="eSvg" class="vpv csvg" data-v="circ" role="img" aria-label="Esquema de ligações. Clique num pino e depois noutro para ligar."></svg>
-          <canvas id="e3d" class="vpv c3d" data-v="placa" tabindex="0" aria-label="Placa em 3D" hidden></canvas>
-          <pre id="eCode" class="vpv code" data-v="codigo" hidden></pre>
-          <div class="vp-legend" id="eLegend"></div>
-        </div>
-        <div class="kpis mini" id="eKpis"></div>
-      </div>
-      <aside class="ws-right">
-        <div class="card props" id="eSide"></div>
-        <div class="card"><h3 style="margin-bottom:10px">Verificação</h3><div class="alerts" id="eChecks"></div></div>
-      </aside>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <div class="spread"><h3>Lista de ligações</h3><span class="hint" style="margin:0">Leve para a bancada: cada linha é um fio.</span></div>
-      <div class="scroll" id="eList" style="margin-top:8px"></div>
-    </div>
-  </section>
-
-  <!-- ============ DRONE ============ -->
-  <section class="view" id="v-drone">
-    <div class="ws">
-      <aside class="card ws-left" id="dForm"></aside>
-      <div class="vp" id="dvp" data-mode="3d">
-        <div class="vp-bar">
-          <div class="seg" role="tablist" aria-label="Vista do drone">
-            <button role="tab" data-dmode="cotas" aria-selected="false">Cotas</button>
-            <button role="tab" data-dmode="3d" aria-selected="true">3D</button>
-            <button role="tab" data-dmode="ligacoes" aria-selected="false">Ligações</button>
-          </div>
-          <div class="vp-opts" data-for="cotas"><button class="btn small ghost" data-dact="svg">Baixar SVG</button></div>
-          <div class="vp-opts" data-for="3d">
-            <div class="seg small" aria-label="Vistas prontas"><button data-dview3="iso">ISO</button><button data-dview3="topo">TOPO</button><button data-dview3="frente">FRENTE</button><button data-dview3="lado">LADO</button></div>
-            <button class="btn small ghost" data-dact="fit">Enquadrar</button>
-          </div>
-          <div class="vp-opts" data-for="ligacoes">
-            <button class="btn small" data-dact="rewire" title="Refaz o esquema com os componentes escolhidos">Refazer pelos componentes</button>
-            <button class="btn small ghost" data-dact="code">Betaflight CLI</button>
-            <button class="btn small ghost" data-dact="fit">Enquadrar</button>
-          </div>
-        </div>
-        <div class="vp-body">
-          <svg id="dSvg" class="vpv" data-v="cotas" role="img" aria-label="Desenho cotado do drone, vista de cima" hidden></svg>
-          <canvas id="d3d" class="vpv c3d" data-v="3d" tabindex="0" aria-label="Drone em 3D"></canvas>
-          <svg id="dWire" class="vpv csvg" data-v="ligacoes" role="img" aria-label="Ligações da eletrônica do drone" hidden></svg>
-          <div class="vp-legend" id="dLegend"></div>
-        </div>
-        <div class="kpis mini" id="dKpis"></div>
-      </div>
-      <aside class="ws-right">
-        <div class="card">
-          <div class="spread"><h3>Verificação</h3><span id="dStatus"></span></div>
-          <button class="btn primary" data-dact="fix" style="width:100%;margin:10px 0">Corrigir projeto</button>
-          <div class="alerts" id="dChecks"></div>
-        </div>
-        <div class="card" hidden><h3 style="margin-bottom:10px">Ligações</h3><div class="alerts" id="dWChecks"></div></div>
-        <div class="card"><h3 style="margin-bottom:6px">Massas</h3><div id="dMass"></div></div>
-      </aside>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <div class="spread"><div><h3>Melhores combinações</h3><p class="hint" style="margin:2px 0 0">Motores, baterias e ESC da biblioteca que servem na sua hélice, testados no seu frame.</p></div></div>
-      <div class="scroll" id="dCombos" style="margin-top:8px"></div>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <div class="spread"><h3>Peças para imprimir</h3><button class="btn primary" data-dact="zip">Baixar todas (.zip)</button></div>
-      <div class="scroll" id="dParts" style="margin-top:8px"></div>
-    </div>
-  </section>
-
+  <section class="view" id="v-simulacao"></section>
   <!-- ============ NUVEM ============ -->
   <section class="view" id="v-nuvem">
-    <div class="cloud-hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt=""><div><h2>Duck Rocket na nuvem</h2><p>Guarde foguetes, circuitos e drones, abra em qualquer computador e compartilhe com a comunidade.</p></div></div>
+    <div class="cloud-hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt=""><div><h2>Duck Rocket na nuvem</h2><p>Guarde seus foguetes, abra em qualquer computador e compartilhe com a comunidade.</p></div></div>
     <div id="cloud"></div>
   </section>
 
@@ -773,7 +700,7 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
   <section class="view" id="v-ajuda">
     <div class="prose">
       <h2>Como usar o Duck Rocket</h2>
-      <p>O Duck Rocket é uma oficina de projeto: você <b>monta e modela</b> foguetes, circuitos e drones, confere medidas e equilíbrio e baixa as peças para imprimir. Não tem simulação de voo nem projeto de motor: o foco é a peça certa, na medida certa.</p>
+      <p>Comece pelo modelo simples. Experimente mudar uma medida, confira a vista 3D e veja como o gráfico muda em Simulação.</p>
       <h3 style="margin-top:18px">Foguete</h3>
       <ol class="steps" style="margin:10px 0 18px">
         <li><div><b>Novo → Começar do zero:</b> o foguete começa só com coifa e tubo. A barra de passos no topo mostra o próximo passo.</div></li>
@@ -784,23 +711,9 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
         <li><div><b>Ajustar estabilidade:</b> muda aletas, tubo e lastro até o foguete ficar com cerca de 1,6 calibre, com o motor cheio e vazio.</div></li>
         <li><div><b>Impressão 3D:</b> baixe os STL de cada peça, já com encaixes, e siga a ordem de impressão.</div></li>
       </ol>
-      <h3>Eletrônica (Arduino, ESP32, Raspberry Pi)</h3>
-      <ol class="steps" style="margin:10px 0 18px">
-        <li><div><b>Escolha a placa</b> na lista da esquerda: Uno, Nano, Mega, ESP32, Pico, Pi 4, Pi Zero ou controladora de drone.</div></li>
-        <li><div><b>Adicione módulos</b> (barômetro, GPS, cartão SD, servo, bateria…). Eles entram já ligados nos pinos certos.</div></li>
-        <li><div><b>Para ligar à mão:</b> clique num pino e depois no pino de destino. Clique num fio para ver se está certo ou apagar (tecla Delete).</div></li>
-        <li><div><b>Verificação:</b> avisa tensão errada (5 V num pino de 3,3 V), corrente demais no regulador, pino usado duas vezes, TX/RX trocados, endereço I²C repetido e pinos de boot.</div></li>
-        <li><div><b>Placa 3D</b> mostra a placa em tamanho real, com furos. <b>Caixa</b> gera caixa com tampa, base com espaçadores ou o <b>trenó da baia do foguete</b> (usa o diâmetro do seu tubo). <b>Código</b> gera o programa inicial (Arduino, MicroPython, Python ou Betaflight).</div></li>
-      </ol>
-      <h3>Drone</h3>
-      <ol class="steps" style="margin:10px 0 18px">
-        <li><div><b>Frame:</b> quad X, quad H ou hexa, tamanho da hélice, distância entre motores, braços e placas. Peça única ou braços parafusados.</div></li>
-        <li><div><b>Componentes:</b> motores, bateria, ESC, controladora, câmera, vídeo, receptor e GPS. O Duck Rocket soma a massa e estima empuxo/peso, tempo de voo e corrente.</div></li>
-        <li><div><b>Corrigir projeto</b> ajusta motor, bateria, ESC, distância entre motores e espessura dos braços. <b>Melhores combinações</b> lista as peças da biblioteca que servem na sua hélice.</div></li>
-        <li><div><b>Vistas:</b> Cotas (de cima, com medidas), 3D e Ligações (controladora, ESC, receptor, GPS, vídeo).</div></li>
-      </ol>
+      <h3>Simulação</h3><p>Fixe uma curva como referência antes de editar o projeto. Volte à simulação para comparar as duas versões. A linha tracejada representa a referência.</p>
       <h3>Arquivos e nuvem</h3>
-      <p>Tudo fica guardado neste navegador. <b>Salvar</b> baixa o arquivo da aba aberta (foguete, circuito ou drone) e <b>Abrir</b> reconhece o tipo sozinho. <b>Nuvem</b> guarda na sua conta e permite compartilhar na galeria.</p>
+      <p>Salvar baixa o foguete em .duck.json. Abrir recupera o arquivo. Na Nuvem você pode compartilhar uma cópia pública.</p>
       <h3>O semáforo</h3>
       <p><span style="color:var(--bad);font-weight:700">Vermelho</span>: não lance assim. <span style="color:var(--warn);font-weight:700">Amarelo</span>: funciona, mas com pouca margem. <span style="color:var(--ok);font-weight:700">Verde</span>: dentro do recomendado.</p>
       <h3 style="margin-top:20px">Glossário</h3>
@@ -808,26 +721,23 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
         <dt>CG</dt><dd>Centro de gravidade: o ponto de equilíbrio do foguete. Meça equilibrando o foguete pronto num dedo.</dd>
         <dt>CP</dt><dd>Centro de pressão: onde o ar "empurra" o foguete. Tem que ficar atrás do CG.</dd>
         <dt>Calibre (cal)</dt><dd>Distância entre CP e CG dividida pelo diâmetro. Entre 1,3 e 2 é o ideal. Abaixo de 1 é instável.</dd>
-        <dt>Empuxo/peso (E/P)</dt><dd>Quanto o drone empurra para cima em aceleração total dividido pelo peso. Abaixo de 2 voa mal; 3 a 5 é bom para filmar; acima de 7 é corrida.</dd>
-        <dt>I²C, SPI, UART</dt><dd>Formas de um módulo conversar com a placa. I²C usa 2 fios (SDA e SCL) que podem ser divididos por vários módulos. UART usa TX de um no RX do outro.</dd>
-        <dt>Nível lógico</dt><dd>A tensão dos pinos de sinal: 5 V no Arduino Uno, 3,3 V no ESP32 e no Raspberry Pi. 5 V num pino de 3,3 V pode queimar a placa.</dd>
+        <dt>Apogeu</dt><dd>Altura máxima acima do ponto de partida. Nesse instante a velocidade vertical passa por zero.</dd>
+        <dt>Arrasto</dt><dd>Força do ar que se opõe ao movimento. Depende da forma, da densidade do ar e da velocidade.</dd>
         <dt>Ombro</dt><dd>Parte mais fina que entra no tubo vizinho para encaixar as peças.</dd>
       </dl>
       <h3 style="margin-top:22px">Como os cálculos são feitos</h3>
       <ul>
         <li>Foguete: CP pelo método de Barrowman (coifa + aletas com interferência do corpo). Massas pelo volume exato de cada peça × densidade do material, mais motor, eletrônica e lastro.</li>
-        <li>Drone: empuxo e corrente escalados da medição de referência de cada motor; tempo de voo pela teoria do momento com eficiência realista; resistência dos braços por flexão na raiz.</li>
-        <li>Eletrônica: limites de tensão e corrente de cada placa e módulo, e as regras de cada barramento.</li>
         <li>Peças 3D: sólidos fechados (sem furos na malha), prontos para o fatiador.</li>
       </ul>
-      <div class="note" style="margin-top:18px"><b>Segurança.</b> Use motores de foguete certificados ou testados atrás de proteção e lance em campo aberto, respeitando o espaço aéreo (DECEA/ANAC). Baterias LiPo pegam fogo se furadas ou carregadas errado: carregue num saco à prova de fogo. Tire as hélices do drone antes de mexer na eletrônica.</div>
+      <div class="note">O voo virtual é uma estimativa educacional. Não certifica a segurança do modelo.</div>
       <p class="muted" style="margin-top:18px">Duck Rocket: projeto aberto, código próprio, sem dependências.</p>
     </div>
   </section>
 </main>
 
 <dialog id="dlgNew" class="welcome">
-  <div class="hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Logo Duck Rocket"><div><h2>O que vamos construir?</h2><p>Um foguete, um circuito ou um drone. Você pode trocar tudo depois, e o assistente explica cada passo.</p></div></div>
+  <div class="hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Logo Duck Rocket"><div><h2>Novo foguete</h2><p>Escolha um modelo ou comece do zero. O assistente explica cada etapa.</p></div></div>
   <div class="opts" id="tplList"></div>
   <div class="foot"><span class="muted" style="font-size:14px">O projeto atual fica no histórico: use Desfazer para voltar.</span><button class="btn" id="dlgClose">Fechar</button></div>
 </dialog>
@@ -2468,559 +2378,6 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
   DR.Asm = Asm;
 })(globalThis.DR = globalThis.DR || {});
 
-/* ===== src/core/boards.js ===== */
-/* Duck Rocket — biblioteca de eletrônica: placas (Arduino, ESP32, Raspberry Pi, controladoras de drone) e módulos.
-   Medidas em mm (placa: x = comprimento, y = largura, origem no canto). Tensões em V, correntes em mA.
-   Capacidades dos pinos (caps): gnd 5v 3v3 vin dio pwm adc sda scl mosi miso sck ss tx rx in strap mout vid vbat */
-(function (DR) {
-  'use strict';
-  const Bd = {};
-
-  const range = (a, b, f) => { const o = []; for (let i = a; i <= b; i++) o.push(f(i)); return o; };
-  const P = (id, caps, label) => ({ id, label: label || id, caps: caps.split(' ').filter(Boolean) });
-
-  /* ---------- Arduino Uno / Nano / Mega (5 V) ---------- */
-  const avrPins = (nano) => {
-    const pwm = [3, 5, 6, 9, 10, 11];
-    const pins = range(0, 13, (i) => {
-      let c = 'dio' + (pwm.includes(i) ? ' pwm' : '');
-      if (i === 0) c += ' rx'; if (i === 1) c += ' tx';
-      if (i === 10) c += ' ss'; if (i === 11) c += ' mosi'; if (i === 12) c += ' miso'; if (i === 13) c += ' sck';
-      return P('D' + i, c);
-    });
-    pins.push(...range(0, nano ? 7 : 5, (i) => P('A' + i, (i >= 6 ? 'adc in' : 'dio adc') + (i === 4 ? ' sda' : '') + (i === 5 ? ' scl' : ''))));
-    pins.push(P('5V', '5v'), P('3V3', '3v3'), P('VIN', 'vin'), P('GND', 'gnd'), P('GND2', 'gnd', 'GND'), P('GND3', 'gnd', 'GND'));
-    return pins;
-  };
-  const megaPins = () => {
-    const pins = range(0, 53, (i) => {
-      let c = 'dio' + ((i >= 2 && i <= 13) || (i >= 44 && i <= 46) ? ' pwm' : '');
-      if (i === 0 || i === 19 || i === 17 || i === 15) c += ' rx';
-      if (i === 1 || i === 18 || i === 16 || i === 14) c += ' tx';
-      if (i === 20) c += ' sda'; if (i === 21) c += ' scl';
-      if (i === 50) c += ' miso'; if (i === 51) c += ' mosi'; if (i === 52) c += ' sck'; if (i === 53) c += ' ss';
-      return P('D' + i, c);
-    });
-    pins.push(...range(0, 15, (i) => P('A' + i, 'dio adc')));
-    pins.push(P('5V', '5v'), P('3V3', '3v3'), P('VIN', 'vin'), P('GND', 'gnd'), P('GND2', 'gnd', 'GND'), P('GND3', 'gnd', 'GND'));
-    return pins;
-  };
-  /* ---------- ESP32 DevKit V1 (30 pinos, 3,3 V) ---------- */
-  const esp32Pins = () => {
-    const io = [2, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39];
-    const adc = [2, 4, 12, 13, 14, 15, 25, 26, 27, 32, 33, 34, 35, 36, 39];
-    const pins = io.map((g) => {
-      const inOnly = g >= 34;
-      let c = inOnly ? 'in' : 'dio pwm';
-      if (adc.includes(g)) c += ' adc';
-      if ([2, 12, 15].includes(g)) c += ' strap';
-      if (g === 21) c += ' sda'; if (g === 22) c += ' scl';
-      if (g === 18) c += ' sck'; if (g === 19) c += ' miso'; if (g === 23) c += ' mosi'; if (g === 5) c += ' ss';
-      if (g === 16) c += ' rx'; if (g === 17) c += ' tx';
-      return P('G' + g, c, g === 36 ? 'GPIO36 (VP)' : g === 39 ? 'GPIO39 (VN)' : 'GPIO' + g);
-    });
-    pins.push(P('3V3', '3v3'), P('VIN', '5v vin', 'VIN (5V)'), P('GND', 'gnd'), P('GND2', 'gnd', 'GND'));
-    return pins;
-  };
-  /* ---------- Raspberry Pi Pico (RP2040, 3,3 V) ---------- */
-  const picoPins = () => {
-    const pins = [...range(0, 22, (i) => i), 26, 27, 28].map((g) => {
-      let c = 'dio pwm';
-      if (g >= 26) c += ' adc';
-      if (g === 4) c += ' sda'; if (g === 5) c += ' scl';
-      if (g === 16) c += ' miso'; if (g === 17) c += ' ss'; if (g === 18) c += ' sck'; if (g === 19) c += ' mosi';
-      if (g === 0) c += ' tx'; if (g === 1) c += ' rx';
-      return P('GP' + g, c);
-    });
-    pins.push(P('3V3', '3v3', '3V3(OUT)'), P('VBUS', '5v', 'VBUS (5V)'), P('VSYS', 'vin'), P('GND', 'gnd'), P('GND2', 'gnd', 'GND'));
-    return pins;
-  };
-  /* ---------- Raspberry Pi (conector de 40 pinos, BCM, 3,3 V) ---------- */
-  const piPins = () => {
-    const pins = range(2, 27, (g) => {
-      let c = 'dio' + ([12, 13, 18, 19].includes(g) ? ' pwm' : '');
-      if (g === 2) c += ' sda'; if (g === 3) c += ' scl';
-      if (g === 10) c += ' mosi'; if (g === 9) c += ' miso'; if (g === 11) c += ' sck'; if (g === 8) c += ' ss';
-      if (g === 14) c += ' tx'; if (g === 15) c += ' rx';
-      return P('GPIO' + g, c);
-    });
-    pins.push(P('5V', '5v vin', '5V'), P('3V3', '3v3'), P('GND', 'gnd'), P('GND2', 'gnd', 'GND'));
-    return pins;
-  };
-  /* ---------- Controladora de voo (F4/F7, padrão Betaflight) ---------- */
-  const fcPins = () => [
-    P('M1', 'mout'), P('M2', 'mout'), P('M3', 'mout'), P('M4', 'mout'),
-    P('RX1', 'rx'), P('TX1', 'tx'), P('RX2', 'rx'), P('TX2', 'tx'), P('TX3', 'tx'), P('RX3', 'rx'),
-    P('SDA', 'sda'), P('SCL', 'scl'), P('CURR', 'adc'), P('LED', 'dio'), P('BZ-', 'dio', 'BUZ−'),
-    P('CAM', 'vid', 'CAM (vídeo)'), P('VTX', 'vid', 'VTX (vídeo)'),
-    P('VBAT', 'vbat'), P('5V', '5v'), P('9V', '9v', '9V'), P('3V3', '3v3'), P('GND', 'gnd'), P('GND2', 'gnd', 'GND'), P('GND3', 'gnd', 'GND')
-  ];
-
-  /* parts3d: [x, y, w, d, h, cor] (componentes sobre a placa); ports: aberturas na caixa */
-  Bd.BOARDS = {
-    uno: {
-      name: 'Arduino Uno R3', fam: 'arduino', lang: 'arduino', logic: 5, tol5: true, L: 68.6, W: 53.3, t: 1.6, color: [0, 122, 140], mass: 25,
-      holes: [[14, 2.5], [15.3, 50.7], [66.1, 7.6], [66.1, 35.5]], holeD: 3.2, screw: 'M3',
-      rails: { '5v': 450, '3v3': 50 }, vin: [7, 12], pinMax: 20, pins: avrPins(false), remap: false, soft: true,
-      parts3d: [[-6.2, 32, 16, 12, 11, [190, 190, 196]], [-1.8, 3.3, 14, 9, 11, [30, 30, 32]], [33, 12, 35, 7.6, 4, [25, 25, 28]], [18, 50, 50, 2.5, 8.5, [30, 30, 32]], [27, 1, 38, 2.5, 8.5, [30, 30, 32]]],
-      ports: [{ side: 'x0', c: 38, w: 13, z: 0, h: 12 }, { side: 'x0', c: 7.8, w: 10, z: 0, h: 12 }]
-    },
-    nano: {
-      name: 'Arduino Nano', fam: 'arduino', lang: 'arduino', logic: 5, tol5: true, L: 43.2, W: 18.5, t: 1.6, color: [0, 100, 150], mass: 7,
-      holes: [[1.8, 1.8], [41.4, 1.8], [1.8, 16.7], [41.4, 16.7]], holeD: 1.8, screw: 'M1.6',
-      rails: { '5v': 450, '3v3': 50 }, vin: [7, 12], pinMax: 20, pins: avrPins(true), remap: false, soft: true,
-      parts3d: [[-1.5, 5.2, 9, 8, 4, [190, 190, 196]], [16, 6, 7, 7, 1.2, [25, 25, 28]], [3, 0.6, 37, 2.5, 2.5, [30, 30, 32]], [3, 15.4, 37, 2.5, 2.5, [30, 30, 32]]],
-      ports: [{ side: 'x0', c: 9.2, w: 9, z: 0, h: 5 }]
-    },
-    mega: {
-      name: 'Arduino Mega 2560', fam: 'arduino', lang: 'arduino', logic: 5, tol5: true, L: 101.6, W: 53.3, t: 1.6, color: [0, 122, 140], mass: 37,
-      holes: [[14, 2.5], [15.3, 50.7], [66.1, 7.6], [66.1, 35.5], [90.2, 50.7], [96.5, 2.5]], holeD: 3.2, screw: 'M3',
-      rails: { '5v': 450, '3v3': 50 }, vin: [7, 12], pinMax: 20, pins: megaPins(), remap: false, soft: false,
-      parts3d: [[-6.2, 32, 16, 12, 11, [190, 190, 196]], [-1.8, 3.3, 14, 9, 11, [30, 30, 32]], [40, 20, 14, 14, 1.4, [25, 25, 28]], [18, 50, 78, 2.5, 8.5, [30, 30, 32]], [27, 1, 70, 2.5, 8.5, [30, 30, 32]], [93, 6, 5, 42, 8.5, [30, 30, 32]]],
-      ports: [{ side: 'x0', c: 38, w: 13, z: 0, h: 12 }, { side: 'x0', c: 7.8, w: 10, z: 0, h: 12 }]
-    },
-    esp32: {
-      name: 'ESP32 DevKit V1 (30 pinos)', fam: 'esp32', lang: 'arduino', logic: 3.3, tol5: false, L: 51.5, W: 28.3, t: 1.6, color: [20, 20, 24], mass: 9,
-      holes: [], holeD: 0, screw: '',
-      rails: { '5v': 450, '3v3': 500 }, vin: [5, 12], pinMax: 12, pins: esp32Pins(), remap: true, wifi: true,
-      parts3d: [[33, 6.6, 18, 15.4, 3.2, [176, 180, 186]], [-1, 10, 6, 8, 3, [190, 190, 196]], [3, 0.4, 42, 2.5, 2.5, [30, 30, 32]], [3, 25.4, 42, 2.5, 2.5, [30, 30, 32]]],
-      ports: [{ side: 'x0', c: 14.1, w: 9, z: 0, h: 5 }]
-    },
-    pico: {
-      name: 'Raspberry Pi Pico', fam: 'pico', lang: 'micropython', logic: 3.3, tol5: false, L: 51, W: 21, t: 1, color: [20, 110, 60], mass: 3,
-      holes: [[2, 4.8], [2, 16.2], [49, 4.8], [49, 16.2]], holeD: 2.1, screw: 'M2',
-      rails: { '5v': 450, '3v3': 300 }, vin: [1.8, 5.5], pinMax: 12, pins: picoPins(), remap: true,
-      parts3d: [[-1.3, 6.5, 6, 8, 3, [190, 190, 196]], [20, 7, 7, 7, 1, [25, 25, 28]], [8, 6, 6, 5, 1.2, [235, 235, 235]]],
-      ports: [{ side: 'x0', c: 10.5, w: 9, z: 0, h: 4.5 }]
-    },
-    pi4: {
-      name: 'Raspberry Pi 4 Model B', fam: 'pi', lang: 'python', logic: 3.3, tol5: false, L: 85, W: 56, t: 1.4, color: [20, 110, 60], mass: 46,
-      holes: [[3.5, 3.5], [61.5, 3.5], [3.5, 52.5], [61.5, 52.5]], holeD: 2.7, screw: 'M2.5',
-      rails: { '5v': 1000, '3v3': 300 }, vin: [4.75, 5.25], pinMax: 16, pins: piPins(), remap: false, linux: true,
-      parts3d: [[7, 50, 51, 5, 8.5, [30, 30, 32]], [29, 16, 15, 15, 2.4, [176, 180, 186]], [65, 2, 21.5, 16, 13.5, [190, 190, 196]], [69, 22, 17.5, 13, 16, [190, 190, 196]], [69, 40, 17.5, 13, 16, [190, 190, 196]], [6.5, -1, 9, 7.5, 3.2, [190, 190, 196]], [21, -1, 7, 7.5, 3, [190, 190, 196]], [35, -1, 7, 7.5, 3, [190, 190, 196]]],
-      ports: [{ side: 'x1', c: 10, w: 18, z: 0, h: 15 }, { side: 'x1', c: 29, w: 16, z: 0, h: 17 }, { side: 'x1', c: 47, w: 16, z: 0, h: 17 }, { side: 'y0', c: 11, w: 11, z: 0, h: 5 }, { side: 'y0', c: 31.5, w: 24, z: 0, h: 5 }, { side: 'y0', c: 53.5, w: 8, z: 0, h: 8 }]
-    },
-    pizero: {
-      name: 'Raspberry Pi Zero 2 W', fam: 'pi', lang: 'python', logic: 3.3, tol5: false, L: 65, W: 30, t: 1.4, color: [20, 110, 60], mass: 11,
-      holes: [[3.5, 3.5], [61.5, 3.5], [3.5, 26.5], [61.5, 26.5]], holeD: 2.7, screw: 'M2.5',
-      rails: { '5v': 800, '3v3': 300 }, vin: [4.75, 5.25], pinMax: 16, pins: piPins(), remap: false, linux: true,
-      parts3d: [[7, 24.5, 51, 5, 2.5, [30, 30, 32]], [25, 9, 14, 12, 1.4, [176, 180, 186]], [8, -1, 11, 7.5, 3.4, [190, 190, 196]], [37, -1, 8, 5.5, 2.6, [190, 190, 196]], [50, -1, 8, 5.5, 2.6, [190, 190, 196]]],
-      ports: [{ side: 'y0', c: 12.4, w: 13, z: 0, h: 5 }, { side: 'y0', c: 41.4, w: 10, z: 0, h: 4 }, { side: 'y0', c: 54, w: 10, z: 0, h: 4 }]
-    },
-    fc: {
-      name: 'Controladora de voo F4/F7 (30,5 × 30,5)', fam: 'fc', lang: 'betaflight', logic: 3.3, tol5: false, L: 36, W: 36, t: 1.6, color: [20, 20, 24], mass: 8,
-      holes: [[2.75, 2.75], [33.25, 2.75], [2.75, 33.25], [33.25, 33.25]], holeD: 3.2, screw: 'M3', drone: true,
-      rails: { '5v': 2000, '3v3': 200, '9v': 1500 }, vin: [7, 26], pinMax: 10, pins: fcPins(), remap: false,
-      parts3d: [[12, 12, 12, 12, 1.2, [25, 25, 28]], [-1, 14, 6, 8, 3, [190, 190, 196]]],
-      ports: [{ side: 'x0', c: 18, w: 9, z: 0, h: 5 }]
-    }
-  };
-
-  /* ---------- módulos ----------
-     pin role: vcc gnd sda scl mosi miso sck cs tx(saída do módulo) rx(entrada) pwm din(entrada digital do módulo) dout(saída digital do módulo)
-               ana(saída analógica) bat+ (positivo de bateria) pwr(entrada de energia de bateria) esc(sinal de motor) vidout vidin */
-  const M = (o) => Object.assign({ pins: [], v: [3.3, 5], mA: 5, size: [20, 15, 4], mass: 3, color: [30, 60, 140] }, o);
-  Bd.MODULES = {
-    bmp280: M({ name: 'Barômetro BMP280', grp: 'Sensores', i2c: 0x76, v: [1.8, 3.6], mA: 1, size: [15, 12, 3], mass: 1, color: [110, 40, 150],
-      pins: [['VCC', 'vcc'], ['GND', 'gnd'], ['SCL', 'scl'], ['SDA', 'sda']], lib: 'Adafruit_BMP280', note: 'Altitude pela pressão do ar. Precisa de furinhos na baia.' }),
-    mpu6050: M({ name: 'Acelerômetro/giroscópio MPU-6050', grp: 'Sensores', i2c: 0x68, v: [3, 5.5], mA: 4, size: [21, 16, 3], mass: 2, color: [30, 70, 170],
-      pins: [['VCC', 'vcc'], ['GND', 'gnd'], ['SCL', 'scl'], ['SDA', 'sda']], lib: 'MPU6050' }),
-    dht22: M({ name: 'Temperatura/umidade DHT22', grp: 'Sensores', v: [3.3, 6], mA: 2, size: [25, 15, 8], mass: 3, color: [235, 235, 235],
-      pins: [['VCC', 'vcc'], ['DATA', 'dout'], ['GND', 'gnd']], lib: 'DHT' }),
-    hcsr04: M({ name: 'Ultrassom HC-SR04', grp: 'Sensores', v: [4.5, 5.5], mA: 15, size: [45, 20, 15], mass: 9, color: [30, 70, 170],
-      pins: [['VCC', 'vcc'], ['TRIG', 'din'], ['ECHO', 'dout'], ['GND', 'gnd']] }),
-    pot: M({ name: 'Potenciômetro 10k', grp: 'Sensores', v: [1.8, 5.5], mA: 0.5, size: [17, 12, 10], mass: 3, color: [40, 40, 44],
-      pins: [['+', 'vcc'], ['SINAL', 'ana'], ['−', 'gnd']] }),
-    gps: M({ name: 'GPS NEO-6M / M10', grp: 'Comunicação', v: [3.3, 5], mA: 45, outV: 3.3, size: [25, 35, 8], mass: 12, color: [30, 70, 170],
-      pins: [['VCC', 'vcc'], ['GND', 'gnd'], ['TX', 'tx'], ['RX', 'rx']], baud: 9600, lib: 'TinyGPSPlus' }),
-    lora: M({ name: 'Rádio LoRa SX1278 (Ra-02)', grp: 'Comunicação', v: [3, 3.6], mA: 120, logicMax: 3.6, size: [17, 16, 3], mass: 2, color: [190, 190, 196],
-      pins: [['3.3V', 'vcc'], ['GND', 'gnd'], ['SCK', 'sck'], ['MISO', 'miso'], ['MOSI', 'mosi'], ['NSS', 'cs'], ['RST', 'din'], ['DIO0', 'dout']], lib: 'LoRa', note: 'Só aceita 3,3 V. Nunca ligue sem antena.' }),
-    sd: M({ name: 'Cartão microSD (SPI)', grp: 'Comunicação', v: [4.5, 5.5], mA: 80, outV: 3.3, size: [42, 24, 4], mass: 4, color: [30, 70, 170],
-      pins: [['VCC', 'vcc'], ['GND', 'gnd'], ['MISO', 'miso'], ['MOSI', 'mosi'], ['SCK', 'sck'], ['CS', 'cs']], lib: 'SD', note: 'O módulo comum tem regulador: alimente com 5 V.' }),
-    oled: M({ name: 'Tela OLED 0,96" SSD1306', grp: 'Saídas', i2c: 0x3c, v: [3.3, 5], mA: 20, size: [27, 27, 4], mass: 3, color: [20, 20, 24],
-      pins: [['GND', 'gnd'], ['VCC', 'vcc'], ['SCL', 'scl'], ['SDA', 'sda']], lib: 'Adafruit_SSD1306' }),
-    led: M({ name: 'LED + resistor 220 Ω', grp: 'Saídas', v: null, mA: 12, size: [5, 5, 8], mass: 0.5, color: [253, 101, 2],
-      pins: [['+', 'din'], ['−', 'gnd']], drive: 12 }),
-    buzzer: M({ name: 'Buzzer ativo', grp: 'Saídas', v: null, mA: 30, size: [12, 12, 9], mass: 2, color: [20, 20, 24],
-      pins: [['+', 'din'], ['−', 'gnd']], drive: 30 }),
-    servo: M({ name: 'Servo SG90', grp: 'Saídas', v: [4.8, 6], mA: 250, peak: 650, size: [23, 12, 29], mass: 9, color: [30, 90, 200],
-      pins: [['GND (marrom)', 'gnd'], ['VCC (vermelho)', 'vcc'], ['SINAL (laranja)', 'pwm']], lib: 'Servo' }),
-    relay: M({ name: 'Módulo relé 5 V', grp: 'Saídas', v: [4.5, 5.5], mA: 70, size: [26, 17, 19], mass: 12, color: [30, 70, 170],
-      pins: [['VCC', 'vcc'], ['GND', 'gnd'], ['IN', 'din']] }),
-    button: M({ name: 'Botão', grp: 'Entradas', v: null, mA: 0, size: [12, 12, 8], mass: 1, color: [40, 40, 44],
-      pins: [['A', 'dout'], ['B', 'gnd']], pullup: true }),
-    lipo1s: M({ name: 'Bateria LiPo 1S (3,7 V)', grp: 'Energia', bat: 3.7, cap: 500, v: null, mA: 0, size: [35, 20, 7], mass: 12, color: [60, 60, 66],
-      pins: [['+', 'bat'], ['−', 'gnd']] }),
-    lipo2s: M({ name: 'Bateria LiPo 2S (7,4 V)', grp: 'Energia', bat: 7.4, cap: 500, v: null, mA: 0, size: [50, 30, 12], mass: 28, color: [60, 60, 66],
-      pins: [['+', 'bat'], ['−', 'gnd']] }),
-    bat9v: M({ name: 'Bateria 9 V', grp: 'Energia', bat: 9, cap: 500, v: null, mA: 0, size: [48, 26, 17], mass: 45, color: [60, 60, 66],
-      pins: [['+', 'bat'], ['−', 'gnd']] }),
-    /* drone */
-    lipo4s: M({ name: 'Bateria LiPo 4S (14,8 V)', grp: 'Drone', bat: 14.8, cap: 1500, v: null, mA: 0, size: [72, 35, 30], mass: 185, color: [60, 60, 66],
-      pins: [['+', 'bat'], ['−', 'gnd']] }),
-    esc4in1: M({ name: 'ESC 4 em 1', grp: 'Drone', v: [7, 26], mA: 0, size: [36, 36, 5], mass: 12, color: [20, 20, 24],
-      pins: [['BAT+', 'pwr'], ['GND', 'gnd'], ['S1', 'esc'], ['S2', 'esc'], ['S3', 'esc'], ['S4', 'esc'], ['CURR', 'ana']] }),
-    elrs: M({ name: 'Receptor ELRS', grp: 'Drone', v: [4.5, 5.5], mA: 60, outV: 3.3, size: [12, 10, 3], mass: 1, color: [20, 20, 24],
-      pins: [['5V', 'vcc'], ['GND', 'gnd'], ['TX', 'tx'], ['RX', 'rx']] }),
-    dronegps: M({ name: 'GPS M10 + bússola', grp: 'Drone', i2c: 0x0d, v: [4.5, 5.5], mA: 50, outV: 3.3, size: [20, 20, 7], mass: 8, color: [30, 30, 34],
-      pins: [['5V', 'vcc'], ['GND', 'gnd'], ['TX', 'tx'], ['RX', 'rx'], ['SDA', 'sda'], ['SCL', 'scl']] }),
-    vtx: M({ name: 'VTX analógico', grp: 'Drone', v: [7, 26], vRail: '9v', mA: 350, size: [20, 20, 5], mass: 4, color: [20, 20, 24],
-      pins: [['VIN', 'vcc'], ['GND', 'gnd'], ['VIDEO', 'vidin'], ['SA', 'rx']] }),
-    fpvcam: M({ name: 'Câmera FPV', grp: 'Drone', v: [4.5, 20], mA: 150, size: [19, 19, 20], mass: 6, color: [20, 20, 24],
-      pins: [['5V', 'vcc'], ['GND', 'gnd'], ['VIDEO', 'vidout']] })
-  };
-  Bd.GROUPS = ['Sensores', 'Comunicação', 'Saídas', 'Entradas', 'Energia', 'Drone'];
-
-  Bd.board = (id) => Bd.BOARDS[id] || Bd.BOARDS.uno;
-  Bd.pin = (board, id) => Bd.board(board).pins.find((p) => p.id === id);
-  Bd.mod = (type) => Bd.MODULES[type];
-
-  /* documento de circuito */
-  Bd.newCircuit = (board = 'uno') => ({ v: 1, board, parts: [], wires: [], name: 'Meu circuito' });
-  Bd.normalize = (c) => {
-    c = Object.assign(Bd.newCircuit(), c || {});
-    if (!Bd.BOARDS[c.board]) c.board = 'uno';
-    c.parts = (c.parts || []).filter((p) => Bd.MODULES[p.type]);
-    const ids = new Set(c.parts.map((p) => p.id));
-    c.wires = (c.wires || []).filter((w) => w && w.a && w.b && (w.a.p === 'board' || ids.has(w.a.p)) && (w.b.p === 'board' || ids.has(w.b.p)));
-    return c;
-  };
-
-  DR.Boards = Bd;
-})(globalThis.DR = globalThis.DR || {});
-
-/* ===== src/core/circuit.js ===== */
-/* Duck Rocket — circuitos: regras de ligação, verificação, ligação automática, lista de fios e código inicial */
-(function (DR) {
-  'use strict';
-  const Bd = DR.Boards, U = DR.U;
-  const C = {};
-  const RAILV = { '5v': 5, '3v3': 3.3, '9v': 9 };
-  const SHARE = new Set(['vcc', 'gnd', 'sda', 'scl', 'mosi', 'miso', 'sck']);
-  const ROLE_TXT = { vcc: 'alimentação', gnd: 'terra', sda: 'I²C SDA', scl: 'I²C SCL', mosi: 'SPI MOSI', miso: 'SPI MISO', sck: 'SPI SCK', cs: 'SPI CS', tx: 'saída serial (TX)', rx: 'entrada serial (RX)', pwm: 'PWM', din: 'entrada digital', dout: 'saída digital', ana: 'sinal analógico', bat: 'bateria +', pwr: 'energia da bateria', esc: 'sinal do motor', vidout: 'vídeo (saída)', vidin: 'vídeo (entrada)' };
-  C.ROLE_TXT = ROLE_TXT;
-  C.COLORS = { vcc: '#ff4d4f', bat: '#ff4d4f', pwr: '#ff4d4f', gnd: '#8b93a1', sda: '#3b8bff', scl: '#f2c230', mosi: '#2fd27f', miso: '#b26bff', sck: '#ff8a3d', cs: '#22c3c3', tx: '#36d1ff', rx: '#ff6ec7', pwm: '#ff8a3d', din: '#e9ecf1', dout: '#e9ecf1', ana: '#7ee081', esc: '#b26bff', vidout: '#f2c230', vidin: '#f2c230' };
-
-  const fv = (x) => U.fmt(x, Math.abs((x * 10) % 1) > 0.001 ? 2 : Math.abs(x % 1) > 0.001 ? 1 : 0);
-  const key = (e) => `${e.p}:${e.pin}`;
-  C.key = key;
-  C.part = (c, id) => c.parts.find((p) => p.id === id);
-  C.modPin = (c, e) => { const pt = C.part(c, e.p); const m = pt && Bd.mod(pt.type); const pin = m && m.pins.find((q) => q[0] === e.pin); return pin ? { pt, m, name: pin[0], role: pin[1] } : null; };
-  C.boardPin = (c, e) => Bd.pin(c.board, e.pin);
-  C.label = (c, e) => { if (e.p === 'board') { const p = C.boardPin(c, e); return `${Bd.board(c.board).name.replace(/\s*\(.*\)/, '')} ${p ? p.label : e.pin}`; } const mp = C.modPin(c, e); return mp ? `${mp.pt.label || mp.m.name} ${mp.name}` : '?'; };
-  C.wiresOf = (c, e) => c.wires.filter((w) => key(w.a) === key(e) || key(w.b) === key(e));
-  C.other = (w, e) => (key(w.a) === key(e) ? w.b : w.a);
-
-  /* papel (role) de um fio, para cor e regras */
-  C.roleOf = (c, w) => { for (const e of [w.a, w.b]) if (e.p !== 'board') { const mp = C.modPin(c, e); if (mp) return mp.role; } return 'din'; };
-
-  /* tensão que alimenta um módulo (pelo fio do VCC) */
-  const supplyV = (c, pt) => {
-    const m = Bd.mod(pt.type);
-    const vp = m.pins.find((q) => q[1] === 'vcc'); if (!vp) return m.bat || null;
-    for (const w of C.wiresOf(c, { p: pt.id, pin: vp[0] })) {
-      const o = C.other(w, { p: pt.id, pin: vp[0] });
-      if (o.p === 'board') { const bp = C.boardPin(c, o); const r = bp && bp.caps.find((k) => RAILV[k]); if (r) return RAILV[r]; }
-      else { const om = Bd.mod(C.part(c, o.p).type); if (om.bat) return om.bat; }
-    }
-    return null;
-  };
-  C.supplyV = supplyV;
-
-  /* julga uma ligação entre duas pontas */
-  C.judge = (c, a, b) => {
-    const bd = Bd.board(c.board);
-    if (a.p === 'board' && b.p === 'board') {
-      const pa = C.boardPin(c, a), pb = C.boardPin(c, b);
-      const pw = (p) => p.caps.some((k) => RAILV[k] || k === 'vin' || k === 'vbat');
-      if ((pw(pa) && pb.caps.includes('gnd')) || (pw(pb) && pa.caps.includes('gnd'))) return { lvl: 'perigo', msg: 'Curto-circuito: energia ligada direto no GND.' };
-      return { lvl: 'perigo', msg: 'Dois pinos da mesma placa ligados entre si.' };
-    }
-    if (a.p !== 'board' && b.p !== 'board') {
-      const ma = C.modPin(c, a), mb = C.modPin(c, b);
-      const pair = [ma.role, mb.role].sort().join('+');
-      const ok = { 'bat+pwr': 1, 'gnd+gnd': 1, 'vidin+vidout': 1, 'rx+tx': 1 };
-      if (ok[pair]) return { lvl: 'ok' };
-      if (pair === 'bat+vcc') { const bm = ma.role === 'bat' ? ma : mb, vm = ma.role === 'bat' ? mb : ma; const v = bm.m.bat; if (vm.m.v && (v < vm.m.v[0] || v > vm.m.v[1])) return { lvl: 'perigo', msg: `${vm.m.name} aceita ${fv(vm.m.v[0])}–${fv(vm.m.v[1])} V e a bateria dá ${fv(v)} V.` }; return { lvl: 'ok' }; }
-      if ((ma.role === 'bat' && mb.role === 'gnd') || (mb.role === 'bat' && ma.role === 'gnd')) return { lvl: 'perigo', msg: 'Curto-circuito na bateria (+ ligado no −).' };
-      return { lvl: 'perigo', msg: `${ROLE_TXT[ma.role]} não combina com ${ROLE_TXT[mb.role]}.` };
-    }
-    const be = a.p === 'board' ? a : b, me = a.p === 'board' ? b : a;
-    const bp = C.boardPin(c, be), mp = C.modPin(c, me);
-    if (!bp || !mp) return { lvl: 'perigo', msg: 'Ligação inválida.' };
-    const caps = bp.caps, has = (k) => caps.includes(k), m = mp.m, r = mp.role, pl = bp.label;
-    const rail = caps.find((k) => RAILV[k]);
-    const isDio = has('dio');
-    const strap = has('strap') ? { lvl: 'atencao', msg: `${pl} é pino de boot do ESP32: ligado a algo pode impedir a placa de iniciar. Prefira outro.` } : null;
-    switch (r) {
-      case 'vcc': {
-        if (!rail) return { lvl: 'perigo', msg: `VCC de ${m.name} precisa ir num pino de energia (5V ou 3V3), não em ${pl}.` };
-        let v = RAILV[rail];
-        const batOn = C.wiresOf(c, be).map((w) => C.other(w, be)).map((o) => o.p !== 'board' && C.modPin(c, o)).find((q) => q && q.role === 'bat');
-        if (batOn) { v = batOn.m.bat; if (m.v && v > m.v[1] + 0.05) return { lvl: 'perigo', msg: `${pl} também recebe a bateria (${fv(v)} V): ${m.name} aceita até ${fv(m.v[1])} V e queima. Ligue o módulo no 3V3/5V regulado.` }; }
-        if (m.v && v > m.v[1] + 0.05) return { lvl: 'perigo', msg: `${m.name} aceita até ${fv(m.v[1])} V e ${pl} dá ${fv(v)} V: queima o módulo.` };
-        if (m.v && v < m.v[0] - 0.05) return { lvl: 'atencao', msg: `${m.name} precisa de ${fv(m.v[0])} V ou mais; ${pl} dá só ${fv(v)} V. Pode não funcionar.` };
-        return { lvl: 'ok' };
-      }
-      case 'gnd': return has('gnd') ? { lvl: 'ok' } : { lvl: 'perigo', msg: `GND de ${m.name} precisa ir num pino GND, não em ${pl}.` };
-      case 'sda': case 'scl': case 'mosi': case 'miso': case 'sck':
-        if (has(r)) return strap || { lvl: 'ok' };
-        if (isDio && bd.remap) return { lvl: 'info', msg: `${pl} não é o pino padrão de ${ROLE_TXT[r]}; funciona porque a ${bd.name} permite trocar, e o código já usa este pino.` };
-        return { lvl: 'perigo', msg: `${pl} não tem ${ROLE_TXT[r]}. Use o pino ${(bd.pins.find((p) => p.caps.includes(r)) || {}).label || '—'}.` };
-      case 'cs': return isDio ? strap || { lvl: 'ok' } : { lvl: 'perigo', msg: `${pl} não serve para o CS.` };
-      case 'tx': case 'rx': {
-        const want = r === 'tx' ? 'rx' : 'tx', wrong = r;
-        let res = { lvl: 'ok' };
-        if (has(want)) res = { lvl: 'ok' };
-        else if (has(wrong) && !bd.remap) return { lvl: 'perigo', msg: `Serial cruzada: o ${r.toUpperCase()} do módulo vai no ${want.toUpperCase()} da placa, não no ${pl}.` };
-        else if (isDio && (bd.remap || bd.soft)) res = { lvl: 'info', msg: bd.soft ? `${pl} usa SoftwareSerial (serial por software). Funciona bem até 57600 baud.` : `${pl} com serial remapeada (o código já configura).` };
-        else if (!isDio && !has('in')) return { lvl: 'perigo', msg: `${pl} não serve para serial.` };
-        if (bd.fam === 'arduino' && (be.pin === 'D0' || be.pin === 'D1')) return { lvl: 'atencao', msg: 'D0/D1 são a serial do USB: desligue este fio para gravar o programa.' };
-        if (r === 'tx' && !bd.tol5) { const ov = m.outV || supplyV(c, mp.pt); if (ov && ov > 3.6) return { lvl: 'perigo', msg: `O TX de ${m.name} sai com ${fv(ov)} V e a ${bd.name} só aguenta 3,3 V: use divisor de tensão (1 kΩ + 2 kΩ).` }; }
-        if (r === 'rx' && m.logicMax && bd.logic > m.logicMax) return { lvl: 'perigo', msg: `${m.name} só aceita sinal de ${fv(m.logicMax)} V e a placa manda ${fv(bd.logic)} V: use conversor de nível.` };
-        return strap || res;
-      }
-      case 'pwm': return has('pwm') ? strap || { lvl: 'ok' } : { lvl: 'perigo', msg: `${pl} não tem PWM. ${m.name} precisa de PWM.` };
-      case 'din': {
-        if (!isDio) return { lvl: 'perigo', msg: has('in') ? `${pl} é só de entrada: não consegue acionar ${m.name}.` : `${pl} não é um pino digital.` };
-        if (m.logicMax && bd.logic > m.logicMax) return { lvl: 'perigo', msg: `${m.name} só aceita ${fv(m.logicMax)} V e a placa manda ${fv(bd.logic)} V: use conversor de nível.` };
-        if (m.drive && m.drive > bd.pinMax) return { lvl: 'atencao', msg: `${m.name} puxa ${m.drive} mA e o pino aguenta ${bd.pinMax} mA: use um transistor (ex.: BC337 + resistor 1 kΩ).` };
-        return strap || { lvl: 'ok' };
-      }
-      case 'dout': {
-        if (!isDio && !has('in')) return { lvl: 'perigo', msg: `${pl} não lê sinais digitais.` };
-        if (!bd.tol5) { const ov = m.outV || supplyV(c, mp.pt); if (ov && ov > 3.6) return { lvl: 'perigo', msg: `${m.name} responde com ${fv(ov)} V e a ${bd.name} só aguenta 3,3 V: use divisor de tensão (1 kΩ + 2 kΩ).` }; }
-        return strap || { lvl: 'ok' };
-      }
-      case 'ana': {
-        if (!has('adc')) return { lvl: 'perigo', msg: bd.linux ? `O ${bd.name} não tem entrada analógica: use um conversor ADS1115 (I²C).` : `${pl} não lê sinal analógico. Use um pino A/ADC.` };
-        if (bd.wifi && /^G(2|4|12|13|14|15|25|26|27)$/.test(be.pin)) return { lvl: 'atencao', msg: `${pl} é do ADC2, que para de funcionar com o Wi-Fi ligado. Prefira GPIO32 a 39.` };
-        return { lvl: 'ok' };
-      }
-      case 'bat': {
-        if (rail && !has('vin')) return { lvl: 'perigo', msg: `Bateria de ${fv(m.bat)} V direto no pino ${pl} (${fv(RAILV[rail])} V) queima a placa. Use o pino ${(bd.pins.find((p) => p.caps.includes('vin') || p.caps.includes('vbat')) || {}).label || 'VIN'}.` };
-        if (!has('vin') && !has('vbat')) return { lvl: 'perigo', msg: `${pl} não é entrada de energia.` };
-        if (m.bat < bd.vin[0] || m.bat > bd.vin[1]) return { lvl: 'perigo', msg: `${pl} aceita ${fv(bd.vin[0])}–${fv(bd.vin[1])} V e a bateria tem ${fv(m.bat)} V.${m.bat > bd.vin[1] ? ' Queima a placa: use um regulador (buck) de 5 V.' : ' Não liga.'}` };
-        return { lvl: 'ok' };
-      }
-      case 'pwr': return has('vbat') ? { lvl: 'ok' } : { lvl: 'perigo', msg: `${m.name} recebe energia direto da bateria, não de ${pl}.` };
-      case 'esc': return has('mout') ? { lvl: 'ok' } : { lvl: 'perigo', msg: `Sinal do motor vai num pad M1–M4 da controladora, não em ${pl}.` };
-      case 'vidout': case 'vidin': return has('vid') ? { lvl: 'ok' } : { lvl: 'perigo', msg: `Vídeo vai no pad CAM/VTX da controladora, não em ${pl}.` };
-      default: return { lvl: 'ok' };
-    }
-  };
-
-  /* verificação completa */
-  C.check = (c) => {
-    const bd = Bd.board(c.board), out = [];
-    const add = (lvl, area, msg, fix, ref) => out.push({ lvl, area, msg, fix, ref });
-    c.wires.forEach((w, i) => { const j = C.judge(c, w.a, w.b); w._lvl = j.lvl; if (j.lvl !== 'ok') add(j.lvl, 'Ligação', `${C.label(c, w.a)} → ${C.label(c, w.b)}: ${j.msg}`, null, i); });
-    // pino da placa usado por duas funções
-    const use = new Map();
-    for (const w of c.wires) for (const [e, o] of [[w.a, w.b], [w.b, w.a]]) {
-      if (e.p !== 'board' || o.p === 'board') continue;
-      const mp = C.modPin(c, o); if (!mp) continue;
-      if (!use.has(e.pin)) use.set(e.pin, []);
-      use.get(e.pin).push(mp);
-    }
-    for (const [pin, list] of use) {
-      const roles = new Set(list.map((q) => q.role));
-      const shared = ([...roles].every((r) => SHARE.has(r)) && roles.size === 1) || [...roles].every((r) => r === 'vcc' || r === 'bat');
-      if (list.length > 1 && !shared) add('perigo', 'Pinos', `O pino ${(Bd.pin(c.board, pin) || {}).label || pin} está ligado a ${list.map((q) => `${q.m.name} (${q.name})`).join(' e ')}.`, 'Cada sinal precisa do seu próprio pino; só energia, GND, I²C e SPI podem ser divididos.');
-    }
-    // endereços I²C repetidos
-    const addr = {};
-    for (const pt of c.parts) { const m = Bd.mod(pt.type); if (m.i2c) (addr[m.i2c] = addr[m.i2c] || []).push(m.name); }
-    for (const [a, list] of Object.entries(addr)) if (list.length > 1) add('perigo', 'I²C', `${list.join(' e ')} usam o mesmo endereço I²C 0x${(+a).toString(16)}.`, 'Mude o endereço de um deles (jumper ADDR/SDO) ou use um multiplexador TCA9548A.');
-    // pinos sem ligar
-    for (const pt of c.parts) {
-      const m = Bd.mod(pt.type);
-      const miss = m.pins.filter((q) => !C.wiresOf(c, { p: pt.id, pin: q[0] }).length).map((q) => q[0]);
-      if (miss.length) add('atencao', 'Faltando', `${pt.label || m.name}: falta ligar ${miss.join(', ')}.`, 'Use "Ligar automaticamente" ou clique num pino e depois no pino de destino.', pt.id);
-    }
-    // consumo por trilho de energia
-    const load = {};
-    for (const pt of c.parts) {
-      const m = Bd.mod(pt.type), vp = m.pins.find((q) => q[1] === 'vcc'); if (!vp) continue;
-      for (const w of C.wiresOf(c, { p: pt.id, pin: vp[0] })) { const o = C.other(w, { p: pt.id, pin: vp[0] }); if (o.p !== 'board') continue; const r = (C.boardPin(c, o) || { caps: [] }).caps.find((k) => RAILV[k]); if (r) load[r] = (load[r] || 0) + m.mA; }
-      if (m.peak) for (const w of C.wiresOf(c, { p: pt.id, pin: vp[0] })) { const o = C.other(w, { p: pt.id, pin: vp[0] }); if (o.p === 'board') add('atencao', 'Energia', `${m.name} puxa até ${m.peak} mA quando força: pela placa pode reiniciar o microcontrolador.`, 'Alimente com fonte ou BEC de 5 V separado e ligue os GNDs juntos.'); }
-    }
-    for (const [r, mA] of Object.entries(load)) {
-      const lim = bd.rails[r]; if (!lim) continue;
-      if (mA > lim) add('perigo', 'Energia', `O pino ${r.toUpperCase()} fornece ~${lim} mA e os módulos pedem ${Math.round(mA)} mA.`, 'Use um regulador externo para os módulos.');
-      else if (mA > lim * 0.75) add('atencao', 'Energia', `O pino ${r.toUpperCase()} está em ${Math.round(mA / lim * 100)}% do limite (${Math.round(mA)} de ${lim} mA).`, 'Sobra pouca folga.');
-    }
-    const bat = c.parts.find((p) => Bd.mod(p.type).bat);
-    if (c.parts.length && !bat && !bd.drone) add('info', 'Energia', 'Sem bateria no circuito: a placa vai funcionar pelo USB.', bd.linux ? 'O Raspberry Pi precisa de fonte de 5 V / 3 A.' : 'Para voar, adicione uma bateria em "Energia".');
-    if (bd.linux) add('info', 'Placa', `${bd.name} roda Linux: leva ~30 s para ligar e não gosta de ser desligado sem aviso.`, 'Para registrar dados num foguete, um microcontrolador (Pico, ESP32) é mais robusto.');
-    const order = { perigo: 0, atencao: 1, info: 2, ok: 3 };
-    return out.sort((a, b) => order[a.lvl] - order[b.lvl]);
-  };
-
-  /* ---------------- ligação automática ---------------- */
-  C.autoWire = (c, partId) => {
-    const bd = Bd.board(c.board), pt = C.part(c, partId), m = Bd.mod(pt.type);
-    const used = new Map();   // pino → lista de papéis já ligados
-    for (const w of c.wires) for (const [e, o] of [[w.a, w.b], [w.b, w.a]]) if (e.p === 'board' && o.p !== 'board') { const mp = C.modPin(c, o); if (mp) { if (!used.has(e.pin)) used.set(e.pin, []); used.get(e.pin).push(mp.role); } }
-    const free = (p, role) => { const u = used.get(p.id); if (!u || !u.length) return true; return SHARE.has(role) && u.every((x) => x === role); };
-    const special = (p) => p.caps.some((k) => ['sda', 'scl', 'mosi', 'miso', 'sck', 'ss', 'tx', 'rx', 'strap'].includes(k));
-    const pick = (role, test, prefer) => {
-      let list = bd.pins.filter((p) => test(p) && free(p, role));
-      if (prefer) list = list.slice().sort((a, b) => prefer(b) - prefer(a));
-      return list[0];
-    };
-    const made = [];
-    const connect = (pinName, bp) => { if (!bp) return; const w = { a: { p: 'board', pin: bp.id }, b: { p: pt.id, pin: pinName } }; c.wires.push(w); made.push(w); if (!used.has(bp.id)) used.set(bp.id, []); used.get(bp.id).push(C.modPin(c, w.b).role); };
-    for (const [name, role] of m.pins) {
-      if (C.wiresOf(c, { p: pt.id, pin: name }).length) continue;
-      let bp = null;
-      const has = (k) => (p) => p.caps.includes(k);
-      switch (role) {
-        case 'vcc': {
-          const ok = (k) => bd.pins.some(has(k)) && (!m.v || (RAILV[k] >= m.v[0] - 0.05 && RAILV[k] <= m.v[1] + 0.05));
-          let k = m.vRail && ok(m.vRail) ? m.vRail : null;
-          if (!k) k = bd.logic < 4 ? (ok('3v3') ? '3v3' : ok('5v') ? '5v' : null) : (ok('5v') ? '5v' : ok('3v3') ? '3v3' : null);
-          if (!k) k = m.v && m.v[1] < 4 ? '3v3' : '5v';
-          bp = bd.pins.find(has(k)); break;
-        }
-        case 'gnd': { const g = bd.pins.filter(has('gnd')); bp = g.sort((a, b) => (used.get(a.id) || []).length - (used.get(b.id) || []).length)[0]; break; }
-        case 'sda': case 'scl': case 'mosi': case 'miso': case 'sck': bp = pick(role, has(role)) || (bd.remap ? pick(role, (p) => has('dio')(p) && !special(p)) : null); break;
-        case 'tx': case 'rx': {
-          const want = role === 'tx' ? 'rx' : 'tx';
-          if (bd.soft) bp = pick(role, (p) => has('dio')(p) && !special(p) && !has('pwm')(p), (p) => -parseInt(p.id.slice(1)) + (/^D[2-8]$/.test(p.id) ? 100 : 0));
-          if (!bp) bp = pick(role, (p) => has(want)(p) && !(bd.fam === 'arduino' && /^D[01]$/.test(p.id)));
-          if (!bp) bp = pick(role, has(want));
-          break;
-        }
-        case 'pwm': bp = pick(role, (p) => has('pwm')(p) && !special(p)) || pick(role, has('pwm')); break;
-        case 'cs': case 'din': bp = pick(role, (p) => has('dio')(p) && !special(p) && !(role === 'din' && has('adc')(p) && bd.fam === 'arduino')) || pick(role, (p) => has('dio')(p) && !has('strap')(p)); break;
-        case 'dout': bp = (bd.fam === 'esp32' ? pick(role, (p) => has('in')(p) && !has('adc')(p)) : null) || pick(role, (p) => has('dio')(p) && !special(p) && !(has('adc')(p) && bd.fam === 'arduino')) || pick(role, has('dio')); break;
-        case 'ana': bp = pick(role, (p) => has('adc')(p) && !(bd.wifi && /^G(2|4|12|13|14|15|25|26|27)$/.test(p.id)), (p) => (has('in')(p) ? 1 : 0)) || pick(role, has('adc')); break;
-        case 'bat': bp = bd.pins.find(has('vbat')) || bd.pins.find(has('vin')); break;
-        case 'esc': { const n = (name.match(/\d+/) || [1])[0]; bp = pick(role, (p) => p.id === 'M' + n) || pick(role, has('mout')); break; }
-        case 'vidout': bp = bd.pins.find((p) => p.id === 'CAM'); break;
-        case 'vidin': bp = bd.pins.find((p) => p.id === 'VTX'); break;
-        case 'pwr': {
-          const b = c.parts.find((q) => Bd.mod(q.type).bat);
-          if (b) { const w = { a: { p: b.id, pin: '+' }, b: { p: pt.id, pin: name } }; c.wires.push(w); made.push(w); }
-          continue;
-        }
-        default: break;
-      }
-      connect(name, bp);
-    }
-    return made;
-  };
-
-  /* ---------------- lista de ligações ---------------- */
-  C.list = (c) => c.wires.map((w) => ({ from: C.label(c, w.a), to: C.label(c, w.b), role: C.roleOf(c, w), color: C.COLORS[C.roleOf(c, w)] || '#e9ecf1', lvl: w._lvl || 'ok' }));
-
-  /* ---------------- código inicial ---------------- */
-  const pinOf = (c, pt, name) => {
-    const w = C.wiresOf(c, { p: pt.id, pin: name }).find((x) => C.other(x, { p: pt.id, pin: name }).p === 'board');
-    return w ? C.other(w, { p: pt.id, pin: name }).pin : null;
-  };
-  const num = (bd, id) => {
-    if (!id) return '/* ? */';
-    if (bd.fam === 'arduino') return /^A\d+$/.test(id) ? id : id.replace(/^D/, '');
-    return id.replace(/^(GPIO|GP|G)/, '');
-  };
-  const ident = (s, i) => (s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_').replace(/^_|_$/g, '').toUpperCase().slice(0, 18) || 'MOD') + (i ? '_' + i : '');
-
-  C.code = (c) => {
-    const bd = Bd.board(c.board);
-    const head = (cm) => [`${cm} Duck Rocket — ${c.name || 'circuito'}`, `${cm} Placa: ${bd.name}`, `${cm} Ligações:`, ...C.list(c).map((l) => `${cm}   ${l.from}  →  ${l.to}`), ''];
-    const count = {};
-    const parts = c.parts.map((pt) => { const n = count[pt.type] = (count[pt.type] || 0) + 1; return { pt, m: Bd.mod(pt.type), id: ident(Bd.mod(pt.type).name.split(' ')[0], n > 1 ? n : 0), P: (nm) => num(bd, pinOf(c, pt, nm)) }; });
-    const has = (t) => parts.some((q) => q.pt.type === t);
-    if (bd.lang === 'betaflight') {
-      const L = head('#');
-      L.push('# Configuração no Betaflight Configurator (aba Ports e CLI):');
-      const uart = (pin) => (pin ? pin.replace(/\D/g, '') : null);
-      for (const q of parts) {
-        const rx = uart(pinOf(c, q.pt, 'TX'));
-        if (q.pt.type === 'elrs' && rx) L.push(`#  UART${rx}: marque "Serial Rx" (receptor ELRS, protocolo CRSF)`, `serial ${rx - 1} 64 115200 57600 0 115200`);
-        if (q.pt.type === 'dronegps' && rx) L.push(`#  UART${rx}: Sensor Input = GPS, 57600`, `serial ${rx - 1} 2 115200 57600 0 115200`, 'set gps_provider = UBLOX', 'feature GPS');
-        if (q.pt.type === 'vtx') { const sa = uart(pinOf(c, q.pt, 'SA')); if (sa) L.push(`#  UART${sa}: Peripherals = VTX (SmartAudio)`, `serial ${sa - 1} 2048 115200 57600 0 115200`); }
-        if (q.pt.type === 'esc4in1') L.push('set motor_pwm_protocol = DSHOT600', 'set dshot_bidir = ON');
-      }
-      L.push('save');
-      return { lang: 'Betaflight CLI', ext: 'txt', text: L.join('\n') };
-    }
-    if (bd.lang === 'arduino') {
-      const L = head('//'), inc = new Set(), glob = [], setup = [], loop = [];
-      const i2c = parts.some((q) => q.m.i2c), spi = parts.some((q) => q.m.pins.some((p) => p[1] === 'sck'));
-      if (i2c) inc.add('#include <Wire.h>');
-      if (spi) inc.add('#include <SPI.h>');
-      for (const q of parts) {
-        const { m, id, P } = q, t = q.pt.type;
-        if (t === 'bmp280') { inc.add('#include <Adafruit_BMP280.h>'); glob.push(`Adafruit_BMP280 ${id.toLowerCase()};`); setup.push(`if (!${id.toLowerCase()}.begin(0x76)) Serial.println("BMP280 não encontrado");`); loop.push(`Serial.print("alt_m="); Serial.println(${id.toLowerCase()}.readAltitude(1013.25));`); }
-        else if (t === 'mpu6050') { inc.add('#include <MPU6050.h>'); glob.push(`MPU6050 ${id.toLowerCase()};`); setup.push(`${id.toLowerCase()}.initialize();`); loop.push(`int16_t ax, ay, az; ${id.toLowerCase()}.getAcceleration(&ax, &ay, &az);`, 'Serial.print("az="); Serial.println(az / 16384.0);'); }
-        else if (t === 'oled') { inc.add('#include <Adafruit_SSD1306.h>'); glob.push(`Adafruit_SSD1306 tela(128, 64, &Wire, -1);`); setup.push('tela.begin(SSD1306_SWITCHCAPVCC, 0x3C); tela.clearDisplay(); tela.setTextColor(SSD1306_WHITE);'); loop.push('tela.clearDisplay(); tela.setCursor(0, 0); tela.print("Duck Rocket"); tela.display();'); }
-        else if (t === 'dht22') { inc.add('#include <DHT.h>'); glob.push(`DHT ${id.toLowerCase()}(${P('DATA')}, DHT22);`); setup.push(`${id.toLowerCase()}.begin();`); loop.push(`Serial.print("temp="); Serial.println(${id.toLowerCase()}.readTemperature());`); }
-        else if (t === 'hcsr04') { glob.push(`const int ${id}_TRIG = ${P('TRIG')}, ${id}_ECHO = ${P('ECHO')};`); setup.push(`pinMode(${id}_TRIG, OUTPUT); pinMode(${id}_ECHO, INPUT);`); loop.push(`digitalWrite(${id}_TRIG, HIGH); delayMicroseconds(10); digitalWrite(${id}_TRIG, LOW);`, `Serial.print("dist_cm="); Serial.println(pulseIn(${id}_ECHO, HIGH, 30000) / 58.0);`); }
-        else if (t === 'pot') { glob.push(`const int ${id}_PIN = ${P('SINAL')};`); loop.push(`Serial.print("pot="); Serial.println(analogRead(${id}_PIN));`); }
-        else if (t === 'gps' || t === 'dronegps') {
-          inc.add('#include <TinyGPSPlus.h>'); glob.push('TinyGPSPlus gps;');
-          const tx = pinOf(c, q.pt, 'TX'), rx = pinOf(c, q.pt, 'RX'), bp = Bd.pin(c.board, tx || '');
-          if (bd.fam === 'esp32') { glob.push(`HardwareSerial gpsSerial(2);`); setup.push(`gpsSerial.begin(9600, SERIAL_8N1, ${P('TX')}, ${P('RX')});`); }
-          else if (bp && bp.caps.includes('rx') && !/^D0$/.test(tx)) { const n = (bp.id.match(/\d+/) || ['0'])[0]; const port = { 19: 'Serial1', 17: 'Serial2', 15: 'Serial3' }[n] || 'Serial'; glob.push(`#define gpsSerial ${port}`); setup.push('gpsSerial.begin(9600);'); }
-          else { inc.add('#include <SoftwareSerial.h>'); glob.push(`SoftwareSerial gpsSerial(${P('TX')}, ${P('RX')}); // (RX da placa, TX da placa)`); setup.push('gpsSerial.begin(9600);'); }
-          loop.push('while (gpsSerial.available()) gps.encode(gpsSerial.read());', 'if (gps.location.isUpdated()) { Serial.print(gps.location.lat(), 6); Serial.print(","); Serial.println(gps.location.lng(), 6); }');
-        }
-        else if (t === 'lora') { inc.add('#include <LoRa.h>'); setup.push(`LoRa.setPins(${P('NSS')}, ${P('RST')}, ${P('DIO0')});`, 'if (!LoRa.begin(433E6)) Serial.println("LoRa não encontrado");'); loop.push('LoRa.beginPacket(); LoRa.print("Duck Rocket"); LoRa.endPacket();'); }
-        else if (t === 'sd') { inc.add('#include <SD.h>'); glob.push(`const int ${id}_CS = ${P('CS')};`); setup.push(`if (!SD.begin(${id}_CS)) Serial.println("Cartão SD falhou");`); loop.push('File f = SD.open("/voo.csv", FILE_APPEND); if (f) { f.println(millis()); f.close(); }'); }
-        else if (t === 'servo') { inc.add(bd.fam === 'esp32' ? '#include <ESP32Servo.h>' : '#include <Servo.h>'); glob.push(`Servo ${id.toLowerCase()};`); setup.push(`${id.toLowerCase()}.attach(${P('SINAL (laranja)')});`); loop.push(`${id.toLowerCase()}.write((millis() / 20) % 180);`); }
-        else if (t === 'led' || t === 'buzzer' || t === 'relay') { const pn = t === 'relay' ? P('IN') : P('+'); glob.push(`const int ${id}_PIN = ${pn};`); setup.push(`pinMode(${id}_PIN, OUTPUT);`); loop.push(`digitalWrite(${id}_PIN, (millis() / 500) % 2);`); }
-        else if (t === 'button') { glob.push(`const int ${id}_PIN = ${P('A')};`); setup.push(`pinMode(${id}_PIN, INPUT_PULLUP);`); loop.push(`if (digitalRead(${id}_PIN) == LOW) Serial.println("botão apertado");`); }
-      }
-      if (i2c) setup.unshift(bd.remap ? (() => { const sda = parts.map((q) => pinOf(c, q.pt, 'SDA')).find(Boolean), scl = parts.map((q) => pinOf(c, q.pt, 'SCL')).find(Boolean); return `Wire.begin(${num(bd, sda)}, ${num(bd, scl)});`; })() : 'Wire.begin();');
-      L.push(...inc, '', ...glob, '', 'void setup() {', '  Serial.begin(115200);', ...setup.map((s) => '  ' + s), '}', '', 'void loop() {', ...loop.map((s) => '  ' + s), '  delay(200);', '}');
-      return { lang: 'Arduino (C++)', ext: 'ino', text: L.join('\n') };
-    }
-    // MicroPython (Pico) e Python (Raspberry Pi)
-    const py = bd.lang === 'micropython', L = head('#'), imp = new Set(), init = [], loop = [];
-    if (py) imp.add('from machine import Pin, I2C, PWM, ADC, UART, SPI'); else imp.add('from gpiozero import LED, Button, Servo, DistanceSensor, OutputDevice');
-    imp.add('import time');
-    const i2cP = parts.find((q) => q.m.i2c);
-    if (i2cP) {
-      if (py) init.push(`i2c = I2C(0, sda=Pin(${i2cP.P('SDA')}), scl=Pin(${i2cP.P('SCL')}), freq=400000)`, 'print("I2C:", [hex(a) for a in i2c.scan()])');
-      else { imp.add('from smbus2 import SMBus'); init.push('i2c = SMBus(1)  # ative o I2C em raspi-config'); }
-    }
-    for (const q of parts) {
-      const t = q.pt.type, id = q.id.toLowerCase(), P = q.P;
-      if (t === 'bmp280') { if (py) loop.push(`print("BMP280 id", i2c.readfrom_mem(0x76, 0xD0, 1))`); else loop.push('print("BMP280 id", i2c.read_byte_data(0x76, 0xD0))'); }
-      else if (t === 'mpu6050') { if (py) { init.push('i2c.writeto_mem(0x68, 0x6B, b"\\x00")'); loop.push('d = i2c.readfrom_mem(0x68, 0x3B, 6); print("az", int.from_bytes(d[4:6], "big"))'); } else { init.push('i2c.write_byte_data(0x68, 0x6B, 0)'); loop.push('print("az", i2c.read_word_data(0x68, 0x3F))'); } }
-      else if (t === 'led' || t === 'buzzer' || t === 'relay') { const pn = t === 'relay' ? P('IN') : P('+'); if (py) { init.push(`${id} = Pin(${pn}, Pin.OUT)`); loop.push(`${id}.toggle()`); } else { init.push(`${id} = ${t === 'relay' ? 'OutputDevice' : 'LED'}(${pn})`); loop.push(`${id}.toggle()`); } }
-      else if (t === 'button') { if (py) { init.push(`${id} = Pin(${P('A')}, Pin.IN, Pin.PULL_UP)`); loop.push(`if not ${id}.value(): print("botão")`); } else { init.push(`${id} = Button(${P('A')})`); loop.push(`if ${id}.is_pressed: print("botão")`); } }
-      else if (t === 'servo') { if (py) { init.push(`${id} = PWM(Pin(${P('SINAL (laranja)')})); ${id}.freq(50)`); loop.push(`${id}.duty_ns(1500000)`); } else { init.push(`${id} = Servo(${P('SINAL (laranja)')})`); loop.push(`${id}.mid()`); } }
-      else if (t === 'pot') { if (py) { init.push(`${id} = ADC(${P('SINAL')})`); loop.push(`print("pot", ${id}.read_u16())`); } }
-      else if (t === 'hcsr04') { if (!py) { init.push(`${id} = DistanceSensor(echo=${P('ECHO')}, trigger=${P('TRIG')})`); loop.push(`print("dist", ${id}.distance)`); } else { init.push(`${id}_t = Pin(${P('TRIG')}, Pin.OUT); ${id}_e = Pin(${P('ECHO')}, Pin.IN)`); } }
-      else if (t === 'gps' || t === 'dronegps') { if (py) { init.push(`gps = UART(0, baudrate=9600, tx=Pin(${P('RX')}), rx=Pin(${P('TX')}))`); loop.push('l = gps.readline()\n    if l: print(l)'); } else { imp.add('import serial'); init.push('gps = serial.Serial("/dev/serial0", 9600, timeout=1)  # ative a serial em raspi-config'); loop.push('print(gps.readline())'); } }
-      else if (t === 'sd' || t === 'lora') { if (py) init.push(`spi = SPI(0, sck=Pin(${P('SCK')}), mosi=Pin(${P('MOSI')}), miso=Pin(${P('MISO')}))  # ${q.m.name}`); else init.push(`# ${q.m.name}: use a biblioteca spidev (ative o SPI em raspi-config)`); }
-      else if (t === 'dht22') init.push(`# DHT22 no pino ${P('DATA')}: ${py ? 'import dht; d = dht.DHT22(Pin(' + P('DATA') + '))' : 'pip install adafruit-circuitpython-dht'}`);
-    }
-    L.push(...imp, '', ...init, '', 'while True:', ...(loop.length ? loop : ['pass']).map((s) => '    ' + s), '    time.sleep(0.2)');
-    return { lang: py ? 'MicroPython' : 'Python 3', ext: 'py', text: L.join('\n') };
-  };
-
-  /* adiciona um módulo numa posição livre */
-  C.addPart = (c, type, auto = true) => {
-    const n = c.parts.filter((p) => p.type === type).length;
-    const side = c.parts.length % 2 ? 1 : -1, row = Math.floor(c.parts.length / 2);
-    const pt = { id: 'p' + U.uid(), type, x: side * 230, y: -120 + row * 110, label: n ? `${Bd.mod(type).name} ${n + 1}` : '' };
-    c.parts.push(pt);
-    if (auto) C.autoWire(c, pt.id);
-    return pt;
-  };
-  C.removePart = (c, id) => { c.parts = c.parts.filter((p) => p.id !== id); c.wires = c.wires.filter((w) => w.a.p !== id && w.b.p !== id); };
-
-  /* massa total (para o foguete ou drone) */
-  C.mass = (c) => Bd.board(c.board).mass + U.sum(c.parts, (p) => Bd.mod(p.type).mass) + c.wires.length * 0.4;
-
-  DR.Circuit = C;
-})(globalThis.DR = globalThis.DR || {});
-
 /* ===== src/core/solid.js ===== */
 /* Duck Rocket — sólidos para impressão 3D: grade de células (sólido único e fechado), tubos, cilindros e transformações.
    Uma peça é descrita por caixas que somam (add) e caixas que tiram (sub). A grade usa todas as coordenadas das caixas,
@@ -3105,483 +2462,55 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
   DR.Solid = S;
 })(globalThis.DR = globalThis.DR || {});
 
-/* ===== src/core/enclosure.js ===== */
-/* Duck Rocket — caixas e suportes para placas: caixa com tampa, suporte simples e trenó para a baia do foguete.
-   Também monta o modelo 3D da placa (para ver as medidas reais). */
+/* ===== src/core/flight.js ===== */
+/* Modelo educacional unidimensional. SI internamente, massa exibida em g. */
 (function (DR) {
-  'use strict';
-  const Bd = DR.Boards, S = DR.Solid, U = DR.U;
-  const E = {};
-  const PILOT = { M3: 2.6, 'M2.5': 2.2, M2: 1.7, 'M1.6': 1.4 };
-  const f0 = (v, d = 0) => U.fmt(v, d);
-
-  E.TYPES = {
-    caixa: { name: 'Caixa com tampa', desc: 'Caixa fechada com furos para os conectores e tampa de encaixe.' },
-    suporte: { name: 'Base com espaçadores', desc: 'Placa plana com os espaçadores nos furos: para prender dentro de outra coisa.' },
-    treno: { name: 'Trenó da baia do foguete', desc: 'Base que desliza dentro do tubo do foguete, com abas para parafusar nas tampas da baia.' }
-  };
-  E.defaults = () => ({ type: 'caixa', wall: 2, floor: 2, clear: 1, standoff: 5, headroom: 0, extra: 0, vents: true, lid: true, tubeD: 0 });
-
-  const compH = (bd) => Math.max(3, ...bd.parts3d.map((p) => p[4]));
-
-  /* modelo da placa (polígonos para a vista 3D), com a face de baixo em z0 */
-  E.boardPolys = (bd, x0 = 0, y0 = 0, z0 = 0, part = 'board') => {
-    const P = [];
-    const t = bd.t, c = bd.color;
-    P.push(...S.polys(S.boxes([[x0, y0, z0, x0 + bd.L, y0 + bd.W, z0 + t]], bd.holes.map(([hx, hy]) => [x0 + hx - bd.holeD / 2, y0 + hy - bd.holeD / 2, z0 - 1, x0 + hx + bd.holeD / 2, y0 + hy + bd.holeD / 2, z0 + t + 1])), c, part));
-    for (const [x, y, w, d, h, col] of bd.parts3d) P.push(...S.viewBox(x0 + x, y0 + y, z0 + t, x0 + x + w, y0 + y + d, z0 + t + h, col, part));
-    return P;
-  };
-
-  /* cabe a placa no tubo? acha a altura do trenó que dá mais folga */
-  E.sledFit = (bd, o, Ri) => {
-    const tp = 3, hs = o.standoff, top = hs + bd.t + compH(bd) + o.headroom;
-    let best = null;
-    for (let e = 0; e < Ri; e += 0.25) {
-      // e = distância do eixo até o topo da base (base abaixo do eixo)
-      const zb = -e, zPlateBot = zb - tp, zTop = zb + top;
-      if (Math.abs(zPlateBot) >= Ri || Math.abs(zTop) >= Ri) continue;
-      const half = (z) => Math.sqrt(Math.max(0, Ri * Ri - z * z));
-      const wPlate = 2 * half(zPlateBot) - 1;
-      const room = Math.min(half(zb + hs), half(zTop)) * 2 - 1;
-      const margin = Math.min(room - bd.W, wPlate - Math.min(bd.W, wPlate));
-      if (!best || margin > best.margin) best = { e, wPlate, room, margin, zTop };
+  const { Aero, Motors, U } = DR;
+  DR.flight = M => {
+    if (M.n !== 1) throw Error('A simulação vertical usa um estágio. Para experimentar, abra o modelo simples em Novo.');
+    const { chute } = M.proj.stages[0], motor = Aero.motorInfo(M, 0).m;
+    if (!motor?.curve?.length) throw Error('A simulação precisa de uma curva de empuxo. Escolha um modelo da biblioteca no porta-motor ou abra o exemplo de um estágio.');
+    if (motor.curve.length > 1000) throw Error('Curva extensa demais para a prévia.');
+    const { alt, temp } = M.proj.launch;
+    const delta = +temp - 15 + .0065 * alt;
+    const burn = Motors.burnTime(motor), dry = Aero.massCG(M,0,[0]).m - motor.total;
+    let h=0, v=0, t=0, peak=null;
+    const rows=[];
+    function sample(time,height,speed) {
+      const air=U.atmos(+alt+height,delta);
+      const mass=dry+Motors.massAt(motor,time);
+      const F=Motors.thrust(motor,time);
+      const {cd,Aref,Mach}=Aero.cd(M,0,Math.abs(speed),air,F>0);
+      const canopy=peak && chute.on ? chute.cd*Math.PI*(chute.D/2000)**2 : 0;
+      const drag=.5*air.rho*speed*Math.abs(speed)*(cd*Aref+canopy);
+      let a=(F-drag)*1000/mass-U.G0;
+      if(height<=0 && speed<=0) a=Math.max(0,a);
+      if(!(mass>0 && Mach<.8 && Number.isFinite(a) && +alt+height<11000))
+        throw Error('Fora dos limites da aproximação subsônica. Confira as dimensões e as massas.');
+      return [time,height,speed,a,mass,Math.abs(drag),F];
     }
-    return best;
-  };
-
-  /* peças para imprimir */
-  E.build = (boardId, opts = {}) => {
-    const bd = Bd.board(boardId), o = Object.assign(E.defaults(), opts);
-    const parts = [], notes = [], view = [];
-    const pilot = PILOT[bd.screw] || 2.2, so = Math.max(5, (bd.holeD || 2) + 3);
-    const H0 = o.floor, zBoard = H0 + o.standoff;
-    const headroom = Math.max(compH(bd) + 3, o.headroom);
-    const grey = [214, 218, 224];
-    const noHoles = !bd.holes.length;
-
-    if (o.type === 'caixa' || o.type === 'suporte') {
-      const c = o.clear, t = o.wall;
-      const ix0 = -c, iy0 = -c, ix1 = bd.L + c, iy1 = bd.W + c + o.extra;
-      const ox0 = ix0 - t, oy0 = iy0 - t, ox1 = ix1 + t, oy1 = iy1 + t;
-      const Hin = zBoard + bd.t + headroom;
-      const add = [], sub = [];
-      if (o.type === 'caixa') {
-        add.push([ox0, oy0, 0, ox1, oy1, Hin]);
-        sub.push([ix0, iy0, H0, ix1, iy1, Hin + 1]);
-      } else add.push([ox0, oy0, 0, ox1, oy1, H0]);
-      for (const [hx, hy] of bd.holes) {
-        add.push([hx - so / 2, hy - so / 2, H0 - 0.01, hx + so / 2, hy + so / 2, zBoard]);
-        sub.push([hx - pilot / 2, hy - pilot / 2, H0, hx + pilot / 2, hy + pilot / 2, zBoard + 1]);
+    // Método do ponto médio. Interrompe o passo nos eventos de apogeu e solo.
+    for(let i=0;i<60000;i++) {
+      const r=sample(t,h,v);
+      if(i%5===0) rows.push(r);
+      const dt=.01, mid=sample(t+dt/2,h+v*dt/2,v+r[3]*dt/2);
+      const nextH=h+mid[2]*dt, nextV=v+mid[3]*dt;
+      if(!peak && v>0 && nextV<=0) {
+        const sub=dt*v/(v-nextV);
+        t+=sub; h+=sub*v/2; v=0;
+        peak=sample(t,h,v); rows.push(peak); continue;
       }
-      if (noHoles) { // apoios nas bordas e travas laterais
-        for (const [y0, y1] of [[-c, 2.2], [bd.W - 2.2, bd.W + c]]) add.push([4, y0, H0 - 0.01, bd.L - 4, y1, zBoard]);
-        notes.push(`A ${bd.name} não tem furos de fixação: ela apoia em dois trilhos. Prenda com fita dupla-face ou um ponto de cola quente.`);
+      if(peak && nextH<=0) {
+        const f=h/(h-nextH);
+        rows.push(sample(t+dt*f,0,v+(nextV-v)*f));
+        return {rows,peak,burn,motor:motor.name,top:Math.max(...rows.map(r=>r[2]))};
       }
-      if (o.type === 'caixa') {
-        // aberturas dos conectores
-        for (const p of bd.ports) {
-          const z0 = zBoard + bd.t + p.z - 0.6, z1 = Math.min(Hin + 1, z0 + p.h + 1.2), w = p.w + 1;
-          if (p.side === 'x0') sub.push([ox0 - 1, p.c - w / 2, z0, ix0 + 0.5, p.c + w / 2, z1]);
-          if (p.side === 'x1') sub.push([ix1 - 0.5, p.c - w / 2, z0, ox1 + 1, p.c + w / 2, z1]);
-          if (p.side === 'y0') sub.push([p.c - w / 2, oy0 - 1, z0, p.c + w / 2, iy0 + 0.5, z1]);
-          if (p.side === 'y1') sub.push([p.c - w / 2, iy1 - 0.5, z0, p.c + w / 2, oy1 + 1, z1]);
-        }
-        // ventilação na parede de trás
-        if (o.vents) {
-          const n = Math.max(2, Math.floor((ix1 - ix0 - 10) / 6));
-          for (let k = 0; k < n; k++) { const x = ix0 + 5 + k * 6 + 2; sub.push([x, iy1 - 0.5, Hin - 4 - Math.min(10, headroom - 2), x + 2, oy1 + 1, Hin - 4]); }
-        }
-        // furo para fios na parede oposta aos conectores
-        sub.push([ix1 - 12, oy0 - 1, H0 + 2, ix1 - 4, iy0 + 0.5, H0 + 6]);
-      }
-      const body = S.boxes(add, sub);
-      parts.push({ id: o.type === 'caixa' ? 'caixa' : 'base', name: o.type === 'caixa' ? 'Caixa' : 'Base com espaçadores', tris: body, color: grey, note: 'Imprime como está, com o fundo na mesa. Sem suporte.' });
-      view.push(...S.polys(body, grey, 'case'));
-      if (o.type === 'caixa' && o.lid) {
-        const lt = 2, lip = 3, g = 0.25, lw = 1.6;
-        const ladd = [[ox0, oy0, 0, ox1, oy1, lt], [ix0 + g, iy0 + g, lt - 0.01, ix1 - g, iy1 - g, lt + lip]];
-        const lsub = [[ix0 + g + lw, iy0 + g + lw, lt, ix1 - g - lw, iy1 - g - lw, lt + lip + 1]];
-        if (o.vents) { const cx = (ix0 + ix1) / 2, cy = (iy0 + iy1) / 2; for (let k = -2; k <= 2; k++) lsub.push([cx - 15, cy + k * 5 - 1, -1, cx + 15, cy + k * 5 + 1, lt + 1]); }
-        const lid = S.boxes(ladd, lsub);
-        parts.push({ id: 'tampa', name: 'Tampa', tris: lid, color: [253, 101, 2], note: 'Imprima com a face lisa na mesa. Encaixe por pressão (folga 0,25 mm).' });
-        view.push(...S.polys(lid.map((tr) => tr.map((p) => [p[0], oy0 + oy1 - p[1], Hin + lt + 18 - p[2]])), [253, 101, 2], 'lid', 0.9));
-      }
-      view.push(...E.boardPolys(bd, 0, 0, zBoard + 0.01));
-      const outer = { w: ox1 - ox0, d: oy1 - oy0, h: o.type === 'caixa' ? Hin : zBoard };
-      notes.unshift(`Medida externa: ${f0(outer.w)} × ${f0(outer.d)} × ${f0(outer.h, 1)} mm. Parafusos ${bd.screw || '—'} autoatarraxantes (furo-piloto ${U.fmt(pilot, 1)} mm).`);
-      return { parts, view, notes, outer, fit: true };
+      h=Math.max(0,nextH); v=h===0?Math.max(0,nextV):nextV; t+=dt;
+      if(!h && t>burn) throw Error('O modelo não saiu do solo na simulação.');
     }
-
-    // ---------- trenó para a baia do foguete ----------
-    const Ri = (o.tubeD || 50) / 2;
-    const fit = E.sledFit(bd, o, Ri);
-    const tp = 3, tab = 10, Ls = bd.L + 2 * 4;
-    const ok = fit && fit.margin >= 0;
-    const wPlate = fit ? Math.max(10, fit.wPlate) : bd.W + 4;
-    const yc = bd.W / 2;
-    const add = [[-4 - tab, yc - wPlate / 2, 0, Ls - 4 + tab, yc + wPlate / 2, tp]];
-    const sub = [];
-    for (const [hx, hy] of bd.holes) {
-      add.push([hx - so / 2, hy - so / 2, tp - 0.01, hx + so / 2, hy + so / 2, tp + o.standoff]);
-      sub.push([hx - pilot / 2, hy - pilot / 2, tp, hx + pilot / 2, hy + pilot / 2, tp + o.standoff + 1]);
-    }
-    if (noHoles) for (const [y0, y1] of [[0, 2.2], [bd.W - 2.2, bd.W]]) add.push([4, y0, tp - 0.01, bd.L - 4, y1, tp + o.standoff]);
-    // nervuras nas bordas (rigidez) e furos M3 nas abas
-    add.push([-4, yc - wPlate / 2, tp - 0.01, Ls - 4, yc - wPlate / 2 + 2, tp + 3], [-4, yc + wPlate / 2 - 2, tp - 0.01, Ls - 4, yc + wPlate / 2, tp + 3]);
-    for (const x of [-4 - tab / 2, Ls - 4 + tab / 2]) sub.push([x - 1.7, yc - 1.7, -1, x + 1.7, yc + 1.7, tp + 1]);
-    const sled = S.boxes(add, sub);
-    parts.push({ id: 'treno', name: 'Trenó da baia', tris: sled, color: [214, 218, 224], note: 'Base na mesa, sem suporte. Prenda as abas nas tampas da baia com parafusos M3.' });
-    // vista: trenó dentro do tubo (transparente), centrado no eixo
-    const zAxis = tp + (fit ? fit.e : Ri / 2);
-    view.push(...S.polys(sled, [214, 218, 224], 'sled'));
-    view.push(...E.boardPolys(bd, 0, 0, tp + o.standoff + 0.01));
-    const tubeP = [];
-    const n = 40, x0 = -4 - tab - 6, x1 = Ls - 4 + tab + 6;
-    for (let j = 0; j < n; j++) {
-      const a0 = 2 * Math.PI * j / n, a1 = 2 * Math.PI * (j + 1) / n, R = Ri + 1.6;
-      const P = (a, x) => [x, yc + R * Math.cos(a), zAxis + R * Math.sin(a)];
-      tubeP.push({ pts: [P(a0, x0), P(a1, x0), P(a1, x1), P(a0, x1)], color: [240, 240, 240], part: 'tube', alpha: 0.13 });
-    }
-    view.push(...tubeP);
-    notes.unshift(ok ? `Cabe no tubo de Ø interno ${f0(2 * Ri, 1)} mm com ${U.fmt(fit.margin, 1)} mm de folga. Base de ${f0(wPlate, 1)} mm de largura, ${f0(fit.e, 1)} mm abaixo do eixo.`
-      : `Não cabe: a ${bd.name} (${f0(bd.W, 1)} mm de largura) é larga demais para um tubo de Ø ${f0(2 * Ri, 1)} mm. Use um foguete mais largo ou uma placa menor (Nano, Pico, ESP32).`);
-    return { parts, view, notes, outer: { w: x1 - x0, d: wPlate, h: tp + o.standoff }, fit: ok };
+    throw Error('A simulação excedeu dez minutos de voo virtual.');
   };
-
-  E.fitsBed = (tris, print) => { const b = S.bounds(tris); return (b.w <= print.w && b.d <= print.d && b.h <= print.h) || (b.w <= print.d && b.d <= print.w && b.h <= print.h); };
-
-  DR.Enclosure = E;
-})(globalThis.DR = globalThis.DR || {});
-
-/* ===== src/core/drone.js ===== */
-/* Duck Rocket — drones multirrotor: biblioteca de peças, geometria do frame (STL), massa, empuxo, tempo de voo,
-   resistência dos braços, verificações, sugestões de combinação e correção automática. Medidas em mm e g. */
-(function (DR) {
-  'use strict';
-  const U = DR.U, S = DR.Solid;
-  const D = {};
-  const f0 = (v, d = 0) => U.fmt(v, d);
-  const RHO = 1.225, G0 = 9.80665;
-
-  D.TYPES = { quadx: 'Quad X (4 motores)', quadh: 'Quad H (4 motores, corpo largo)', hexax: 'Hexa X (6 motores)' };
-  D.PROPS = { 2.5: 1.5, 3: 2.5, 3.5: 3, 4: 3.5, 5: 4.5, 6: 6, 7: 8.5, 9: 12, 10: 15 };
-  D.MOTORS = {
-    m1103: { name: '1103 · 8000 KV', kv: 8000, mass: 5.5, mount: 9, screw: 'M2', bell: 14, h: 12, cells: [2, 3], props: [2, 3], ref: [2.5, 2], thrust: 170, amps: 7 },
-    m1404: { name: '1404 · 4600 KV', kv: 4600, mass: 9, mount: 9, screw: 'M2', bell: 18, h: 14, cells: [3, 4], props: [3, 3.5], ref: [3, 4], thrust: 450, amps: 14 },
-    m2004: { name: '2004 · 3000 KV', kv: 3000, mass: 21, mount: 12, screw: 'M2', bell: 24, h: 16, cells: [4, 4], props: [4, 4], ref: [4, 4], thrust: 800, amps: 22 },
-    m2306: { name: '2306 · 2450 KV', kv: 2450, mass: 32, mount: 16, screw: 'M3', bell: 28, h: 19, cells: [4, 4], props: [5, 5.1], ref: [5, 4], thrust: 1350, amps: 40 },
-    m2207: { name: '2207 · 1750 KV', kv: 1750, mass: 33, mount: 16, screw: 'M3', bell: 28, h: 20, cells: [6, 6], props: [5, 5.1], ref: [5, 6], thrust: 1500, amps: 40 },
-    m2806: { name: '2806.5 · 1300 KV', kv: 1300, mass: 48, mount: 16, screw: 'M3', bell: 33, h: 20, cells: [6, 6], props: [6, 7], ref: [7, 6], thrust: 2100, amps: 45 },
-    m2212: { name: '2212 · 920 KV', kv: 920, mass: 56, mount: 19, screw: 'M3', bell: 28, h: 26, cells: [3, 4], props: [9, 10], ref: [10, 3], thrust: 850, amps: 15 },
-    m3115: { name: '3115 · 900 KV', kv: 900, mass: 95, mount: 19, screw: 'M3', bell: 37, h: 26, cells: [6, 6], props: [9, 10], ref: [10, 6], thrust: 3300, amps: 55 }
-  };
-  D.BATS = {
-    b1s450: { name: 'LiPo 1S 450 mAh', cells: 1, mAh: 450, mass: 12, C: 80, dims: [40, 17, 7] },
-    b2s450: { name: 'LiPo 2S 450 mAh', cells: 2, mAh: 450, mass: 28, C: 75, dims: [55, 17, 13] },
-    b3s850: { name: 'LiPo 3S 850 mAh', cells: 3, mAh: 850, mass: 75, C: 75, dims: [62, 30, 20] },
-    b4s850: { name: 'LiPo 4S 850 mAh', cells: 4, mAh: 850, mass: 100, C: 75, dims: [62, 30, 26] },
-    b4s1500: { name: 'LiPo 4S 1500 mAh', cells: 4, mAh: 1500, mass: 185, C: 100, dims: [72, 35, 34] },
-    b6s1100: { name: 'LiPo 6S 1100 mAh', cells: 6, mAh: 1100, mass: 185, C: 100, dims: [78, 35, 32] },
-    b6s1300: { name: 'LiPo 6S 1300 mAh', cells: 6, mAh: 1300, mass: 215, C: 100, dims: [78, 35, 38] },
-    b3s2200: { name: 'LiPo 3S 2200 mAh', cells: 3, mAh: 2200, mass: 185, C: 30, dims: [105, 34, 24] },
-    b4s5000: { name: 'LiPo 4S 5000 mAh', cells: 4, mAh: 5000, mass: 520, C: 30, dims: [140, 45, 35] },
-    b6s4000: { name: 'Li-ion 6S 4000 mAh (21700)', cells: 6, mAh: 4000, mass: 430, C: 11, dims: [125, 45, 24] }
-  };
-  D.ESCS = {
-    e4in1_20: { name: '4 em 1 · 20 A (20×20)', amps: 20, mass: 6, mount: 20, cells: [2, 4] },
-    e4in1_45: { name: '4 em 1 · 45 A (30,5×30,5)', amps: 45, mass: 13, mount: 30.5, cells: [3, 6] },
-    e4in1_60: { name: '4 em 1 · 60 A (30,5×30,5)', amps: 60, mass: 17, mount: 30.5, cells: [3, 6] },
-    e4x30: { name: 'ESCs separados · 30 A (1 por motor)', amps: 30, mass: 32, mount: 0, cells: [2, 4], each: true }
-  };
-  D.FCS = {
-    f4_20: { name: 'F4 · Betaflight (20×20)', mass: 5, mount: 20 },
-    f7_30: { name: 'F7 · Betaflight (30,5×30,5)', mass: 8, mount: 30.5 },
-    h7_30: { name: 'H743 · ArduPilot / INAV, missões com GPS (30,5)', mass: 9, mount: 30.5 },
-    esp32: { name: 'ESP32 (ESP-Drone, projeto próprio)', mass: 10, mount: 0 }
-  };
-  D.CAMS = { none: { name: 'Sem câmera', mass: 0, w: 0 }, nano: { name: 'FPV nano (14 mm)', mass: 3, w: 14 }, micro: { name: 'FPV micro (19 mm)', mass: 6, w: 19 }, action: { name: 'Câmera de ação sem carcaça', mass: 30, w: 30 } };
-  D.VTXS = { none: { name: 'Sem vídeo', mass: 0, W: 0 }, analog: { name: 'VTX analógico 600 mW', mass: 4, W: 3 }, digital: { name: 'Digital (O3 / Walksnail)', mass: 36, W: 7 } };
-  D.RXS = { none: { name: 'Sem receptor', mass: 0 }, elrs: { name: 'ELRS 2,4 GHz', mass: 1 }, crossfire: { name: 'Crossfire / ELRS 900 MHz', mass: 4 } };
-  D.GPSS = { none: { name: 'Sem GPS', mass: 0 }, m10: { name: 'GPS M10 + bússola', mass: 8 } };
-  D.MATS = {
-    pla: { name: 'PLA', rho: 1.24, sigma: 50, color: [228, 230, 234], print: true },
-    petg: { name: 'PETG', rho: 1.27, sigma: 45, color: [70, 160, 220], print: true },
-    asa: { name: 'ASA / ABS', rho: 1.07, sigma: 40, color: [235, 235, 235], print: true },
-    pacf: { name: 'Nylon com fibra (PA-CF)', rho: 1.2, sigma: 90, color: [52, 56, 62], print: true },
-    cf: { name: 'Fibra de carbono (placa cortada)', rho: 1.6, sigma: 600, color: [36, 38, 44], print: false }
-  };
-  const SCREW = { M2: 2.2, M3: 3.2 };
-
-  D.defaults = () => ({
-    v: 1, name: 'Meu drone', type: 'quadx', prop: 5, wb: 0, armW: 0, armT: 5, plateT: 3, topT: 2.5, standoff: 25,
-    style: 'bracos', mat: 'petg', motor: 'm2306', bat: 'b4s1500', esc: 'e4in1_45', fc: 'f7_30', cam: 'micro', vtx: 'analog', rx: 'elrs', gps: 'none', batPos: 'top'
-  });
-  D.normalize = (d) => {
-    const o = Object.assign(D.defaults(), d || {});
-    for (const [k, lib] of [['motor', D.MOTORS], ['bat', D.BATS], ['esc', D.ESCS], ['fc', D.FCS], ['cam', D.CAMS], ['vtx', D.VTXS], ['rx', D.RXS], ['gps', D.GPSS], ['mat', D.MATS]]) if (!lib[o[k]]) o[k] = D.defaults()[k];
-    if (!D.TYPES[o.type]) o.type = 'quadx';
-    if (!D.PROPS[o.prop]) o.prop = 5;
-    for (const k of ['wb', 'armW', 'armT', 'plateT', 'topT', 'standoff']) o[k] = Math.max(0, +o[k] || 0);
-    o.armT = U.clamp(o.armT || 5, 1.5, 20); o.plateT = U.clamp(o.plateT || 3, 1.5, 10); o.topT = U.clamp(o.topT || 2.5, 1.2, 8); o.standoff = U.clamp(o.standoff || 25, 10, 60);
-    return o;
-  };
-
-  /* ---------------- geometria ---------------- */
-  D.nMotors = (d) => (d.type === 'hexax' ? 6 : 4);
-  D.minWB = (d) => {
-    const pd = d.prop * 25.4, c = Math.max(6, pd * 0.05);
-    if (d.type === 'hexax') return 2 * (pd + c);
-    if (d.type === 'quadh') return Math.SQRT2 * (pd + c) * 1.05;
-    return Math.SQRT2 * (pd + c);
-  };
-  D.geo = (dIn) => {
-    const d = D.normalize(dIn), m = D.MOTORS[d.motor], n = D.nMotors(d);
-    const pd = d.prop * 25.4, wb = d.wb > 0 ? d.wb : Math.ceil(D.minWB(d) * 1.1 / 5) * 5, r = wb / 2;
-    const fc = D.FCS[d.fc], esc = D.ESCS[d.esc];
-    const pattern = fc.mount || esc.mount || 30.5;
-    const armW = d.armW > 0 ? d.armW : Math.max(10, m.mount + 7);
-    const pad = Math.max(armW, m.mount + 9);
-    let motors;
-    if (d.type === 'hexax') motors = U.clone([0, 1, 2, 3, 4, 5]).map((k) => { const a = Math.PI / 6 + k * Math.PI / 3; return { x: r * Math.cos(a), y: r * Math.sin(a), a }; });
-    else if (d.type === 'quadh') { const b = (pd + Math.max(6, pd * 0.05)) / 2 * 1.05, ax = Math.sqrt(Math.max(1, r * r - b * b)); motors = [[ax, b], [-ax, b], [-ax, -b], [ax, -b]].map(([x, y]) => ({ x, y, a: Math.atan2(y, x) })); }
-    else motors = [0, 1, 2, 3].map((k) => { const a = Math.PI / 4 + k * Math.PI / 2; return { x: r * Math.cos(a), y: r * Math.sin(a), a }; });
-    const bat = D.BATS[d.bat];
-    let plateL, plateW;
-    if (d.type === 'quadh') { plateL = 2 * Math.abs(motors[0].x) + pad; plateW = Math.max(pattern + 18, 42); }
-    else { plateL = Math.max(pattern + 30, Math.min(bat.dims[0] * 0.9, r * 1.1), 50); plateW = Math.max(pattern + 16, 40, bat.dims[1] + 4); }
-    plateL = Math.round(plateL); plateW = Math.round(plateW);
-    const so = [[plateL / 2 - 5, plateW / 2 - 5], [-plateL / 2 + 5, plateW / 2 - 5], [-plateL / 2 + 5, -plateW / 2 + 5], [plateL / 2 - 5, -plateW / 2 + 5]];
-    // distância entre motores vizinhos e folga das hélices
-    let adj = Infinity;
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) adj = Math.min(adj, Math.hypot(motors[i].x - motors[j].x, motors[i].y - motors[j].y));
-    return { d, m, n, pd, wb, r, motors, pattern, armW, pad, plateL, plateW, so, adj, gap: adj - pd };
-  };
-
-  /* peças do frame: [{id, name, tris, qty, note}] e vista 3D */
-  D.parts = (dIn) => {
-    const g = D.geo(dIn), d = g.d, m = g.m, t = d.armT, tp = d.style === 'unibody' ? d.plateT : d.plateT;
-    const hole = SCREW[m.screw] || 3.2, sh = d.fc === 'f4_20' || g.pattern === 20 ? 2.2 : 3.2;
-    const P = g.pattern / 2, cam = D.CAMS[d.cam];
-    const parts = [];
-    const plateAdd = [[-g.plateL / 2, -g.plateW / 2, 0, g.plateL / 2, g.plateW / 2, tp]];
-    const plateSub = [];
-    if (g.pattern) for (const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) plateSub.push([sx * P - sh / 2, sy * P - sh / 2, -1, sx * P + sh / 2, sy * P + sh / 2, tp + 1]);
-    for (const [x, y] of g.so) plateSub.push([x - 1.6, y - 1.6, -1, x + 1.6, y + 1.6, tp + 1]);
-    // suportes da câmera (na frente, +x)
-    if (cam.w) {
-      const x1 = g.plateL / 2, x0 = x1 - 12, ch = Math.min(d.standoff, cam.w + 4);
-      for (const sg of [1, -1]) {
-        const y0 = sg > 0 ? cam.w / 2 + 0.3 : -cam.w / 2 - 0.3 - 2.5, y1 = y0 + 2.5;
-        plateAdd.push([x0, y0, tp - 0.01, x1, y1, tp + ch]);
-        plateSub.push([x0 + 4.5, y0 - 1, tp + ch / 2 - 1.1, x0 + 6.7, y1 + 1, tp + ch / 2 + 1.1]);
-      }
-    }
-    // braços
-    const armLocal = (x0) => {
-      const x1 = g.r + g.pad / 2;
-      const add = [[x0, -g.armW / 2, 0, x1, g.armW / 2, t], [g.r - g.pad / 2, -g.pad / 2, 0, g.r + g.pad / 2, g.pad / 2, t]];
-      const sub = [[g.r - 3, -3, -1, g.r + 3, 3, t + 1]];
-      for (const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) { const hx = g.r + sx * m.mount / 2, hy = sy * m.mount / 2; sub.push([hx - hole / 2, hy - hole / 2, -1, hx + hole / 2, hy + hole / 2, t + 1]); }
-      return { add, sub };
-    };
-    const armRoot = d.style === 'unibody' ? 1.37 : Math.max(0, Math.min(g.plateL, g.plateW) / 2 - 24);
-    const boltsAt = [armRoot + 6, armRoot + 18];
-    const armTris = (mo) => {
-      const L = armLocal(armRoot);
-      if (d.style !== 'unibody') for (const bx of boltsAt) L.sub.push([bx - 1.6, -1.6, -1, bx + 1.6, 1.6, t + 1]);
-      const local = S.boxes(L.add, L.sub);
-      // escala o raio para a posição real do motor (quad H tem motores fora do círculo regular)
-      return S.rotZ(local, mo.a);
-    };
-    if (d.style !== 'unibody') for (const mo of g.motors) for (const bx of boltsAt) { const x = bx * Math.cos(mo.a), y = bx * Math.sin(mo.a); if (Math.abs(x) < g.plateL / 2 - 2 && Math.abs(y) < g.plateW / 2 - 2) plateSub.push([x - 1.6, y - 1.6, -1, x + 1.6, y + 1.6, tp + 1]); }
-    const plate = S.boxes(plateAdd, plateSub);
-    if (d.style === 'unibody') {
-      const all = plate.concat(...g.motors.map(armTris));
-      parts.push({ id: 'frame', name: 'Frame inteiro (placa de baixo + braços)', tris: all, qty: 1, note: 'Peça única: o fatiador junta placa e braços. Imprima deitado, sem suporte.' });
-    } else {
-      parts.push({ id: 'placa', name: 'Placa de baixo', tris: plate, qty: 1, note: 'Os braços parafusam por baixo com 2 parafusos M3 cada.' });
-      const arm = S.boxes(...(() => { const L = armLocal(armRoot); for (const bx of boltsAt) L.sub.push([bx - 1.6, -1.6, -1, bx + 1.6, 1.6, t + 1]); return [L.add, L.sub]; })());
-      parts.push({ id: 'braco', name: 'Braço', tris: arm, qty: g.n, note: `Imprima ${g.n} iguais, deitados. Num tombo, troca só o braço.` });
-    }
-    // placa de cima: furos dos espaçadores, rasgos para a fita da bateria e acesso ao stack
-    const topSub = g.so.map(([x, y]) => [x - 1.6, y - 1.6, -1, x + 1.6, y + 1.6, d.topT + 1]);
-    for (const sx of [-1, 1]) topSub.push([sx * g.plateL / 4 - 1.5, -11, -1, sx * g.plateL / 4 + 1.5, 11, d.topT + 1]);
-    topSub.push([-8, -8, -1, 8, 8, d.topT + 1]);
-    const top = S.boxes([[-g.plateL / 2, -g.plateW / 2, 0, g.plateL / 2, g.plateW / 2, d.topT]], topSub);
-    parts.push({ id: 'topo', name: 'Placa de cima', tris: top, qty: 1, note: `Presa por 4 espaçadores M3 de ${f0(d.standoff)} mm. Os rasgos passam a fita da bateria.` });
-    return { g, parts };
-  };
-
-  /* polígonos para a vista 3D (z para cima, frente = +x) */
-  D.view = (dIn) => {
-    const { g, parts } = D.parts(dIn), d = g.d, m = g.m;
-    const mat = D.MATS[d.mat], fc = mat.color, P = [];
-    const tp = d.plateT;
-    const frame = parts.filter((p) => p.id !== 'topo');
-    for (const p of frame) {
-      if (p.id === 'braco') for (const mo of g.motors) P.push(...S.polys(S.rotZ(p.tris, mo.a), fc, 'frame'));
-      else P.push(...S.polys(p.tris, fc, 'frame'));
-    }
-    const zTop = (d.style === 'unibody' ? tp : tp) + d.standoff;
-    P.push(...S.polys(S.move(parts.find((p) => p.id === 'topo').tris, 0, 0, zTop), fc, 'top'));
-    for (const [x, y] of g.so) P.push(...S.viewCyl(x, y, tp, zTop, 2.5, [180, 186, 196], 'hw', 1, 8));
-    // stack
-    const st = g.pattern + 6;
-    P.push(...S.viewBox(-st / 2, -st / 2, tp + 3, st / 2, st / 2, tp + 8, [20, 20, 24], 'esc'));
-    P.push(...S.viewBox(-st / 2, -st / 2, tp + 12, st / 2, st / 2, tp + 14, [20, 24, 30], 'fc'));
-    // motores e hélices
-    const zm = d.armT;
-    for (const mo of g.motors) {
-      P.push(...S.viewCyl(mo.x, mo.y, zm, zm + m.h, m.bell / 2, [150, 156, 166], 'motor', 1, 20));
-      P.push(...S.viewCyl(mo.x, mo.y, zm + m.h + 2, zm + m.h + 3, g.pd / 2, [253, 101, 2], 'prop', 0.22, 36));
-      P.push(...S.viewCyl(mo.x, mo.y, zm + m.h, zm + m.h + 5, 2.5, [90, 94, 100], 'motor', 1, 8));
-    }
-    // bateria
-    const b = D.BATS[d.bat], [bl, bw, bh] = b.dims;
-    if (d.batPos === 'top') P.push(...S.viewBox(-bl / 2, -bw / 2, zTop + d.topT, bl / 2, bw / 2, zTop + d.topT + bh, [70, 74, 82], 'bat'));
-    else P.push(...S.viewBox(-bl / 2, -bw / 2, -bh, bl / 2, bw / 2, 0, [70, 74, 82], 'bat'));
-    const cam = D.CAMS[d.cam];
-    if (cam.w) { const x1 = g.plateL / 2 - 1; P.push(...S.viewBox(x1 - 14, -cam.w / 2 + 0.3, tp + 2, x1, cam.w / 2 - 0.3, tp + 2 + cam.w, [24, 24, 28], 'cam')); P.push(...S.viewCyl(x1 + 2, 0, tp + 2 + cam.w * 0.35, tp + 2 + cam.w * 0.65, cam.w * 0.3, [10, 10, 12], 'cam', 1, 12).map((q) => ({ ...q, pts: q.pts.map(([x, y, z]) => [x1 + (z - (tp + 2 + cam.w * 0.5)), y, tp + 2 + cam.w * 0.5 + (x - x1 - 2)]) }))); }
-    if (d.gps !== 'none') P.push(...S.viewBox(-g.plateL / 2 + 2, -10, zTop + d.topT, -g.plateL / 2 + 22, 10, zTop + d.topT + 7, [30, 30, 34], 'gps'));
-    return { polys: P, lines: [], world: true, g };
-  };
-
-  /* ---------------- cálculos ---------------- */
-  D.calc = (dIn) => {
-    const { g, parts } = D.parts(dIn), d = g.d, m = g.m, n = g.n;
-    const mat = D.MATS[d.mat], b = D.BATS[d.bat], esc = D.ESCS[d.esc], fc = D.FCS[d.fc], cam = D.CAMS[d.cam], vtx = D.VTXS[d.vtx], rx = D.RXS[d.rx], gps = D.GPSS[d.gps];
-    const vol = U.sum(parts, (p) => S.volume(p.tris) * (p.qty || 1)) / 1000;           // cm³
-    const frameMass = vol * mat.rho * (mat.print ? 0.92 : 1);
-    const items = [
-      ['Frame (' + mat.name + ')', frameMass], [`Motores (${n}×)`, m.mass * n], [`Hélices (${n}×)`, D.PROPS[d.prop] * n], ['Bateria', b.mass],
-      ['ESC' + (esc.each ? ` (${n}×)` : ''), esc.each ? 8 * n : esc.mass * (n > 4 ? 2 : 1)], ['Controladora', fc.mass], ['Câmera', cam.mass], ['Vídeo (VTX)', vtx.mass], ['Receptor', rx.mass], ['GPS', gps.mass],
-      ['Parafusos, espaçadores e fios', 14 + n * 4]
-    ].filter((q) => q[1] > 0);
-    const mass = U.sum(items, (q) => q[1]);
-    // empuxo e corrente estimados (escala a partir do ponto de referência do motor)
-    const V = b.cells * 3.7, Vref = m.ref[1] * 3.7, Dr = d.prop / m.ref[0];
-    const kT = U.clamp(Math.pow(V / Vref, 1.5) * Math.pow(Dr, 2), 0.25, 1.8);
-    const thrust = m.thrust * kT;                                  // g por motor
-    const ampsMax = m.amps * U.clamp(Math.pow(V / Vref, 2) * Math.pow(Dr, 3), 0.2, 2.5);
-    const tw = thrust * n / mass;
-    const hoverThr = Math.sqrt(1 / Math.max(tw, 0.01));
-    // potência de pairar (teoria do momento, FoM 0,5, motor+ESC 75%)
-    const A = Math.PI * (g.pd / 2000) ** 2, Th = mass / 1000 * G0 / n;
-    const Pideal = Math.pow(Th, 1.5) / Math.sqrt(2 * RHO * A);
-    const Pmotors = n * Pideal / (0.45 * 0.7);
-    const Pav = 1 + vtx.W + (cam.mass ? 1 : 0) + (gps.mass ? 0.3 : 0);
-    const Wh = V * b.mAh / 1000;
-    const tHover = 0.8 * Wh / (Pmotors + Pav) * 60;
-    const iHover = (Pmotors + Pav) / V;
-    const batMaxA = b.C * b.mAh / 1000, needA = ampsMax * n;
-    // ponta da hélice
-    const rpm = m.kv * V * 0.82, tip = Math.PI * g.pd / 1000 * rpm / 60, tipMach = tip / 343;
-    // braço: flexão na raiz com o empuxo máximo
-    const armFree = Math.max(10, g.r - Math.min(g.plateL, g.plateW) / 2) / 1000;
-    const M = thrust / 1000 * G0 * armFree;
-    const sigma = 6 * M / ((g.armW / 1000) * (d.armT / 1000) ** 2) / 1e6;   // MPa
-    const sf = mat.sigma / sigma;
-    const sfWant = mat.print ? 4 : 2.5;
-    const tNeed = Math.sqrt(6 * M * sfWant / ((g.armW / 1000) * mat.sigma * 1e6)) * 1000;
-    // centro de gravidade
-    const zTop = d.plateT + d.standoff;
-    const cgItems = [
-      [frameMass, 0, 0, d.plateT * 0.6], [m.mass * n, 0, 0, d.armT + m.h / 2], [esc.mass + fc.mass, 0, 0, d.plateT + 9],
-      [b.mass, 0, 0, d.batPos === 'top' ? zTop + d.topT + b.dims[2] / 2 : -b.dims[2] / 2], [cam.mass, g.plateL / 2 - 7, 0, d.plateT + 12],
-      [gps.mass, -g.plateL / 2 + 12, 0, zTop + 6], [vtx.mass + rx.mass, -g.plateL / 4, 0, d.plateT + 16]
-    ];
-    const cgm = U.sum(cgItems, (q) => q[0]);
-    const cg = [U.sum(cgItems, (q) => q[0] * q[1]) / cgm, U.sum(cgItems, (q) => q[0] * q[2]) / cgm, U.sum(cgItems, (q) => q[0] * q[3]) / cgm];
-    const cls = tw < 1.6 ? 'Não voa com segurança' : tw < 2.5 ? 'Estável / carga (voo calmo)' : tw < 4.5 ? 'Cinematográfico / longo alcance' : tw < 8 ? 'Freestyle' : 'Corrida';
-    return { g, d, items, mass, frameMass, vol, thrust, ampsMax, tw, hoverThr, tHover, tMix: tHover * 0.55, iHover, Pmotors, Wh, batMaxA, needA, rpm, tipMach, sigma, sf, sfWant, tNeed, cg, cls, V };
-  };
-
-  /* ---------------- verificações ---------------- */
-  D.checks = (dIn, print) => {
-    const c = D.calc(dIn), d = c.d, g = c.g, m = g.m, b = D.BATS[d.bat], esc = D.ESCS[d.esc], fc = D.FCS[d.fc];
-    const out = [], add = (lvl, area, msg, fix) => out.push({ lvl, area, msg, fix });
-    if (g.gap < 2) add('perigo', 'Hélices', `As hélices se tocam: os motores vizinhos estão a ${f0(g.adj)} mm e as hélices têm ${f0(g.pd)} mm.`, `Aumente a distância entre motores para pelo menos ${f0(D.minWB(d))} mm (diagonal) ou use hélice menor.`);
-    else if (g.gap < g.pd * 0.04) add('atencao', 'Hélices', `Só ${f0(g.gap, 1)} mm entre as pontas das hélices.`, 'Deixe pelo menos 5 mm: o ar de uma hélice atrapalha a outra.');
-    if (c.tw < 1.6) add('perigo', 'Empuxo', `Empuxo/peso de ${U.fmt(c.tw, 2)}: o drone mal sai do chão e não consegue se corrigir.`, 'Use motores maiores, mais células na bateria ou deixe mais leve. Mínimo 2.');
-    else if (c.tw < 2.2) add('atencao', 'Empuxo', `Empuxo/peso de ${U.fmt(c.tw, 2)}: voa, mas com pouca reserva para vento.`, 'Para voo tranquilo, 2,5 ou mais.');
-    if (b.cells < m.cells[0] || b.cells > m.cells[1]) add(b.cells > m.cells[1] ? 'perigo' : 'atencao', 'Motor', `${m.name} é feito para ${m.cells[0] === m.cells[1] ? m.cells[0] : m.cells[0] + '–' + m.cells[1]}S e a bateria é ${b.cells}S.`, b.cells > m.cells[1] ? 'Tensão alta demais: o motor esquenta e pode queimar.' : 'Vai ficar fraco.');
-    if (d.prop < m.props[0] - 0.01 || d.prop > m.props[1] + 0.01) add(d.prop > m.props[1] ? 'perigo' : 'atencao', 'Motor', `${m.name} usa hélices de ${m.props[0]}–${m.props[1]}" e você escolheu ${d.prop}".`, d.prop > m.props[1] ? 'Hélice grande demais: o motor puxa corrente demais e esquenta.' : 'Hélice pequena: perde empuxo.');
-    if (c.ampsMax > esc.amps) add('perigo', 'ESC', `Cada motor pode puxar ~${f0(c.ampsMax)} A e o ESC aguenta ${esc.amps} A.`, 'Use um ESC mais forte.');
-    if (g.n > 4 && !esc.each) add('info', 'ESC', `${g.n} motores: use dois ESCs 4 em 1 (já contei a massa) ou ESCs separados.`, null);
-    if (b.cells < esc.cells[0] || b.cells > esc.cells[1]) add('perigo', 'ESC', `O ESC aceita ${esc.cells[0]}–${esc.cells[1]}S e a bateria é ${b.cells}S.`, 'Troque o ESC ou a bateria.');
-    if (c.needA > c.batMaxA) add('atencao', 'Bateria', `Em aceleração total os motores pedem ~${f0(c.needA)} A e a bateria entrega ${f0(c.batMaxA)} A (${b.C}C).`, 'Bateria com mais C ou mais mAh. Li-ion não aguenta voo agressivo.');
-    if (fc.mount && esc.mount && fc.mount !== esc.mount) add('atencao', 'Stack', `Controladora (${fc.mount} mm) e ESC (${esc.mount} mm) têm furação diferente.`, 'Use as duas com a mesma furação para montar em pilha.');
-    if (c.tipMach > 0.72) add('atencao', 'Hélices', `A ponta da hélice chega a Mach ${U.fmt(c.tipMach, 2)}: barulho e perda de eficiência.`, 'Use motor com menos KV ou hélice menor.');
-    if (c.sf < c.sfWant * 0.6) add('perigo', 'Estrutura', `Os braços aguentam só ${U.fmt(c.sf, 1)}× o empuxo máximo (${D.MATS[d.mat].name}, ${U.fmt(d.armT, 1)} mm).`, `Use braços de ${U.fmt(Math.ceil(c.tNeed * 2) / 2, 1)} mm de espessura, mais largos ou outro material.`);
-    else if (c.sf < c.sfWant) add('atencao', 'Estrutura', `Margem dos braços de ${U.fmt(c.sf, 1)}× (o ideal para peça impressa é ${c.sfWant}×).`, `Braços de ${U.fmt(Math.ceil(c.tNeed * 2) / 2, 1)} mm resolvem.`);
-    if (g.armW < m.mount + 6) add('atencao', 'Estrutura', `Braço de ${f0(g.armW)} mm é estreito para a furação de ${m.mount} mm do motor.`, `Use pelo menos ${m.mount + 7} mm.`);
-    const off = Math.hypot(c.cg[0], c.cg[1]);
-    if (off > g.wb * 0.03) add('atencao', 'Equilíbrio', `O CG está ${f0(off, 1)} mm fora do centro (${c.cg[0] > 0 ? 'para a frente' : 'para trás'}).`, 'Mova a bateria até o CG ficar no centro dos motores.');
-    if (d.batPos === 'top' && D.BATS[d.bat].dims[0] / 2 > g.r - g.pd / 2 && g.motors.some((mo) => Math.abs(mo.x) - g.pd / 2 < D.BATS[d.bat].dims[0] / 2)) add('info', 'Hélices', 'A bateria em cima fica sob o disco das hélices.', 'Confira se a altura dos espaçadores deixa as hélices passarem por cima da bateria.');
-    if (print) for (const p of D.parts(d).parts) { const bb = S.bounds(p.tris); if (!((bb.w <= print.w && bb.d <= print.d) || (bb.w <= print.d && bb.d <= print.w))) add('atencao', 'Impressão', `${p.name}: ${f0(bb.w)} × ${f0(bb.d)} mm, maior que a mesa (${print.w} × ${print.d} mm).`, d.style === 'unibody' ? 'Mude o estilo para "braços separados".' : 'Diminua a distância entre motores.'); }
-    if (!D.MATS[d.mat].print) add('info', 'Material', 'Fibra de carbono não é impressa: baixe as placas e mande cortar (ou use como gabarito).', null);
-    else if (d.prop >= 5) add('info', 'Material', `Braços impressos em ${D.MATS[d.mat].name} quebram em tombos fortes. Tenha braços de reserva.`, 'PETG e PA-CF aguentam mais pancada que PLA.');
-    add('info', 'Regras', c.mass < 250 ? `Com ${f0(c.mass)} g está abaixo de 250 g: no Brasil, uso recreativo dispensa cadastro no SISANT (siga as regras do DECEA).` : `Com ${f0(c.mass)} g passa de 250 g: no Brasil precisa de cadastro no SISANT (ANAC) e seguir as regras do DECEA.`, null);
-    const order = { perigo: 0, atencao: 1, info: 2 };
-    return { c, list: out.sort((a, b2) => order[a.lvl] - order[b2.lvl]) };
-  };
-
-  /* ---------------- sugestões e correção ---------------- */
-  D.combos = (dIn) => {
-    const base = D.normalize(dIn), out = [];
-    for (const [mk, m] of Object.entries(D.MOTORS)) {
-      if (base.prop < m.props[0] - 0.01 || base.prop > m.props[1] + 0.01) continue;
-      for (const [bk, b] of Object.entries(D.BATS)) {
-        if (b.cells < m.cells[0] || b.cells > m.cells[1]) continue;
-        const esc = Object.entries(D.ESCS).find(([, e]) => !e.each && b.cells >= e.cells[0] && b.cells <= e.cells[1] && e.amps >= m.amps * 1.05) || Object.entries(D.ESCS).find(([, e]) => b.cells >= e.cells[0] && b.cells <= e.cells[1]);
-        if (!esc) continue;
-        const d = Object.assign({}, base, { motor: mk, bat: bk, esc: esc[0] });
-        const c = D.calc(d);
-        if (c.tw < 2) continue;
-        out.push({ d, c, motor: m.name, bat: b.name, esc: esc[1].name });
-      }
-    }
-    const pick = (key, f, label) => out.slice().sort(f).slice(0, 3).map((o) => Object.assign({ goal: label, key }, o));
-    return {
-      tempo: pick('tempo', (a, b) => b.c.tHover - a.c.tHover, 'Mais tempo de voo'),
-      agil: pick('agil', (a, b) => b.c.tw - a.c.tw, 'Mais agilidade'),
-      leve: pick('leve', (a, b) => a.c.mass - b.c.mass, 'Mais leve')
-    };
-  };
-
-  D.autofix = (dIn, print) => {
-    const d = D.normalize(U.clone(dIn)), msgs = [];
-    const m0 = D.MOTORS[d.motor];
-    if (d.prop < m0.props[0] - 0.01 || d.prop > m0.props[1] + 0.01) {
-      const mk = Object.keys(D.MOTORS).find((k) => d.prop >= D.MOTORS[k].props[0] - 0.01 && d.prop <= D.MOTORS[k].props[1] + 0.01);
-      if (mk) { d.motor = mk; msgs.push(`motor → ${D.MOTORS[mk].name}`); }
-    }
-    const m = D.MOTORS[d.motor];
-    const b0 = D.BATS[d.bat];
-    if (b0.cells < m.cells[0] || b0.cells > m.cells[1]) {
-      const bk = Object.keys(D.BATS).filter((k) => D.BATS[k].cells >= m.cells[0] && D.BATS[k].cells <= m.cells[1]).sort((a, b) => Math.abs(D.BATS[a].mass - b0.mass) - Math.abs(D.BATS[b].mass - b0.mass))[0];
-      if (bk) { d.bat = bk; msgs.push(`bateria → ${D.BATS[bk].name}`); }
-    }
-    const b = D.BATS[d.bat];
-    let c = D.calc(d);
-    const e0 = D.ESCS[d.esc];
-    if (c.ampsMax > e0.amps || b.cells < e0.cells[0] || b.cells > e0.cells[1]) {
-      const ek = Object.keys(D.ESCS).find((k) => !D.ESCS[k].each && D.ESCS[k].amps >= c.ampsMax && b.cells >= D.ESCS[k].cells[0] && b.cells <= D.ESCS[k].cells[1]);
-      if (ek) { d.esc = ek; msgs.push(`ESC → ${D.ESCS[ek].name}`); }
-    }
-    const g = D.geo(d);
-    if (g.gap < g.pd * 0.04 || d.wb === 0) { const wb = Math.ceil(D.minWB(d) * 1.1 / 5) * 5; if (wb !== g.wb) { d.wb = wb; msgs.push(`distância entre motores → ${wb} mm`); } }
-    c = D.calc(d);
-    if (c.sf < c.sfWant) { const t = Math.ceil(c.tNeed * 2) / 2; if (t <= 12) { msgs.push(`braços ${U.fmt(d.armT, 1)} → ${U.fmt(t, 1)} mm`); d.armT = t; } else { d.armW = Math.ceil(D.geo(d).armW * 1.4); msgs.push(`braços mais largos (${d.armW} mm)`); } }
-    const fc = D.FCS[d.fc], esc = D.ESCS[d.esc];
-    if (fc.mount && esc.mount && fc.mount !== esc.mount) { const fk = Object.keys(D.FCS).find((k) => D.FCS[k].mount === esc.mount); if (fk) { d.fc = fk; msgs.push(`controladora → ${D.FCS[fk].name}`); } }
-    if (print && d.style === 'unibody') { const p = D.parts(d).parts[0]; const bb = S.bounds(p.tris); if (!((bb.w <= print.w && bb.d <= print.d) || (bb.w <= print.d && bb.d <= print.w))) { d.style = 'bracos'; msgs.push('estilo → braços separados (cabe na mesa)'); } }
-    return { d, msg: msgs.length ? msgs.join(', ') : 'nada precisou mudar' };
-  };
-
-  DR.Drone = D;
-})(globalThis.DR = globalThis.DR || {});
+})(globalThis.DR);
 
 /* ===== src/ui/base.js ===== */
 /* Duck Rocket — utilidades de interface */
@@ -4818,764 +3747,123 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
   DR.Views = V;
 })(globalThis.DR = globalThis.DR || {});
 
-/* ===== src/ui/circuitview.js ===== */
-/* Duck Rocket — editor de circuito em SVG: placa no centro, módulos arrastáveis, fios pino a pino.
-   Clique num pino e depois noutro para ligar · arraste o título do módulo para mover · clique num fio para selecionar.
-   Roda do mouse: zoom · arrastar o fundo: mover · duplo clique no fundo: enquadrar. */
-(function (DR) {
-  'use strict';
-  const Bd = DR.Boards, C = DR.Circuit, B = DR.UI;
-  const BW = 156, MW = 150, ROW = 15, HD = 26;
-  const CAPTXT = { gnd: 'terra', '5v': 'saída 5 V', '3v3': 'saída 3,3 V', '9v': 'saída 9 V', vin: 'entrada de energia', vbat: 'entrada da bateria', dio: 'digital', pwm: 'PWM', adc: 'analógico', sda: 'I²C SDA', scl: 'I²C SCL', mosi: 'SPI MOSI', miso: 'SPI MISO', sck: 'SPI SCK', ss: 'SPI CS', tx: 'serial TX', rx: 'serial RX', in: 'só entrada', strap: 'pino de boot (evite)', mout: 'saída de motor', vid: 'vídeo' };
-  const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
-  const pinColor = (caps) => caps.includes('gnd') ? '#8b93a1' : caps.some((k) => ['5v', '3v3', '9v', 'vin', 'vbat'].includes(k)) ? '#ff4d4f' : caps.includes('mout') ? '#b26bff' : '#e9ecf1';
-
-  /* geometria do desenho (placa centrada em 0,0) */
-  C.layout = (c) => {
-    const bd = Bd.board(c.board), n = bd.pins.length, half = Math.ceil(n / 2);
-    const bh = HD + 12 + half * ROW;
-    const pins = {};
-    bd.pins.forEach((p, i) => {
-      const left = i < half, r = left ? i : i - half;
-      pins['board|' + p.id] = { x: left ? -BW / 2 : BW / 2, y: -bh / 2 + HD + 10 + r * ROW, dir: left ? -1 : 1, p, left };
-    });
-    const mods = {};
-    for (const pt of c.parts) {
-      const m = Bd.mod(pt.type), h = HD + 8 + m.pins.length * ROW, onLeft = pt.x < 0;
-      mods[pt.id] = { x: pt.x - MW / 2, y: pt.y, w: MW, h, onLeft };
-      m.pins.forEach((q, i) => { pins[pt.id + '|' + q[0]] = { x: onLeft ? pt.x + MW / 2 : pt.x - MW / 2, y: pt.y + HD + 4 + i * ROW + ROW / 2 - 1, dir: onLeft ? 1 : -1, role: q[1] }; });
-    }
-    return { bd, bh, pins, mods };
-  };
-
-  /* põe o módulo novo abaixo do último do mesmo lado, para não sobrepor */
-  /* lado preferido: onde estão os pinos da placa ligados ao módulo */
-  const sideOf = (c, L, pt) => {
-    let s = 0;
-    for (const w of c.wires) for (const [e, o] of [[w.a, w.b], [w.b, w.a]]) if (o.p === pt.id && e.p === 'board') { const q = L.pins['board|' + e.pin]; if (q) s += q.dir; }
-    return s;
-  };
-  C.place = (c, pt) => {
-    const L = C.layout(c), pref = sideOf(c, L, pt);
-    if (pref) pt.x = Math.sign(pref) * Math.abs(pt.x || 230);
-    const side = pt.x < 0 ? -1 : 1;
-    const others = c.parts.filter((q) => q !== pt && Math.sign(q.x) === side);
-    if (!others.length) { pt.y = -L.bh / 2; return; }
-    const bottom = Math.max(...others.map((q) => L.mods[q.id].y + L.mods[q.id].h));
-    const otherSide = c.parts.filter((q) => q !== pt && Math.sign(q.x) !== side);
-    const bottom2 = otherSide.length ? Math.max(...otherSide.map((q) => L.mods[q.id].y + L.mods[q.id].h)) : -Infinity;
-    if (!pref && bottom2 + 40 < bottom) { pt.x = -pt.x; pt.y = otherSide.length ? bottom2 + 18 : -L.bh / 2; return; }
-    pt.y = bottom + 18;
-  };
-
-  /* organiza todos os módulos: cada um do lado dos seus pinos, empilhados sem sobrepor */
-  C.arrange = (c) => {
-    const L = C.layout(c), X = BW / 2 + MW / 2 + 70;
-    const cols = { '-1': [], '1': [] };
-    for (const pt of c.parts) { const s = sideOf(c, L, pt); cols[s < 0 ? '-1' : s > 0 ? '1' : (cols['-1'].length <= cols['1'].length ? '-1' : '1')].push(pt); }
-    for (const k of ['-1', '1']) {
-      // ordena pela altura média dos pinos ligados (menos cruzamentos)
-      const avg = (pt) => { let n = 0, y = 0; for (const w of c.wires) for (const [e, o] of [[w.a, w.b], [w.b, w.a]]) if (o.p === pt.id && e.p === 'board') { const q = L.pins['board|' + e.pin]; if (q) { y += q.y; n++; } } return n ? y / n : 0; };
-      const list = cols[k].sort((a, b) => avg(a) - avg(b));
-      const hs = list.map((pt) => HD + 8 + Bd.mod(pt.type).pins.length * ROW);
-      const tot = hs.reduce((a, b) => a + b, 0) + 18 * Math.max(0, list.length - 1);
-      let y = Math.min(-L.bh / 2, -tot / 2);
-      list.forEach((pt, i) => { pt.x = +k * X; pt.y = Math.round(y); y += hs[i] + 18; });
-    }
-  };
-
-  DR.CircuitView = (svg) => {
-    let c = null, L = null, sel = null, pend = null, vb = null, userVB = false;
-    let onChange = () => {}, onSelect = () => {};
-    let drag = null;
-
-    const ptOf = (e) => {
-      const m = svg.getScreenCTM(); if (!m) return { x: 0, y: 0 };
-      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-      return { x: p.x, y: p.y };
+/* ===== src/ui/flightview.js ===== */
+(function(DR){
+  const B=DR.UI;
+  const labels=['Tempo (s)','Altura (m)','Velocidade vertical (m/s)','Aceleração (m/s²)','Massa (g)','Arrasto (N)','Empuxo (N)'];
+  const fmt=n=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:2});
+  let ref=null, axis=1;
+  function excel(rows){
+    const ns='http://schemas.openxmlformats.org/';
+    const sheet=rows.map(row=>'<row>'+row.map(x=>typeof x==='string'
+      ? '<c t="inlineStr"><is><t>'+x+'</t></is></c>'
+      : '<c><v>'+x+'</v></c>').join('')+'</row>').join('');
+    const rel=(type,target)=>`<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ns}officeDocument/2006/relationships/${type}" Target="${target}"/></Relationships>`;
+    const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    const files={
+      '[Content_Types].xml':`<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="${mime}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${mime}worksheet+xml"/></Types>`,
+      '_rels/.rels':rel('officeDocument','xl/workbook.xml'),
+      'xl/_rels/workbook.xml.rels':rel('worksheet','worksheets/sheet1.xml'),
+      'xl/workbook.xml':`<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${ns}officeDocument/2006/relationships"><sheets><sheet name="Voo" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      'xl/worksheets/sheet1.xml':`<worksheet xmlns="${ns}spreadsheetml/2006/main"><sheetData>${sheet}</sheetData></worksheet>`
     };
-    const bounds = () => {
-      let x0 = -BW / 2 - 40, x1 = BW / 2 + 40, y0 = -L.bh / 2 - 30, y1 = L.bh / 2 + 30;
-      for (const k in L.mods) { const m = L.mods[k]; x0 = Math.min(x0, m.x - 20); x1 = Math.max(x1, m.x + m.w + 20); y0 = Math.min(y0, m.y - 20); y1 = Math.max(y1, m.y + m.h + 20); }
-      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-    };
-    const wirePath = (a, b) => {
-      // pino da placa e módulo do mesmo lado de fora: o fio contorna a placa por cima ou por baixo
-      const board = a.p ? a : b.p ? b : null, mod = board === a ? b : a;
-      if (board && Math.sign(mod.x) !== Math.sign(board.x) && Math.abs(mod.x) > BW / 2) {
-        const top = (mod.y + board.y) / 2 < 0, gy = top ? -L.bh / 2 - 14 - (Math.abs(board.y) % 7) * 2 : L.bh / 2 + 14 + (Math.abs(board.y) % 7) * 2;
-        const xo = board.x + board.dir * (10 + (Math.abs(board.y) % 9)), xm = mod.x + mod.dir * 22, r = 6;
-        const pts = [[board.x, board.y], [xo, board.y], [xo, gy], [xm, gy], [xm, mod.y], [mod.x, mod.y]];
-        let d = `M${pts[0][0]} ${pts[0][1]}`;
-        for (let i = 1; i < pts.length - 1; i++) {
-          const [px, py] = pts[i - 1], [x, y] = pts[i], [nx, ny] = pts[i + 1];
-          const l1 = Math.hypot(x - px, y - py) || 1, l2 = Math.hypot(nx - x, ny - y) || 1, rr = Math.min(r, l1 / 2, l2 / 2);
-          d += `L${x - (x - px) / l1 * rr} ${y - (y - py) / l1 * rr}Q${x} ${y} ${x + (nx - x) / l2 * rr} ${y + (ny - y) / l2 * rr}`;
-        }
-        return d + `L${pts[pts.length - 1][0]} ${pts[pts.length - 1][1]}`;
-      }
-      const k = Math.max(36, Math.abs(b.x - a.x) * 0.45);
-      return `M${a.x} ${a.y}C${a.x + a.dir * k} ${a.y} ${b.x + b.dir * k} ${b.y} ${b.x} ${b.y}`;
-    };
-    const short = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
-
-    const render = () => {
-      if (!c) { svg.innerHTML = ''; return; }
-      L = C.layout(c);
-      if (!userVB || !vb) vb = bounds();
-      svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
-      const bd = L.bd;
-      let h = `<defs><pattern id="cgrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--line)" stroke-width=".6"/></pattern></defs>`;
-      h += `<rect x="${vb.x - vb.w}" y="${vb.y - vb.h}" width="${vb.w * 3}" height="${vb.h * 3}" fill="url(#cgrid)" data-bg="1"/>`;
-      // fios (embaixo)
-      const wires = c.wires.map((w, i) => {
-        const a = L.pins[w.a.p + '|' + w.a.pin], b = L.pins[w.b.p + '|' + w.b.pin];
-        if (!a || !b) return '';
-        const d = wirePath(a, b), col = C.COLORS[C.roleOf(c, w)] || '#e9ecf1';
-        const isSel = sel && sel.kind === 'wire' && sel.i === i;
-        const halo = w._lvl === 'perigo' ? '<path d="' + d + '" stroke="var(--bad)" stroke-width="7" opacity=".45" fill="none"/>' : w._lvl === 'atencao' ? '<path d="' + d + '" stroke="var(--warn)" stroke-width="6" opacity=".35" fill="none"/>' : '';
-        return `<g class="wire${isSel ? ' sel' : ''}" data-wire="${i}">${halo}<path d="${d}" stroke="${col}" stroke-width="${isSel ? 3.2 : 2}" fill="none"/>${isSel ? `<path d="${d}" stroke="#fff" stroke-width="1" stroke-dasharray="4 4" fill="none"/>` : ''}<path d="${d}" stroke="transparent" stroke-width="12" fill="none" class="hit"/><title>${B.esc(C.label(c, w.a))} → ${B.esc(C.label(c, w.b))}</title></g>`;
-      }).join('');
-      h += `<g class="wires">${wires}</g>`;
-      // placa
-      const bx = -BW / 2, by = -L.bh / 2;
-      h += `<g class="cboard"><rect x="${bx}" y="${by}" width="${BW}" height="${L.bh}" fill="${rgb(bd.color.map((v) => v * 0.55))}" stroke="${rgb(bd.color)}" stroke-width="1.5"/>
-        <text x="0" y="${by + 17}" text-anchor="middle" class="ct-h">${B.esc(short(bd.name.replace(/\s*\(.*\)/, '').replace('Controladora de voo', 'Controladora'), 19))}</text>`;
-      for (const k in L.pins) {
-        if (!k.startsWith('board|')) continue;
-        const q = L.pins[k], p = q.p, used = C.wiresOf(c, { p: 'board', pin: p.id }).length;
-        const isP = pend && pend.p === 'board' && pend.pin === p.id;
-        h += `<g class="pin${isP ? ' pend' : ''}${used ? ' used' : ''}" data-pin="board|${p.id}"><title>${B.esc(p.label)}: ${B.esc(p.caps.map((x) => CAPTXT[x] || x).join(', '))}</title>
-          <rect x="${q.x - 9}" y="${q.y - 7}" width="18" height="14" fill="transparent"/>
-          <circle cx="${q.x}" cy="${q.y}" r="${isP ? 5 : 3.6}" fill="${used ? pinColor(p.caps) : 'var(--bg)'}" stroke="${pinColor(p.caps)}" stroke-width="1.4"/>
-          <text x="${q.x - q.dir * 9}" y="${q.y + 3.5}" text-anchor="${q.left ? 'start' : 'end'}" class="ct-p">${B.esc(p.label)}</text></g>`;
-      }
-      h += '</g>';
-      // módulos
-      for (const pt of c.parts) {
-        const m = Bd.mod(pt.type), g = L.mods[pt.id], isSel = sel && sel.kind === 'part' && sel.id === pt.id;
-        h += `<g class="cmod${isSel ? ' sel' : ''}" data-mod="${pt.id}">
-          <rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" fill="var(--panel)" stroke="${isSel ? 'var(--accent)' : 'var(--line-strong, rgba(255,255,255,.28))'}" stroke-width="${isSel ? 2 : 1}"/>
-          <rect x="${g.x}" y="${g.y}" width="${g.w}" height="${HD - 4}" fill="${rgb(m.color)}" class="hd" data-drag="${pt.id}"/>
-          <text x="${g.x + 7}" y="${g.y + 15}" class="ct-m" pointer-events="none">${B.esc(short(pt.label || m.name, 24))}</text>`;
-        m.pins.forEach((q) => {
-          const pp = L.pins[pt.id + '|' + q[0]], used = C.wiresOf(c, { p: pt.id, pin: q[0] }).length;
-          const isP = pend && pend.p === pt.id && pend.pin === q[0], col = C.COLORS[q[1]] || '#e9ecf1';
-          h += `<g class="pin${isP ? ' pend' : ''}" data-pin="${pt.id}|${B.esc(q[0])}"><title>${B.esc(q[0])}: ${B.esc(C.ROLE_TXT[q[1]] || q[1])}</title>
-            <rect x="${g.onLeft ? g.x + 4 : g.x - 9}" y="${pp.y - 7}" width="${g.w + 5}" height="14" fill="transparent"/>
-            <circle cx="${pp.x}" cy="${pp.y}" r="${isP ? 5 : 3.6}" fill="${used ? col : 'var(--bg)'}" stroke="${col}" stroke-width="1.4"/>
-            <text x="${g.onLeft ? pp.x - 9 : pp.x + 9}" y="${pp.y + 3.5}" text-anchor="${g.onLeft ? 'end' : 'start'}" class="ct-p">${B.esc(q[0])}</text></g>`;
-        });
-        h += '</g>';
-      }
-      svg.innerHTML = h;
-      if (pend) { const pa = L.pins[pend.p + '|' + pend.pin]; if (pa) svg.insertAdjacentHTML('beforeend', `<path id="rubber" d="M${pa.x} ${pa.y}" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="5 4" fill="none" pointer-events="none"/>`); }
-    };
-
-    const select = (s) => { sel = s; pend = null; render(); onSelect(sel); };
-    const keyOf = (s) => { const i = s.indexOf('|'); return { p: s.slice(0, i), pin: s.slice(i + 1) }; };
-
-    svg.addEventListener('pointerdown', (e) => {
-      if (!c || e.button === 2) return;
-      const dg = e.target.closest('[data-drag]');
-      const p = ptOf(e);
-      if (dg) {
-        const pt = C.part(c, dg.dataset.drag);
-        drag = { kind: 'mod', pt, dx: p.x - pt.x, dy: p.y - pt.y, x0: e.clientX, y0: e.clientY, moved: false };
-      } else if (e.target.closest('[data-bg]')) {
-        drag = { kind: 'pan', x0: e.clientX, y0: e.clientY, vb0: Object.assign({}, vb), moved: false };
-      } else return;
-      svg.setPointerCapture(e.pointerId);
-    });
-    svg.addEventListener('pointermove', (e) => {
-      if (pend && !drag) {
-        const r = svg.querySelector('#rubber'), pa = L && L.pins[pend.p + '|' + pend.pin];
-        if (r && pa) { const p = ptOf(e); r.setAttribute('d', wirePath(pa, { x: p.x, y: p.y, dir: -pa.dir })); }
-      }
-      if (!drag) return;
-      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 3) drag.moved = true;
-      if (!drag.moved) return;
-      if (drag.kind === 'mod') {
-        const p = ptOf(e);
-        drag.pt.x = Math.round((p.x - drag.dx) / 5) * 5; drag.pt.y = Math.round((p.y - drag.dy) / 5) * 5;
-        if (Math.abs(drag.pt.x) < BW / 2 + MW / 2 + 10) drag.pt.x = Math.sign(drag.pt.x || 1) * (BW / 2 + MW / 2 + 10);
-        userVB = true; render();
-      } else {
-        const r = svg.getBoundingClientRect(), k = vb.w / r.width;
-        vb = Object.assign({}, drag.vb0, { x: drag.vb0.x - (e.clientX - drag.x0) * k, y: drag.vb0.y - (e.clientY - drag.y0) * k });
-        userVB = true; svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
-      }
-    });
-    const end = (e) => {
-      if (!drag) return;
-      const d = drag; drag = null;
-      if (d.kind === 'mod') { if (d.moved) onChange('move'); else select({ kind: 'part', id: d.pt.id }); }
-      else if (!d.moved) { if (pend) { pend = null; render(); } else if (sel) select(null); }
-    };
-    svg.addEventListener('pointerup', end);
-    svg.addEventListener('pointercancel', () => { drag = null; });
-    svg.addEventListener('click', (e) => {
-      if (!c) return;
-      const pg = e.target.closest('[data-pin]');
-      if (pg) {
-        const k = keyOf(pg.dataset.pin);
-        if (!pend) { pend = k; sel = null; render(); onSelect({ kind: 'pend', e: k }); return; }
-        if (pend.p === k.p && pend.pin === k.pin) { pend = null; render(); onSelect(null); return; }
-        if (pend.p === k.p) { pend = k; render(); onSelect({ kind: 'pend', e: k }); return; }
-        const dup = c.wires.findIndex((w) => (C.key(w.a) === C.key(pend) && C.key(w.b) === C.key(k)) || (C.key(w.b) === C.key(pend) && C.key(w.a) === C.key(k)));
-        if (dup >= 0) { pend = null; select({ kind: 'wire', i: dup }); return; }
-        const w = pend.p === 'board' ? { a: pend, b: k } : k.p === 'board' ? { a: k, b: pend } : { a: pend, b: k };
-        c.wires.push(w); pend = null; sel = { kind: 'wire', i: c.wires.length - 1 };
-        onChange('wire'); onSelect(sel);
-        return;
-      }
-      const wg = e.target.closest('[data-wire]');
-      if (wg) { select({ kind: 'wire', i: +wg.dataset.wire }); }
-    });
-    svg.addEventListener('dblclick', (e) => { if (e.target.closest('[data-bg]')) { userVB = false; render(); } });
-    svg.addEventListener('wheel', (e) => {
-      if (!c || !vb) return;
-      e.preventDefault();
-      const p = ptOf(e), f = Math.exp(Math.sign(e.deltaY) * 0.12);
-      const w = Math.min(4000, Math.max(120, vb.w * f)), k = w / vb.w;
-      vb = { x: p.x - (p.x - vb.x) * k, y: p.y - (p.y - vb.y) * k, w, h: vb.h * k };
-      userVB = true; svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
-    }, { passive: false });
-    svg.addEventListener('contextmenu', (e) => { if (pend) { e.preventDefault(); pend = null; render(); onSelect(null); } });
-
-    return {
-      set(circ, s) { const fresh = !c || circ !== c; c = circ; if (fresh) userVB = false; if (s !== undefined) sel = s; render(); },
-      get sel() { return pend ? { kind: 'pend', e: pend } : sel; },
-      select,
-      cancel() { if (pend) { pend = null; render(); onSelect(null); return true; } return false; },
-      fit() { userVB = false; render(); },
-      render,
-      onChange(f) { onChange = f; },
-      onSelect(f) { onSelect = f; }
-    };
-  };
-})(globalThis.DR = globalThis.DR || {});
-
-/* ===== src/ui/elecview.js ===== */
-/* Duck Rocket — aba Eletrônica: montar circuito (Arduino, ESP32, Raspberry Pi), ver a placa em 3D,
-   modelar caixa/suporte/trenó e gerar o código inicial. */
-(function (DR) {
-  'use strict';
-  const U = DR.U, B = DR.UI, Bd = DR.Boards, C = DR.Circuit, En = DR.Enclosure, Sd = DR.Solid, G = DR.Geo, E = DR.Editor;
-  const KEY = 'duckrocket.eletronica.v1';
-  const MODES = ['circ', 'placa', 'caixa', 'codigo'];
-  const st = { c: null, enc: null, mode: 'circ', checks: [], encOut: null };
-  let app = null, cv = null, c3 = null, hist = null, bound = false;
-  const ui = {};
-
-  const save = () => B.store.set(KEY, { c: st.c, enc: st.enc, mode: st.mode });
-  const changed = (what) => {
-    hist.mark(); save(); render();
-    if (app && app.updUndo) app.updUndo();
-    if (what === 'board' || what === 'all') renderLib();
-  };
-
-  /* ---------- biblioteca (placas e módulos) ---------- */
-  const BOARD_ORDER = [['Arduino', ['uno', 'nano', 'mega']], ['ESP32', ['esp32']], ['Raspberry Pi', ['pico', 'pi4', 'pizero']], ['Drone', ['fc']]];
-  const renderLib = () => {
-    const c = st.c;
-    let h = '<h3>Placa</h3><div class="blist">';
-    for (const [fam, ids] of BOARD_ORDER) {
-      h += `<div class="bfam">${fam}</div>`;
-      for (const id of ids) {
-        const b = Bd.BOARDS[id];
-        h += `<button class="bcard" data-board="${id}" aria-pressed="${c.board === id}"><b>${B.esc(b.name)}</b><small>${U.fmt(b.L, 1)} × ${U.fmt(b.W, 1)} mm · lógica ${U.fmt(b.logic, 1)} V · ${b.mass} g</small></button>`;
-      }
+    return B.zip(Object.entries(files).map(([name,data])=>({name,data})));
+  }
+  function plot(canvas,result,index){
+    const ctx=canvas.getContext('2d'), W=canvas.width,H=canvas.height;
+    const curves=ref?[ref,result]:[result], values=curves.flatMap(c=>c.rows.map(r=>r[axis]));
+    const low=Math.min(0,...values), high=Math.max(.01,...values);
+    const duration=Math.max(...curves.map(c=>c.rows.at(-1)[0]));
+    const x=t=>104+t/duration*(W-154), y=v=>H-70-(v-low)/(high-low)*(H-164);
+    ctx.fillStyle='#0b0d10';ctx.fillRect(0,0,W,H);
+    ctx.font='24px Arial';ctx.fillStyle='white';ctx.fillText(labels[axis],26,44);
+    ctx.textAlign='right';ctx.fillText('Tempo (s)',W-30,44);
+    ctx.font='21px Arial';
+    function line(a,b,c,d,color){
+      ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();
     }
-    h += '</div><h3 style="margin-top:14px">Adicionar módulo</h3><p class="hint" style="margin-top:2px">Entra já ligado nos pinos certos.</p>';
-    for (const g of Bd.GROUPS) {
-      const mods = Object.entries(Bd.MODULES).filter(([, m]) => m.grp === g);
-      if (!mods.length) continue;
-      h += `<div class="bfam">${g}</div><div class="mpal">${mods.map(([k, m]) => `<button class="mbtn" data-add="${k}" title="${B.esc(m.note || m.name)}"><i style="background:rgb(${m.color.join(',')})"></i>${B.esc(m.name)}</button>`).join('')}</div>`;
+    for(let j=0;j<=5;j++){
+      const v=low+(high-low)*j/5,t=duration*j/5;
+      line(x(0),y(v),x(duration),y(v),'#353941');
+      ctx.fillStyle='#ced3dc';ctx.textAlign='right';ctx.fillText(fmt(v),92,y(v)+7);
+      ctx.textAlign='center';ctx.fillText(fmt(t),x(t),H-25);
     }
-    ui.lib.innerHTML = h;
-  };
-
-  /* ---------- painel da direita ---------- */
-  const mName = (pt) => pt.label || Bd.mod(pt.type).name;
-  const selPanel = () => {
-    const c = st.c, bd = Bd.board(c.board), s = cv.sel;
-    if (s && s.kind === 'pend') {
-      return `<h3>Ligando…</h3><p class="hint">Saindo de <b>${B.esc(C.label(c, s.e))}</b>. Clique no pino de destino. <kbd>Esc</kbd> ou clique no fundo cancela.</p>`;
+    line(x(0),y(0),x(duration),y(0),'#808792');
+    for(const curve of curves){
+      ctx.beginPath();ctx.lineWidth=4;ctx.setLineDash(curve===ref?[12,9]:[]);
+      ctx.strokeStyle=curve===ref?'#a9c0d9':'#ff762d';
+      for(const row of curve.rows)ctx.lineTo(x(row[0]),y(row[axis]));
+      ctx.stroke();
     }
-    if (s && s.kind === 'wire' && c.wires[s.i]) {
-      const w = c.wires[s.i], j = C.judge(c, w.a, w.b), role = C.roleOf(c, w);
-      return `<div class="spread"><h3>Fio</h3><span class="chip" style="border-color:${C.COLORS[role] || '#fff'};color:${C.COLORS[role] || '#fff'}">${B.esc(C.ROLE_TXT[role] || role)}</span></div>
-        <p style="margin:8px 0">${B.esc(C.label(c, w.a))} → ${B.esc(C.label(c, w.b))}</p>
-        ${DR.Views.alerts(j.lvl === 'ok' ? [] : [{ lvl: j.lvl, area: 'Ligação', msg: j.msg }], j.msg || 'Ligação correta.')}
-        <div class="row" style="margin-top:10px"><button class="btn small" data-eact="delwire">Apagar fio</button></div>`;
+    const r=result.rows[index];
+    ctx.lineWidth=1.5;line(x(r[0]),94,x(r[0]),H-70,'#fff9');
+    ctx.fillStyle='white';ctx.beginPath();ctx.arc(x(r[0]),y(r[axis]),8,0,Math.PI*2);ctx.fill();
+    return fraction=>(fraction*W-104)*duration/(W-154);
+  }
+
+  DR.flightView=(S,save)=>{
+    const root=B.$('#v-simulacao'), $=s=>root.querySelector(s);
+    const {proj:p,M}=S, env=p.launch, st=DR.Aero.stability(M,M.n-1,[]);
+    const name=B.slug(p.name)||'duck';
+    let flight, reason;
+    try { if(S.err) throw Error('Revise os campos do projeto.'); flight=DR.flight(M); }
+    catch(e){reason=e.message;}
+    root.innerHTML=`<div class="spread"><h2>Voo virtual</h2><button class="btn" id="pdfFlight">Imprimir / PDF</button></div>
+      <p class="muted" id="reportName">${B.esc(p.name)} · Ø ${fmt(p.body.D)} mm · ${fmt(M.dims.length)} mm · ${fmt(st.m)} g · CG ${fmt(st.cg)} mm · CP ${fmt(st.cp)} mm · ${fmt(st.cal)} cal</p>
+      <svg id="reportCad" aria-label="Desenho técnico"></svg><div id="flightBody"></div>`;
+    $('#pdfFlight').onclick=()=>{ $('#reportName').textContent=$('#reportName').textContent.replace(/^.*? · Ø/,()=>p.name+' · Ø'); DR.CadDraw(document.getElementById('reportCad')).set(M); window.print(); };
+    if(!flight){
+      $('#flightBody').innerHTML=`<div class="card"><h3>Antes de simular</h3><p>${B.esc(reason)}</p><a class="btn" href="#projeto">Voltar ao projeto</a></div>`;
+      return;
     }
-    if (s && s.kind === 'part') {
-      const pt = C.part(c, s.id);
-      if (pt) {
-        const m = Bd.mod(pt.type);
-        const info = [m.v ? `Alimentação ${U.fmt(m.v[0], 1)} a ${U.fmt(m.v[1], 1)} V` : (m.bat ? `bateria de ${U.fmt(m.outV || 0, 1)} V` : 'ligado direto no pino'), `consumo ~${m.mA} mA${m.peak ? ` (pico ${m.peak} mA)` : ''}`, m.i2c ? `I²C 0x${m.i2c.toString(16)}` : '', `${m.size.join(' × ')} mm`, `${m.mass} g`].filter(Boolean).join(' · ');
-        return `<div class="spread"><h3>${B.esc(m.name)}</h3><span class="chip">${B.esc(m.grp)}</span></div>
-          <p class="hint">${B.esc(info)}</p>${m.note ? `<p class="hint">${B.esc(m.note)}</p>` : ''}
-          <div class="fields" style="margin-top:8px"><div class="f" style="grid-column:1/-1"><label for="ePtLabel">Nome no desenho</label><div class="in"><input id="ePtLabel" maxlength="40" value="${B.esc(pt.label)}" placeholder="${B.esc(m.name)}"></div></div></div>
-          <div class="row" style="margin-top:8px"><button class="btn small primary" data-eact="autopart">Ligar este módulo</button><button class="btn small" data-eact="unwire">Soltar fios</button><button class="btn small ghost" data-eact="delpart">Remover</button></div>`;
-      }
-    }
-    const used = new Set(); c.wires.forEach((w) => [w.a, w.b].forEach((e) => e.p === 'board' && used.add(e.pin)));
-    return `<h3>${B.esc(bd.name)}</h3>
-      <p class="hint">Lógica de ${U.fmt(bd.logic, 1)} V${bd.tol5 ? ' (aceita 5 V)' : ' (<b>não</b> aceita 5 V nos pinos)'} · ${bd.pins.length} pinos · ${used.size} em uso.
-      Saídas de energia: ${Object.entries(bd.rails).map(([k, v]) => `${k.toUpperCase()} até ${v} mA`).join(', ')}. Entrada: ${U.fmt(bd.vin[0], 1)} a ${U.fmt(bd.vin[1], 1)} V.</p>
-      <ol class="steps mini" style="margin-top:10px">
-        <li><div>Adicione módulos na lista da esquerda: eles já entram ligados.</div></li>
-        <li><div>Para ligar à mão: clique num pino e depois no pino de destino.</div></li>
-        <li><div>Clique num fio ou num módulo para ver, mudar ou apagar.</div></li>
-        <li><div>Veja a <b>verificação</b> abaixo: tensão, corrente, pinos repetidos e TX/RX.</div></li>
-      </ol>`;
-  };
-
-  /* ---------- formulário da caixa ---------- */
-  const encForm = () => {
-    const o = st.enc, bd = Bd.board(st.c.board), rk = app && app.S.M ? 2 * app.S.M.dims.Ri : 0;
-    let h = `<h3>Caixa / suporte da ${B.esc(bd.name.replace(/\s*\(.*\)/, ''))}</h3><div class="seg" style="margin:10px 0 4px;flex-wrap:wrap" role="radiogroup">${Object.entries(En.TYPES).map(([k, t]) => `<button role="radio" data-enctype="${k}" aria-checked="${o.type === k}">${B.esc(t.name.replace('Trenó da baia do foguete', 'Trenó (foguete)'))}</button>`).join('')}</div>
-      <p class="hint">${B.esc(En.TYPES[o.type].desc)}</p><div class="fields" id="encForm">`;
-    if (o.type === 'treno') {
-      h += E.num('Ø interno do tubo', 'enc.tubeD', o.tubeD || Math.round((rk || 50) * 10) / 10, 'mm', { min: 15, max: 200, help: 'Diâmetro de dentro do tubo onde o trenó desliza.' });
-      h += E.num('Altura dos espaçadores', 'enc.standoff', o.standoff, 'mm', { min: 2, max: 15 });
-    } else {
-      h += E.num('Parede', 'enc.wall', o.wall, 'mm', { min: 1.2, max: 5, help: '3 ou 4 linhas do bico de 0,4 mm.' }) +
-        E.num('Fundo', 'enc.floor', o.floor, 'mm', { min: 1.2, max: 5 }) +
-        E.num('Folga em volta da placa', 'enc.clear', o.clear, 'mm', { min: 0.3, max: 5 }) +
-        E.num('Altura dos espaçadores', 'enc.standoff', o.standoff, 'mm', { min: 2, max: 15, help: 'Espaço embaixo da placa para os pinos soldados.' }) +
-        E.num('Espaço livre em cima', 'enc.headroom', o.headroom, 'mm', { min: 0, max: 60, help: '0 = só o necessário para os componentes da placa. Aumente para módulos empilhados.' }) +
-        E.num('Espaço extra ao lado', 'enc.extra', o.extra, 'mm', { min: 0, max: 80, help: 'Área livre ao lado da placa para módulos e bateria.' });
-    }
-    h += '</div>';
-    if (o.type !== 'treno') h += `<div class="row">${E.chk('Furos de ventilação', 'enc.vents', o.vents)}${o.type === 'caixa' ? E.chk('Tampa de encaixe', 'enc.lid', o.lid) : ''}</div>`;
-    if (o.type === 'treno' && rk) h += `<p class="hint">O tubo do seu foguete tem Ø interno de ${U.fmt(rk, 1)} mm. <button class="btn small ghost" data-eact="rocketD">Usar este</button></p>`;
-    return h;
-  };
-  const encParts = () => {
-    const r = st.encOut, pr = app.S.proj.print;
-    if (!r) return '';
-    const rows = r.parts.map((p) => {
-      const b = Sd.bounds(p.tris), fit = En.fitsBed(p.tris, pr), vol = Sd.volume(p.tris) / 1000;
-      return `<tr><td><b>${B.esc(p.name)}</b><br><small>${U.fmt(b.w, 0)} × ${U.fmt(b.d, 0)} × ${U.fmt(b.h, 0)} mm · ${U.fmt(vol * 1.24, 0)} g de PLA · ${fit ? 'cabe na mesa' : '<b style="color:var(--bad)">não cabe na mesa</b>'}</small><br><small class="muted">${B.esc(p.note || '')}</small></td><td><button class="btn small" data-encstl="${p.id}">STL</button></td></tr>`;
-    }).join('');
-    return `<div class="spread" style="margin-top:12px"><h3>Peças</h3><button class="btn small primary" data-eact="enczip">Baixar tudo (.zip)</button></div>
-      <div class="scroll"><table class="stack"><thead><tr><th>Peça</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="alerts" style="margin-top:8px">${r.notes.map((n) => `<div class="al ${/não cabe|Não cabe/.test(n) ? 'perigo' : 'info'}"><p>${B.esc(n)}</p></div>`).join('')}</div>`;
-  };
-  const boardInfo = () => {
-    const bd = Bd.board(st.c.board);
-    return `<h3>Medidas da ${B.esc(bd.name)}</h3>
-      <table class="stack" style="margin-top:8px"><tbody>
-        <tr><td>Placa</td><td class="n">${U.fmt(bd.L, 1)} × ${U.fmt(bd.W, 1)} × ${U.fmt(bd.t, 1)} mm</td></tr>
-        <tr><td>Massa</td><td class="n">${bd.mass} g</td></tr>
-        <tr><td>Furos</td><td class="n">${bd.holes.length ? `${bd.holes.length} × Ø ${U.fmt(bd.holeD, 1)} mm (${B.esc(bd.screw)})` : 'sem furos'}</td></tr>
-        ${bd.holes.map(([x, y], i) => `<tr><td><small>Furo ${i + 1}</small></td><td class="n"><small>x ${U.fmt(x, 1)} · y ${U.fmt(y, 1)}</small></td></tr>`).join('')}
-        <tr><td>Componente mais alto</td><td class="n">${U.fmt(Math.max(...bd.parts3d.map((p) => p[4])), 1)} mm</td></tr>
-      </tbody></table><p class="hint">Furos medidos a partir do canto do conector USB. Confira com um paquímetro: há clones com medidas diferentes.</p>`;
-  };
-
-  /* ---------- vistas ---------- */
-  const drawView = () => {
-    if (st.mode === 'circ') cv.set(st.c);
-    if (st.mode === 'placa') {
-      const bd = Bd.board(st.c.board);
-      c3.set({ world: true, polys: En.boardPolys(bd), lines: [] });
-    }
-    if (st.mode === 'caixa') {
-      st.encOut = En.build(st.c.board, Object.assign({}, st.enc, { tubeD: st.enc.tubeD || (app.S.M ? 2 * app.S.M.dims.Ri : 50) }));
-      c3.set({ world: true, polys: st.encOut.view, lines: [] });
-    }
-    if (st.mode === 'codigo') {
-      const k = C.code(st.c);
-      ui.code.textContent = k.text;
-      ui.codeLang.textContent = k.lang;
-    }
-  };
-
-  const render = () => {
-    if (!st.c) return;
-    st.checks = C.check(st.c);
-    const c = st.c, bd = Bd.board(c.board);
-    ui.vp.dataset.mode = st.mode;
-    ui.vp.querySelectorAll('[data-emode]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.emode === st.mode)));
-    ui.vp.querySelectorAll('.vpv').forEach((el) => el.toggleAttribute('hidden', el.dataset.v !== (st.mode === 'caixa' ? 'placa' : st.mode)));
-    ui.legend.innerHTML = st.mode === 'circ' ? 'Clique num pino e depois noutro para ligar · arraste o título do módulo · roda: zoom'
-      : st.mode === 'codigo' ? '' : 'Arraste: girar · roda ou pinça: zoom · Shift ou botão direito: mover';
-    drawView();
-    // KPIs
-    const used = new Set(); c.wires.forEach((w) => [w.a, w.b].forEach((e) => e.p === 'board' && used.add(e.pin)));
-    const mA = U.sum(c.parts, (p) => (Bd.mod(p.type).bat ? 0 : Bd.mod(p.type).mA));
-    const bad = st.checks.filter((x) => x.lvl === 'perigo').length, warn = st.checks.filter((x) => x.lvl === 'atencao').length;
-    const K = DR.Views.kpi;
-    ui.kpis.innerHTML = K('Módulos', c.parts.length, '', '', 0, `${c.wires.length} fios`) + K('Pinos da placa', `${used.size}/${bd.pins.length}`, '', '', 0, 'em uso')
-      + K('Consumo', mA, 'mA', '', 0, 'módulos, sem a placa') + K('Verificação', bad ? `${bad} erro${bad > 1 ? 's' : ''}` : warn ? `${warn} aviso${warn > 1 ? 's' : ''}` : 'OK', '', bad ? 'perigo' : warn ? 'atencao' : 'ok', 0, `${U.fmt(C.mass(c), 0)} g no total`);
-    // painel direito
-    ui.side.innerHTML = st.mode === 'caixa' ? encForm() + encParts() : st.mode === 'placa' ? boardInfo() : selPanel();
-    ui.checks.innerHTML = DR.Views.alerts(st.checks.map((x) => ({ lvl: x.lvl, area: x.area, msg: x.msg, fix: x.fix })), c.parts.length ? 'Ligações corretas.' : 'Adicione módulos para começar.');
-    // lista de fios
-    const list = C.list(c);
-    ui.list.innerHTML = list.length ? `<table class="stack"><thead><tr><th></th><th>De</th><th>Para</th><th>Função</th></tr></thead><tbody>${list.map((l, i) => `<tr data-wrow="${i}" class="${cv.sel && cv.sel.kind === 'wire' && cv.sel.i === i ? 'sel' : ''}"><td><i class="wsw" style="background:${l.color}"></i></td><td>${B.esc(l.from)}</td><td>${B.esc(l.to)}</td><td><span class="${l.lvl === 'perigo' ? 'no' : l.lvl === 'atencao' ? 'warn-t' : ''}">${B.esc(C.ROLE_TXT[l.role] || l.role)}</span></td></tr>`).join('')}</tbody></table>`
-      : '<div class="empty">Nenhum fio ainda.</div>';
-  };
-
-  /* ---------- ações ---------- */
-  const stlName = (p) => `${B.slug(st.c.name)}_${B.slug(Bd.board(st.c.board).name)}_${B.slug(p.name)}.stl`;
-  const act = (a) => {
-    const c = st.c, s = cv.sel;
-    if (a === 'delwire' && s && s.kind === 'wire') { c.wires.splice(s.i, 1); cv.select(null); changed(); }
-    if (a === 'delpart' && s && s.kind === 'part') { C.removePart(c, s.id); cv.select(null); changed(); }
-    if (a === 'unwire' && s && s.kind === 'part') { c.wires = c.wires.filter((w) => w.a.p !== s.id && w.b.p !== s.id); changed(); }
-    if (a === 'autopart' && s && s.kind === 'part') { const n = C.autoWire(c, s.id).length; B.toast(n ? `${n} fio(s) ligado(s).` : 'Este módulo já está todo ligado.'); changed(); }
-    if (a === 'auto') { let n = 0; for (const pt of c.parts) n += C.autoWire(c, pt.id).length; B.toast(n ? `${n} fio(s) ligado(s) automaticamente.` : 'Tudo já está ligado.'); changed(); }
-    if (a === 'clearw') { if (!c.wires.length) return; c.wires = []; cv.select(null); changed(); B.toast('Fios apagados. Use Desfazer para voltar.'); }
-    if (a === 'rocketD') { st.enc.tubeD = Math.round(20 * app.S.M.dims.Ri) / 10; changed(); }
-    if (a === 'enczip') {
-      B.toast('Gerando peças…');
-      setTimeout(() => {
-        const files = st.encOut.parts.map((p) => ({ name: stlName(p), data: G.toSTL(Sd.onBed(p.tris), p.id) }));
-        files.push({ name: B.slug(c.name) + '.duck.json', data: JSON.stringify(docOf(), null, 1) });
-        files.push({ name: 'LEIA-ME.txt', data: ['Duck Rocket — ' + c.name, '', ...st.encOut.parts.map((p) => `- ${p.name}: ${p.note || ''}`), '', ...st.encOut.notes].join('\r\n') });
-        B.download(`${B.slug(c.name)}_caixa.zip`, B.zip(files));
-      }, 30);
-    }
-    if (a === 'copy') { navigator.clipboard && navigator.clipboard.writeText(ui.code.textContent).then(() => B.toast('Código copiado.'), () => B.toast('Não consegui copiar: selecione o texto.')); }
-    if (a === 'dlcode') { const k = C.code(c); B.download(`${B.slug(c.name)}.${k.ext}`, k.text, 'text/plain'); }
-    if (a === 'dlsvg') {
-      const svg = ui.svg.cloneNode(true); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-      const cs = getComputedStyle(ui.svg);
-      const src = svg.outerHTML.replace(/var\(--([\w-]+)(?:,\s*([^)]+))?\)/g, (m0, n, fb) => (cs.getPropertyValue('--' + n).trim() || (fb || '#fff').trim()));
-      B.download(`${B.slug(c.name)}_ligacoes.svg`, src.replace('>', '><style>text{font:600 10px Barlow,Arial,sans-serif;fill:#e9ecf1}.ct-h{font-size:12px;letter-spacing:.1em}</style><rect x="-5000" y="-5000" width="10000" height="10000" fill="#000"/>'), 'image/svg+xml');
-    }
-    if (a === 'arrange') { C.arrange(c); cv.fit(); changed(); }
-    if (a === 'fit') { if (st.mode === 'circ') cv.fit(); else c3.fit(); }
-  };
-
-  const docOf = () => ({ kind: 'circuito', v: 1, circuit: st.c, enc: st.enc });
-  const loadDoc = (d) => {
-    st.c = Bd.normalize(d.circuit || d);
-    st.enc = Object.assign(En.defaults(), d.enc || {});
-  };
-
-  const show = () => { if (!st.c) return; renderLib(); render(); };
-
-  const bind = (a) => {
-    app = a;
-    ui.root = B.$('#v-eletronica');
-    ui.vp = B.$('#evp'); ui.svg = B.$('#eSvg'); ui.lib = B.$('#eLib'); ui.side = B.$('#eSide'); ui.checks = B.$('#eChecks');
-    ui.list = B.$('#eList'); ui.kpis = B.$('#eKpis'); ui.code = B.$('#eCode'); ui.codeLang = B.$('#eCodeLang'); ui.legend = B.$('#eLegend');
-    const saved = B.store.get(KEY);
-    if (saved && saved.c) { loadDoc({ circuit: saved.c, enc: saved.enc }); st.mode = MODES.includes(saved.mode) ? saved.mode : 'circ'; }
-    else { st.c = Bd.newCircuit('uno'); st.c.name = 'Altímetro do foguete'; for (const t of ['bmp280', 'sd', 'buzzer', 'bat9v']) C.addPart(st.c, t); C.arrange(st.c); st.enc = En.defaults(); }
-    hist = B.history(docOf, (d) => { loadDoc(d); renderLib(); render(); save(); });
-    cv = DR.CircuitView(ui.svg);
-    cv.onChange(() => changed());
-    cv.onSelect(() => { ui.side.innerHTML = st.mode === 'circ' || st.mode === 'codigo' ? selPanel() : ui.side.innerHTML; render(); });
-    c3 = DR.Cad3D(B.$('#e3d'));
-    ui.lib.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-board]');
-      if (b && b.dataset.board !== st.c.board) {
-        const c = st.c, had = c.wires.length;
-        c.board = b.dataset.board; c.wires = c.wires.filter((w) => w.a.p !== 'board' && w.b.p !== 'board');
-        for (const pt of c.parts) C.autoWire(c, pt.id);
-        C.arrange(c);
-        cv.select(null); changed('board');
-        B.toast(had ? `Placa trocada para ${Bd.board(c.board).name}: religuei os módulos.` : `Placa: ${Bd.board(c.board).name}`);
-        return;
-      }
-      const m = e.target.closest('[data-add]');
-      if (m) {
-        const pt = C.addPart(st.c, m.dataset.add);
-        C.place(st.c, pt);
-        cv.select({ kind: 'part', id: pt.id });
-        changed();
-        if (st.mode !== 'circ') { st.mode = 'circ'; render(); }
-      }
-    });
-    ui.root.addEventListener('click', (e) => {
-      const md = e.target.closest('[data-emode]'); if (md) { st.mode = md.dataset.emode; save(); render(); return; }
-      const ea = e.target.closest('[data-eact]'); if (ea) { act(ea.dataset.eact); return; }
-      const et = e.target.closest('[data-enctype]'); if (et) { st.enc.type = et.dataset.enctype; changed(); return; }
-      const sb = e.target.closest('[data-encstl]');
-      if (sb) { const p = st.encOut.parts.find((q) => q.id === sb.dataset.encstl); if (p) B.download(stlName(p), G.toSTL(Sd.onBed(p.tris), p.id), 'model/stl'); return; }
-      const v3 = e.target.closest('[data-eview3]'); if (v3) { c3.view(v3.dataset.eview3); return; }
-      const wr = e.target.closest('[data-wrow]'); if (wr) { st.mode = 'circ'; cv.select({ kind: 'wire', i: +wr.dataset.wrow }); }
-    });
-    const onField = (e) => {
-      const el = e.target;
-      if (el.id === 'ePtLabel') { const pt = cv.sel && C.part(st.c, cv.sel.id); if (pt) { pt.label = el.value.slice(0, 40); cv.render(); hist.mark(); save(); } return; }
-      if (!el.dataset.path || !el.dataset.path.startsWith('enc.')) return;
-      const v = B.readVal(el); if (v === undefined) return;
-      B.setPath(st, el.dataset.path, v);
-      if (e.type === 'change' || el.type === 'checkbox') changed(); else { save(); drawView(); }
-    };
-    ui.root.addEventListener('input', onField);
-    ui.root.addEventListener('change', onField);
-    document.addEventListener('keydown', (e) => {
-      if (app.S.tab !== 'eletronica') return;
-      if (e.key === 'Escape') cv.cancel();
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !e.target.matches('input,select,textarea') && cv.sel) {
-        if (cv.sel.kind === 'wire') { e.preventDefault(); act('delwire'); } else if (cv.sel.kind === 'part') { e.preventDefault(); act('delpart'); }
-      }
-    });
-    bound = true;
-  };
-
-  DR.ElecView = {
-    bind, show, render,
-    get state() { return st; },
-    name: () => st.c.name, setName: (n) => { st.c.name = n; hist.mark(); save(); },
-    doc: docOf,
-    open(d) { hist.mark(); loadDoc(d); cv.select(null); changed('all'); },
-    reset() { hist.mark(); const b = st.c.board; st.c = Bd.newCircuit(b); st.c.name = 'Novo circuito'; cv.select(null); changed('all'); },
-    undo() { if (hist.undo()) cv.select(null); }, redo() { if (hist.redo()) cv.select(null); },
-    get canUndo() { return hist && hist.canUndo; }, get canRedo() { return hist && hist.canRedo; },
-    get ready() { return bound; }
-  };
-})(globalThis.DR = globalThis.DR || {});
-
-/* ===== src/ui/droneview.js ===== */
-/* Duck Rocket — aba Drone: frame (quad X / H / hexa), componentes, cálculos de voo, desenho cotado,
-   3D, ligações da eletrônica e STL do frame. */
-(function (DR) {
-  'use strict';
-  const U = DR.U, B = DR.UI, D = DR.Drone, Bd = DR.Boards, C = DR.Circuit, Sd = DR.Solid, G = DR.Geo, E = DR.Editor;
-  const KEY = 'duckrocket.drone.v1';
-  const MODES = ['cotas', '3d', 'ligacoes'];
-  const st = { d: null, wire: null, mode: '3d', res: null };
-  let app = null, c3 = null, cv = null, hist = null, bound = false;
-  const ui = {};
-  const f0 = (v, d = 0) => U.fmt(v, d);
-
-  const save = () => B.store.set(KEY, { d: st.d, wire: st.wire, mode: st.mode });
-  const changed = (formToo) => { st.d = D.normalize(st.d); hist.mark(); save(); if (formToo) form(); render(); if (app && app.updUndo) app.updUndo(); };
-
-  /* ---------- ligações a partir dos componentes ---------- */
-  const presetWiring = (d) => {
-    const c = Bd.newCircuit('fc'); c.name = d.name;
-    const b = D.BATS[d.bat];
-    const parts = [b.cells >= 4 ? 'lipo4s' : b.cells >= 2 ? 'lipo2s' : 'lipo1s', 'esc4in1'];
-    if (d.rx !== 'none') parts.push('elrs');
-    if (d.gps !== 'none') parts.push('dronegps');
-    if (d.vtx !== 'none') parts.push('vtx');
-    if (d.cam !== 'none') parts.push('fpvcam');
-    for (const t of parts) if (Bd.MODULES[t]) C.addPart(c, t);
-    C.arrange(c);
-    return c;
-  };
-
-  /* ---------- formulário ---------- */
-  const opts = (lib) => Object.entries(lib).map(([k, v]) => [k, v.name]);
-  const form = () => {
-    const d = st.d, g = D.geo(d);
-    ui.form.innerHTML = `<h3>Frame</h3>
-      <div class="seg" style="margin:8px 0 6px;flex-wrap:wrap" role="radiogroup" aria-label="Tipo">${Object.entries(D.TYPES).map(([k, t]) => `<button role="radio" data-dtype="${k}" aria-checked="${d.type === k}">${B.esc(t.split(' (')[0])}</button>`).join('')}</div>
-      <div class="fields">
-        ${E.sel('Hélice', 'd.prop', d.prop, Object.keys(D.PROPS).sort((a, b) => a - b).map((k) => [k, `${U.fmt(+k, 1)}" (${f0(k * 25.4)} mm)`]), { kind: 'num' })}
-        ${E.num('Distância entre motores (diagonal)', 'd.wb', d.wb || g.wb, 'mm', { min: 60, max: 1200, help: 'A "classe" do frame: 220 mm para hélice de 5". Mínimo para as hélices não se tocarem: ' + f0(D.minWB(d)) + ' mm.' })}
-        ${E.sel('Montagem', 'd.style', d.style, [['unibody', 'Peça única (placa + braços)'], ['bracos', 'Braços separados (parafusados)']])}
-        ${E.sel('Material', 'd.mat', d.mat, opts(D.MATS))}
-        ${E.num('Largura do braço', 'd.armW', d.armW || g.armW, 'mm', { min: 6, max: 60 })}
-        ${E.num('Espessura do braço', 'd.armT', d.armT, 'mm', { min: 1.5, max: 20, help: 'O que mais define a resistência do braço.' })}
-        ${E.num('Espessura da placa de baixo', 'd.plateT', d.plateT, 'mm', { min: 1.5, max: 10 })}
-        ${E.num('Espessura da placa de cima', 'd.topT', d.topT, 'mm', { min: 1.2, max: 8 })}
-        ${E.num('Altura entre placas', 'd.standoff', d.standoff, 'mm', { min: 10, max: 60, help: 'Espaçadores M3. 20–30 mm para stack com câmera micro.' })}
+    const {rows,peak,burn,top}=flight, end=rows.at(-1);
+    const stats=[['Apogeu',peak[1],'m'],['Até o apogeu',peak[0],'s'],['Velocidade máxima de subida',top,'m/s'],['Tempo de voo',end[0],'s']];
+    $('#flightBody').innerHTML=`<div class="flightStats">${stats.map(([label,value,unit])=>`<div class="card"><span>${label}</span><strong>${fmt(value)} <small>${unit}</small></strong></div>`).join('')}</div>
+      <div class="card">
+        <div class="spread controls"><select aria-label="Grandeza do gráfico" id="flightAxis">${labels.map((l,i)=>i?`<option value="${i}" ${i===axis?'selected':''}>${l}</option>`:'').join('')}</select>
+        <button class="btn small" id="pinFlight">${ref?'Remover referência':'Fixar referência'}</button></div>
+        ${ref?`<p>Tracejado · ${B.esc(ref.name)} · diferença de apogeu ${fmt(peak[1]-ref.peak[1])} m</p>`:''}
+        <canvas id="flightChart" width="1440" height="510" role="img"></canvas>
+        <input id="flightTime" aria-label="Instante do voo" type="range" min="0" max="${rows.length-1}" value="${rows.indexOf(peak)}">
+        <output id="flightPoint"></output>
+        <div class="flightTools controls"><button class="btn small" id="atPeak">Apogeu</button><button class="btn small" id="atEnd">Solo</button>
+        <button class="btn small" id="pngFlight">Gráfico PNG</button><button class="btn small" id="xlsFlight">Dados Excel</button><button class="btn small" id="csvFlight">CSV</button></div>
       </div>
-      <h3 style="margin-top:12px">Componentes</h3>
-      <div class="fields">
-        ${E.sel('Motores', 'd.motor', d.motor, opts(D.MOTORS))}
-        ${E.sel('Bateria', 'd.bat', d.bat, opts(D.BATS))}
-        ${E.sel('Posição da bateria', 'd.batPos', d.batPos, [['top', 'Em cima'], ['bottom', 'Embaixo']])}
-        ${E.sel('ESC', 'd.esc', d.esc, opts(D.ESCS))}
-        ${E.sel('Controladora', 'd.fc', d.fc, opts(D.FCS))}
-        ${E.sel('Câmera', 'd.cam', d.cam, opts(D.CAMS))}
-        ${E.sel('Vídeo', 'd.vtx', d.vtx, opts(D.VTXS))}
-        ${E.sel('Receptor', 'd.rx', d.rx, opts(D.RXS))}
-        ${E.sel('GPS', 'd.gps', d.gps, opts(D.GPSS))}
-      </div>`;
-  };
-
-  /* ---------- desenho cotado (vista de cima) ---------- */
-  const cotas = (r) => {
-    const g = r.c.g, d = g.d, m = g.m;
-    const ext = g.r + g.pd / 2 + 40, fs = Math.max(7, ext / 17), W = 2 * ext, H = 2 * ext + fs * 9;
-    const X = (x) => x, Y = (y) => -y;
-    let h = `<defs><marker id="dar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#9aa3ad"/></marker></defs>`;
-    h += `<style>.dl{stroke:#9aa3ad;stroke-width:${fs / 9};fill:none}.dt{font:600 ${fs}px var(--mono,monospace);fill:#e9ecf1}.ol{stroke:#e9ecf1;stroke-width:${fs / 6};fill:rgba(255,255,255,.04)}.or{stroke:#ff8a3d;stroke-width:${fs / 7};fill:rgba(253,101,2,.08)}.hd{stroke:#9aa3ad;stroke-width:${fs / 10};fill:none;stroke-dasharray:${fs / 2} ${fs / 3}}</style>`;
-    // hélices
-    for (const mo of g.motors) h += `<circle cx="${X(mo.x)}" cy="${Y(mo.y)}" r="${g.pd / 2}" class="hd"/>`;
-    // braços
-    for (const mo of g.motors) {
-      const deg = Math.atan2(-mo.y, mo.x) * 180 / Math.PI, L = Math.hypot(mo.x, mo.y) + g.pad / 2;
-      h += `<g transform="rotate(${deg})"><rect x="0" y="${-g.armW / 2}" width="${L - g.pad / 2}" height="${g.armW}" class="or"/><rect x="${L - g.pad}" y="${-g.pad / 2}" width="${g.pad}" height="${g.pad}" class="or"/></g>`;
+      <p>${B.esc(flight.motor)} · fim do empuxo em ${fmt(burn)} s · ${fmt(env.alt)} m acima do mar · ${fmt(env.temp)} °C</p>
+      <p class="muted">Estimativa didática de um estágio em voo vertical, sem vento ou rotação. ${p.stages[0].chute.on?'Abertura ideal do paraquedas no apogeu.':'Sem paraquedas. A descida pressupõe orientação fixa.'} A curva da biblioteca é aproximada. O gráfico não avalia a segurança do voo.</p>
+      <details class="card controls"><summary>Ambiente e método de cálculo</summary>
+      <form class="flightTools"><label>Altitude local (m) <input required type="number" min="-500" max="5000" id="simAlt" step="any" value="${Number(env.alt)}"></label>
+      <label>Temperatura (°C) <input required type="number" min="-40" max="55" id="simTemp" step="any" value="${Number(env.temp)}"></label>
+      <button class="btn primary">Recalcular</button></form>
+      <p>O cálculo atualiza a massa pelo impulso acumulado e o arrasto pela geometria e atmosfera padrão a cada 0,01 s. A integração usa o método do ponto médio até o retorno ao solo. Limite de Mach 0,8.</p></details>
+      <details class="card controls"><summary>Como interpretar</summary><p>O apogeu é o ponto mais alto. A velocidade vertical fica negativa na descida. Fixe a referência, altere o projeto e volte para comparar. A referência fica disponível até recarregar a página.</p><p>CG e CP são medidos a partir da ponta. A margem em calibres expressa a distância entre esses pontos em diâmetros do corpo. Confira os alertas na aba Projeto.</p></details>`;
+    const slider=$('#flightTime'), canvas=$('#flightChart');
+    function update(){
+      const r=rows[+slider.value];
+      canvas.setAttribute('aria-label',labels[axis]+' ao longo do voo');
+      const time=plot(canvas,flight,+slider.value);
+      $('#flightPoint').textContent=[0,1,2,3,axis].filter((n,i,a)=>a.indexOf(n)===i).map(n=>labels[n]+'  '+fmt(r[n])).join('   ·   ');
+      canvas.onclick=e=>{
+        const t=time(e.offsetX/canvas.clientWidth);
+        const i=rows.findIndex(r=>r[0]>=t);
+        slider.value=i<0?rows.length-1:i; update();
+      };
     }
-    // placa, stack, espaçadores
-    h += `<rect x="${-g.plateL / 2}" y="${-g.plateW / 2}" width="${g.plateL}" height="${g.plateW}" class="ol"/>`;
-    if (g.pattern) h += `<rect x="${-g.pattern / 2 - 3}" y="${-g.pattern / 2 - 3}" width="${g.pattern + 6}" height="${g.pattern + 6}" class="hd"/>` + [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => `<circle cx="${a * g.pattern / 2}" cy="${b * g.pattern / 2}" r="1.6" class="ol"/>`).join('');
-    for (const [x, y] of g.so) h += `<circle cx="${X(x)}" cy="${Y(y)}" r="2.6" class="ol"/>`;
-    const b = D.BATS[d.bat];
-    h += `<rect x="${-b.dims[0] / 2}" y="${-b.dims[1] / 2}" width="${b.dims[0]}" height="${b.dims[1]}" class="hd" style="stroke:#4a9dff"/>`;
-    // motores
-    for (const mo of g.motors) h += `<circle cx="${X(mo.x)}" cy="${Y(mo.y)}" r="${m.bell / 2}" class="ol" style="fill:rgba(150,156,166,.25)"/><circle cx="${X(mo.x)}" cy="${Y(mo.y)}" r="1.5" fill="#e9ecf1"/>`;
-    // frente
-    h += `<path d="M${g.plateL / 2 + 8} -6L${g.plateL / 2 + 20} 0L${g.plateL / 2 + 8} 6z" fill="var(--accent)"/><text x="${g.plateL / 2 + 24}" y="${fs / 3}" class="dt" style="fill:var(--accent)">FRENTE</text>`;
-    // cotas
-    const dim = (x1, y1, x2, y2, off, txt) => {
-      const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L * off, ny = dx / L * off;
-      const a = [x1 + nx, y1 + ny], bb = [x2 + nx, y2 + ny], mx = (a[0] + bb[0]) / 2, my = (a[1] + bb[1]) / 2;
-      let ang = Math.atan2(bb[1] - a[1], bb[0] - a[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
-      return `<line x1="${x1}" y1="${y1}" x2="${a[0]}" y2="${a[1]}" class="dl" opacity=".5"/><line x1="${x2}" y1="${y2}" x2="${bb[0]}" y2="${bb[1]}" class="dl" opacity=".5"/>
-        <line x1="${a[0]}" y1="${a[1]}" x2="${bb[0]}" y2="${bb[1]}" class="dl" marker-start="url(#dar)" marker-end="url(#dar)"/>
-        <text transform="translate(${mx},${my}) rotate(${ang})" y="${-fs / 3}" text-anchor="middle" class="dt">${txt}</text>`;
+    slider.oninput=update;
+    $('#flightAxis').onchange=e=>{axis=+e.target.value;update();};
+    $('#atPeak').onclick=()=>{slider.value=rows.indexOf(peak); update();};
+    $('#atEnd').onclick=()=>{slider.value=rows.length-1; update();};
+    $('#pinFlight').onclick=()=>{ref=ref?null:{...flight,name:p.name};DR.flightView(S,save);};
+    $('form').onsubmit=e=>{
+      e.preventDefault();env.alt=+$('#simAlt').value;env.temp=+$('#simTemp').value;save();DR.flightView(S,save);
     };
-    // distância entre motores (em x e em y) por fora das hélices, diâmetro da hélice embaixo
-    const xs = g.motors.map((q) => q.x), ys = g.motors.map((q) => q.y);
-    const xa = Math.min(...xs), xb = Math.max(...xs), ya = Math.min(...ys), yb = Math.max(...ys);
-    const top = -(yb + g.pd / 2 + fs * 0.6), right = xb + g.pd / 2 + fs * 0.6;
-    h += dim(xa, -yb, xb, -yb, -(g.pd / 2 + fs * 0.6), f0(xb - xa));
-    h += dim(xb, -ya, xb, -yb, g.pd / 2 + fs * 0.6, f0(yb - ya));
-    const pb = g.motors.reduce((a, q) => (q.y < a.y || (q.y === a.y && q.x < a.x) ? q : a), g.motors[0]);
-    h += dim(X(pb.x) - g.pd / 2, Y(pb.y) + g.pd / 2, X(pb.x) + g.pd / 2, Y(pb.y) + g.pd / 2, -(fs * 1.4), `Ø ${f0(g.pd)} (${U.fmt(d.prop, 1)}")`);
-    h += `<text x="0" y="${g.plateW / 2 + fs * 1.3}" text-anchor="middle" class="dt">placa ${f0(g.plateL)} × ${f0(g.plateW)}</text>`;
-    if (g.n >= 4) { const a = g.motors[0], c2 = g.motors[1]; h += `<text x="${(a.x + c2.x) / 2}" y="${-(a.y + c2.y) / 2 + fs * 0.4}" text-anchor="middle" class="dt" style="fill:${g.gap < 2 ? 'var(--bad)' : '#9aa3ad'}">folga ${f0(g.gap, 1)}</text>`; }
-    void top; void right;
-    // carimbo
-    const tb = [['PROJETO', d.name], ['TIPO', D.TYPES[d.type]], ['DIAGONAL', `${f0(g.wb)} mm`], ['MOTOR', m.name], ['MASSA', `${f0(r.c.mass)} g`], ['EMPUXO/PESO', U.fmt(r.c.tw, 1)], ['DATA', new Date().toLocaleDateString('pt-BR')]];
-    const tw = W - fs, cw = tw / 2, rh = fs * 2, tx = -ext + fs / 2, ty = ext + fs * 0.5;
-    h += `<g transform="translate(${tx},${ty})"><rect width="${tw}" height="${rh * Math.ceil(tb.length / 2)}" class="ol" style="fill:#000"/>` + tb.map(([k, v], i) => {
-      const cx = (i % 2) * cw, cy = Math.floor(i / 2) * rh;
-      return `<rect x="${cx}" y="${cy}" width="${cw}" height="${rh}" class="dl"/><text x="${cx + 4}" y="${cy + fs * 0.75}" class="dt" style="font-size:${fs * 0.6}px;fill:#9aa3ad">${k}</text><text x="${cx + 4}" y="${cy + rh - fs * 0.35}" class="dt" style="font-size:${fs * 0.85}px">${B.esc(String(v).slice(0, 30))}</text>`;
-    }).join('') + '</g>';
-    ui.svg.setAttribute('viewBox', `${-ext} ${-ext} ${W} ${H}`);
-    ui.svg.innerHTML = h;
+    $('#pngFlight').onclick=()=>canvas.toBlob(b=>B.download(name+'-'+axis+'.png',b));
+    $('#xlsFlight').onclick=()=>B.download(name+'.xlsx',excel([labels,...rows]));
+    $('#csvFlight').onclick=()=>B.download(name+'.csv','\ufeff'+[labels,...rows].map(row=>row.map(x=>typeof x==='string'?x:x.toFixed(5).replace('.',',')).join(';')).join('\r\n'),'text/csv');
+    update();
   };
+})(globalThis.DR);
 
-  /* ---------- tela ---------- */
-  const render = () => {
-    if (!st.d) return;
-    const pr = app.S.proj.print;
-    st.res = D.checks(st.d, pr);
-    const r = st.res, c = r.c, d = c.d;
-    ui.vp.dataset.mode = st.mode;
-    ui.vp.querySelectorAll('[data-dmode]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.dmode === st.mode)));
-    ui.vp.querySelectorAll('.vpv').forEach((el) => el.toggleAttribute('hidden', el.dataset.v !== st.mode));
-    ui.legend.innerHTML = st.mode === '3d' ? 'Arraste: girar · roda ou pinça: zoom · Shift ou botão direito: mover'
-      : st.mode === 'cotas' ? 'Vista de cima · medidas em mm · frente para a direita' : 'Clique num pino e depois noutro para ligar · arraste o título do módulo';
-    if (st.mode === '3d') c3.set(D.view(d));
-    if (st.mode === 'cotas') cotas(r);
-    if (st.mode === 'ligacoes') cv.set(st.wire);
-    const K = DR.Views.kpi;
-    ui.kpis.innerHTML = K('Massa', c.mass, 'g', c.mass < 250 ? 'ok' : '', 0, c.mass < 250 ? 'abaixo de 250 g' : 'acima de 250 g')
-      + K('Empuxo / peso', c.tw, '', c.tw < 1.6 ? 'perigo' : c.tw < 2.2 ? 'atencao' : 'ok', 1, c.cls)
-      + K('Tempo pairando', c.tHover, 'min', '', 1, `voo misto ~${U.fmt(c.tMix, 1)} min`)
-      + K('Acelerador p/ pairar', c.hoverThr * 100, '%', c.hoverThr > 0.75 ? 'atencao' : '', 0, `${U.fmt(c.iHover, 1)} A pairando`);
-    const bad = r.list.filter((x) => x.lvl === 'perigo').length, warn = r.list.filter((x) => x.lvl === 'atencao').length;
-    ui.status.innerHTML = bad ? `<b style="color:var(--bad)">${bad} problema(s) grave(s)</b>` : warn ? `<b style="color:var(--warn)">${warn} aviso(s)</b>` : '<b style="color:var(--ok)">Projeto OK</b>';
-    ui.checks.innerHTML = DR.Views.alerts(r.list);
-    // massas
-    ui.mass.innerHTML = `<table class="stack"><thead><tr><th>Item</th><th class="n">g</th></tr></thead><tbody>${c.items.map(([n, m]) => `<tr><td>${B.esc(n)}</td><td class="n">${f0(m, 0)}</td></tr>`).join('')}<tr><th>Total</th><th class="n">${f0(c.mass)}</th></tr></tbody></table>
-      <p class="hint">Empuxo máximo ~${f0(c.thrust)} g por motor · ${f0(c.ampsMax)} A por motor · ${U.fmt(c.V, 1)} V · ponta da hélice Mach ${U.fmt(c.tipMach, 2)}. Braços aguentam ${U.fmt(c.sf, 1)}× o empuxo máximo.</p>`;
-    // peças
-    const P = D.parts(d).parts;
-    ui.parts.innerHTML = `<table class="stack"><thead><tr><th>Peça</th><th class="n">Qtd</th><th class="n">mm</th><th class="n">${B.esc(D.MATS[d.mat].name)}</th><th>Cabe?</th><th></th></tr></thead><tbody>${P.map((p) => {
-      const bb = Sd.bounds(p.tris), fit = (bb.w <= pr.w && bb.d <= pr.d) || (bb.w <= pr.d && bb.d <= pr.w);
-      return `<tr><td><b>${B.esc(p.name)}</b><br><small>${B.esc(p.note || '')}</small></td><td class="n">${p.qty}</td><td class="n">${f0(bb.w)} × ${f0(bb.d)} × ${U.fmt(bb.h, 1)}</td><td class="n">${f0(Sd.volume(p.tris) / 1000 * D.MATS[d.mat].rho * (p.qty || 1))} g</td><td>${fit ? '<span class="yes">sim</span>' : '<span class="no">não</span>'}</td><td><button class="btn small" data-dstl="${p.id}">STL</button></td></tr>`;
-    }).join('')}</tbody></table>
-      <p class="hint">Ferragens: ${g4(c)}.</p>`;
-    // ligações (verificação)
-    if (st.mode === 'ligacoes') { const ch = C.check(st.wire); ui.wchecks.innerHTML = DR.Views.alerts(ch.map((x) => ({ lvl: x.lvl, area: x.area, msg: x.msg, fix: x.fix })), 'Ligações corretas.'); ui.wchecks.closest('.card').hidden = false; }
-    else ui.wchecks.closest('.card').hidden = true;
-  };
-  const g4 = (c) => {
-    const g = c.g, m = g.m;
-    return [`${g.n * 4} parafusos ${m.screw} × ${Math.ceil(c.d.armT + 3)} mm (motores)`, `4 espaçadores M3 × ${f0(c.d.standoff)} mm e 8 parafusos M3 × 6`, g.pattern ? `stack ${U.fmt(g.pattern, 1)} × ${U.fmt(g.pattern, 1)} com parafusos M${g.pattern === 20 ? 2 : 3} e borrachas antivibração` : '', c.d.style === 'bracos' ? `${g.n * 2} parafusos M3 × ${Math.ceil(c.d.armT + c.d.plateT + 2)} com porca (braços)` : '', 'fita de velcro para a bateria'].filter(Boolean).join('; ');
-  };
-
-  const combos = () => {
-    const k = D.combos(st.d);
-    const rows = ['tempo', 'agil', 'leve'].map((key) => k[key]).flat();
-    ui.combos.innerHTML = rows.length ? `<table class="stack"><thead><tr><th>Objetivo</th><th>Motor</th><th>Bateria</th><th>ESC</th><th class="n">Massa</th><th class="n">E/P</th><th class="n">Pairando</th><th></th></tr></thead><tbody>${rows.map((o, i) => `<tr><td>${B.esc(o.goal)}</td><td>${B.esc(o.motor)}</td><td>${B.esc(o.bat)}</td><td>${B.esc(o.esc)}</td><td class="n">${f0(o.c.mass)} g</td><td class="n">${U.fmt(o.c.tw, 1)}</td><td class="n">${U.fmt(o.c.tHover, 1)} min</td><td><button class="btn small" data-combo="${i}">Usar</button></td></tr>`).join('')}</tbody></table>`
-      : `<div class="empty">Nenhum motor da biblioteca serve para hélice de ${U.fmt(st.d.prop, 1)}".</div>`;
-    ui.combos._rows = rows;
-  };
-
-  const show = () => { if (!st.d) return; form(); render(); combos(); };
-
-  const bind = (a) => {
-    app = a;
-    ui.root = B.$('#v-drone'); ui.vp = B.$('#dvp'); ui.form = B.$('#dForm'); ui.svg = B.$('#dSvg'); ui.kpis = B.$('#dKpis');
-    ui.checks = B.$('#dChecks'); ui.status = B.$('#dStatus'); ui.mass = B.$('#dMass'); ui.parts = B.$('#dParts'); ui.combos = B.$('#dCombos');
-    ui.legend = B.$('#dLegend'); ui.wchecks = B.$('#dWChecks');
-    const saved = B.store.get(KEY);
-    st.d = D.normalize(saved && saved.d);
-    st.wire = saved && saved.wire ? Bd.normalize(saved.wire) : presetWiring(st.d);
-    st.mode = saved && MODES.includes(saved.mode) ? saved.mode : '3d';
-    hist = B.history(() => ({ kind: 'drone', d: st.d, wire: st.wire }), (o) => { st.d = D.normalize(o.d); st.wire = Bd.normalize(o.wire); save(); show(); });
-    c3 = DR.Cad3D(B.$('#d3d'));
-    cv = DR.CircuitView(B.$('#dWire'));
-    cv.onChange(() => { hist.mark(); save(); render(); });
-    cv.onSelect(() => {});
-    const onField = (e) => {
-      const el = e.target;
-      if (!el.dataset.path || !el.dataset.path.startsWith('d.')) return;
-      let v = B.readVal(el); if (v === undefined) return;
-      if (el.dataset.path === 'd.prop') { v = +v; st.d.wb = 0; st.d.armW = 0; }
-      B.setPath(st, el.dataset.path, v);
-      if (e.type === 'change') { changed(el.tagName === 'SELECT'); combos(); } else { st.d = D.normalize(st.d); save(); render(); }
-    };
-    ui.root.addEventListener('input', onField);
-    ui.root.addEventListener('change', onField);
-    ui.root.addEventListener('click', (e) => {
-      const md = e.target.closest('[data-dmode]'); if (md) { st.mode = md.dataset.dmode; save(); render(); return; }
-      const ty = e.target.closest('[data-dtype]'); if (ty) { st.d.type = ty.dataset.dtype; st.d.wb = 0; changed(true); combos(); return; }
-      const v3 = e.target.closest('[data-dview3]'); if (v3) { c3.view(v3.dataset.dview3); return; }
-      const cb = e.target.closest('[data-combo]');
-      if (cb) { const o = ui.combos._rows[+cb.dataset.combo]; Object.assign(st.d, { motor: o.d.motor, bat: o.d.bat, esc: o.d.esc }); changed(true); combos(); B.toast(`Usando ${o.motor} + ${o.bat}.`); return; }
-      const sb = e.target.closest('[data-dstl]');
-      if (sb) { const p = D.parts(st.d).parts.find((q) => q.id === sb.dataset.dstl); if (p) B.download(`${B.slug(st.d.name)}_${B.slug(p.name)}.stl`, G.toSTL(Sd.onBed(p.tris), p.id), 'model/stl'); return; }
-      const ac = e.target.closest('[data-dact]'); if (!ac) return;
-      const k = ac.dataset.dact;
-      if (k === 'fix') { const r = D.autofix(st.d, app.S.proj.print); st.d = r.d; changed(true); combos(); B.toast('Corrigido: ' + r.msg + '.', 5000); }
-      if (k === 'zip') {
-        B.toast('Gerando peças…');
-        setTimeout(() => {
-          const P = D.parts(st.d).parts;
-          const files = P.map((p) => ({ name: `${B.slug(st.d.name)}_${B.slug(p.name)}${p.qty > 1 ? '_x' + p.qty : ''}.stl`, data: G.toSTL(Sd.onBed(p.tris), p.id) }));
-          files.push({ name: B.slug(st.d.name) + '.duck.json', data: JSON.stringify(doc(), null, 1) });
-          files.push({ name: 'LEIA-ME.txt', data: ['Duck Rocket — ' + st.d.name, '', ...P.map((p) => `- ${p.name} x${p.qty}: ${p.note}`), '', 'Ferragens: ' + g4(st.res.c) + '.', '', 'Imprima com 4 paredes e 40% de preenchimento (braços com 100% se for PLA).'].join('\r\n') });
-          B.download(`${B.slug(st.d.name)}_frame.zip`, B.zip(files));
-        }, 30);
-      }
-      if (k === 'svg') {
-        const src = ui.svg.outerHTML.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" style="background:#000" ').replace(/ hidden=""/, '').replace(/var\(--accent\)/g, '#fd6502').replace(/var\(--bad\)/g, '#ff4d4f').replace(/var\(--mono,monospace\)/g, 'monospace');
-        B.download(`${B.slug(st.d.name)}_desenho.svg`, src, 'image/svg+xml');
-      }
-      if (k === 'rewire') { st.wire = presetWiring(st.d); hist.mark(); save(); render(); B.toast('Ligações refeitas a partir dos componentes.'); }
-      if (k === 'fit') { if (st.mode === '3d') c3.fit(); else if (st.mode === 'ligacoes') cv.fit(); }
-      if (k === 'code') { const t = C.code(st.wire); B.download(`${B.slug(st.d.name)}_betaflight.txt`, t.text, 'text/plain'); }
-    });
-    document.addEventListener('keydown', (e) => {
-      if (app.S.tab !== 'drone' || st.mode !== 'ligacoes') return;
-      if (e.key === 'Escape') cv.cancel();
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !e.target.matches('input,select,textarea') && cv.sel && cv.sel.kind === 'wire') { e.preventDefault(); st.wire.wires.splice(cv.sel.i, 1); cv.select(null); hist.mark(); save(); render(); }
-    });
-    bound = true;
-  };
-
-  const doc = () => ({ kind: 'drone', v: 1, d: st.d, wire: st.wire });
-  DR.DroneView = {
-    bind, show, render, doc,
-    get state() { return st; },
-    name: () => st.d.name, setName: (n) => { st.d.name = n; hist.mark(); save(); },
-    open(o) { hist.mark(); st.d = D.normalize(o.d); st.wire = o.wire ? Bd.normalize(o.wire) : presetWiring(st.d); hist.mark(); save(); show(); },
-    reset() { hist.mark(); st.d = D.defaults(); st.wire = presetWiring(st.d); hist.mark(); save(); show(); },
-    undo() { hist.undo(); }, redo() { hist.redo(); },
-    get canUndo() { return hist && hist.canUndo; }, get canRedo() { return hist && hist.canRedo; },
-    get ready() { return bound; }
-  };
-})(globalThis.DR = globalThis.DR || {});
 
 /* ===== src/ui/cloud.js ===== */
 /* Duck Rocket — nuvem (Supabase): conta, projetos e galeria da comunidade.
@@ -5665,8 +3953,8 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
 
   /* dados */
   const sel = 'id,name,description,summary,is_public,author_name,created_at,updated_at,user_id';
-  Cl.listMine = () => http(`/rest/v1/projects?select=${sel}&user_id=eq.${Cl.user().id}&order=updated_at.desc&limit=200`);
-  Cl.listPublic = (q) => http(`/rest/v1/projects?select=${sel}&is_public=eq.true${q ? '&name=ilike.' + encodeURIComponent('*' + q.replace(/[*,()]/g, ' ') + '*') : ''}&order=updated_at.desc&limit=60`);
+  Cl.listMine = () => http(`/rest/v1/projects?select=${sel}&project_kind=eq.foguete&user_id=eq.${Cl.user().id}&order=updated_at.desc&limit=200`);
+  Cl.listPublic = (q) => http(`/rest/v1/projects?select=${sel}&project_kind=eq.foguete&is_public=eq.true${q ? '&name=ilike.' + encodeURIComponent('*' + q.replace(/[*,()]/g, ' ') + '*') : ''}&order=updated_at.desc&limit=60`);
   Cl.getProject = (id) => http(`/rest/v1/projects?select=*&id=eq.${encodeURIComponent(id)}`).then((r) => r[0]);
   Cl.saveProject = (row, id) => (id
     ? http(`/rest/v1/projects?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: row, prefer: 'return=representation' })
@@ -5728,8 +4016,8 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
     root.innerHTML = `<div class="spread card" style="margin-bottom:16px"><div><b>Olá, ${B.esc(Cl.name())}!</b><br><small class="muted">${B.esc(Cl.user().email)}</small></div>
         <div class="row"><button class="btn small" id="chPass">Trocar senha</button><button class="btn small" id="logout">Sair</button></div></div>
       <div class="cols"><div class="grid">
-        <div class="card"><div class="seg small" role="radiogroup" aria-label="O que salvar" style="margin-bottom:10px">${[['foguete', 'Foguete'], ['circuito', 'Circuito'], ['drone', 'Drone']].map(([k, t]) => `<button role="radio" data-work="${k}" aria-checked="${app.current().kind === k}">${t}</button>`).join('')}</div>
-          <h3>${{ foguete: 'Foguete', circuito: 'Circuito', drone: 'Drone' }[app.current().kind]} aberto: ${B.esc(app.current().name)}</h3>
+        <div class="card">
+          <h3>Foguete aberto · ${B.esc(app.current().name)}</h3>
           <p class="hint">${linked ? 'Ligado a um projeto da nuvem: "Salvar" atualiza a mesma cópia.' : 'Ainda não está na nuvem.'}</p>
           <div class="fields" style="margin-top:8px"><div class="f" style="grid-column:1/-1"><label for="cDesc">Descrição curta (opcional)</label><div class="in"><input id="cDesc" maxlength="600" value="${B.esc((s.cloud && s.cloud.description) || '')}" placeholder="Ex.: 2 estágios, KNSU, PLA na A1 mini"></div></div></div>
           <label class="check"><input type="checkbox" id="cPub" ${s.cloud && s.cloud.is_public ? 'checked' : ''}> Mostrar na galeria da comunidade</label>
@@ -5841,20 +4129,15 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
   'use strict';
   const U = DR.U, B = DR.UI, P = DR.Project, V = DR.Views, G = DR.Geo, Bd = DR.Builder, Cl = DR.Cloud;
   const KEY = 'duckrocket.projeto.v1', LKEY = 'duckrocket.nuvem.v1';
-  const TABS = ['projeto', 'impressao', 'eletronica', 'drone', 'nuvem', 'ajuda'];
+  const TABS = ['projeto','simulacao','impressao','nuvem','ajuda'];
 
   const S = {
     proj: null, M: null, sim: null, checks: [], selPart: null,
     hist: [], fut: [], tab: 'projeto', vmode: 'lateral', dirty: {}, sel: null, addStage: 0, coachStep: null, work: 'foguete'
   };
   const ctx = {};
-  /* três tipos de trabalho: foguete, circuito e drone. Cada um tem seu link com a nuvem. */
-  const TAB_WORK = { projeto: 'foguete', impressao: 'foguete', eletronica: 'circuito', drone: 'drone' };
-  const WORK_TAB = { foguete: 'projeto', circuito: 'eletronica', drone: 'drone' };
-  let links = { foguete: null, circuito: null, drone: null };
+  let links = { foguete: null };
   Object.defineProperty(S, 'cloud', { get: () => links[S.work], set: (v) => { links[S.work] = v; }, enumerable: true });
-  const ws = () => (S.tab === 'eletronica' ? DR.ElecView : S.tab === 'drone' ? DR.DroneView : null);
-  const wsOf = (k) => (k === 'circuito' ? DR.ElecView : k === 'drone' ? DR.DroneView : null);
 
   /* ---------- histórico ---------- */
   let lastSnap = '';
@@ -5869,12 +4152,11 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
     updUndo();
   }, 450);
   const updUndo = () => {
-    const w = ws();
-    B.$('#bUndo').disabled = w ? !w.canUndo : !S.hist.length; B.$('#bRedo').disabled = w ? !w.canRedo : !S.fut.length;
+    B.$('#bUndo').disabled = !S.hist.length; B.$('#bRedo').disabled = !S.fut.length;
   };
-  const syncName = () => { const w = wsOf(S.work); const el = B.$('#pname'); if (document.activeElement !== el) el.value = (w ? w.name() : S.proj.name) || ''; };
-  const undo = () => { const w = ws(); if (w) { w.undo(); syncName(); updUndo(); return; } if (!S.hist.length) return; S.fut.push(snapshot()); const s = S.hist.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
-  const redo = () => { const w = ws(); if (w) { w.redo(); syncName(); updUndo(); return; } if (!S.fut.length) return; S.hist.push(snapshot()); const s = S.fut.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
+  const syncName = () => { const el = B.$('#pname'); if (document.activeElement !== el) el.value = S.proj.name || ''; };
+  const undo = () => { if (!S.hist.length) return; S.fut.push(snapshot()); const s = S.hist.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
+  const redo = () => { if (!S.fut.length) return; S.hist.push(snapshot()); const s = S.fut.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
 
   /* ---------- cálculo ---------- */
   const compute = () => {
@@ -5894,6 +4176,7 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
     if (S.tab === 'projeto') { drawVP(); V.project(S); Bd.render(S); }
     if (S.tab === 'nuvem') Cl.View.render();
     if (S.tab === 'impressao') { V.print(S); showPart(); }
+    if (S.tab === 'simulacao') DR.flightView(S, pushHist);
     S.dirty = {};
   };
   const recalc = B.debounce(() => { compute(); renderAll(); }, 120);
@@ -6023,25 +4306,21 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
       const a = B.$(`nav.tabs a[href="#${t}"]`);
       if (t === S.tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    if (TAB_WORK[S.tab]) S.work = TAB_WORK[S.tab];
     document.body.dataset.tab = S.tab;
     syncName(); updUndo();
     if (S.tab === 'projeto') Bd.props(S);
-    if (S.tab === 'eletronica') DR.ElecView.show();
-    if (S.tab === 'drone') DR.DroneView.show();
+    if (S.tab === 'simulacao') compute();
     renderAll();
   };
 
   /* ---------- arquivos de projeto ---------- */
   const saveFile = () => {
-    const w = ws();
-    if (w) { B.download(B.slug(w.name()) + '.duck.json', JSON.stringify(w.doc(), null, 1), 'application/json'); return; }
     B.download(B.slug(S.proj.name) + '.duck.json', JSON.stringify(S.proj, null, 1), 'application/json');
   };
   const openFile = async (f) => {
     try {
       const raw = JSON.parse(await B.readFile(f));
-      if (raw.kind === 'circuito' || raw.kind === 'drone') { load(raw, null); B.toast('Aberto: ' + (wsOf(raw.kind).name() || f.name)); return; }
+      if (!Array.isArray(raw.stages)) return B.toast('Escolha um projeto de foguete.');
       S.work = 'foguete';
       S.hist.push(snapshot()); S.proj = raw; S.cloud = null; persistLink(); afterLoad(); lastSnap = snapshot();
       if (S.tab !== 'projeto' && S.tab !== 'impressao') location.hash = '#projeto';
@@ -6053,17 +4332,7 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
   const persistLink = () => B.store.set(LKEY, links);
   /* carrega um projeto (da nuvem, de um modelo…) mantendo o atual no histórico */
   const load = (data, cloudMeta, newName) => {
-    const kind = data && (data.kind === 'circuito' || data.kind === 'drone') ? data.kind : 'foguete';
-    S.work = kind;
-    if (kind !== 'foguete') {
-      const w = wsOf(kind);
-      w.open(U.clone(data));
-      if (newName) w.setName(newName);
-      S.cloud = cloudMeta || null; persistLink();
-      location.hash = '#' + WORK_TAB[kind];
-      syncName(); updUndo();
-      return;
-    }
+    if (!Array.isArray(data.stages)) return B.toast('Projeto incompatível.');
     if (S.tab !== 'projeto' && S.tab !== 'impressao') location.hash = '#projeto';
     S.hist.push(snapshot());
     S.proj = P.normalize(U.clone(data));
@@ -6099,16 +4368,9 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
     }
     Bd.bind(S, { commit, redraw: drawVP });
     const current = () => {
-      const w = wsOf(S.work);
-      if (!w) return { kind: 'foguete', name: S.proj.name, data: S.proj, summary: Cl.summary(S) };
-      const doc = w.doc();
-      if (S.work === 'circuito') { const bd = DR.Boards.board(doc.circuit.board); return { kind: 'circuito', name: w.name(), data: doc, summary: { tag: 'Circuito', board: bd.name.replace(/\s*\(.*\)/, ''), mods: doc.circuit.parts.length } }; }
-      const c = DR.Drone.calc(doc.d);
-      return { kind: 'drone', name: w.name(), data: doc, summary: { tag: 'Drone', type: DR.Drone.TYPES[doc.d.type].split(' (')[0], prop: doc.d.prop, mass: Math.round(c.mass), tw: +c.tw.toFixed(1) } };
+      return {kind:'foguete', name:S.proj.name, data:{...S.proj,kind:'foguete'}, summary:Cl.summary(S)};
     };
     Cl.View.bind({ S, load, persistLink, current });
-    DR.ElecView.bind({ S, updUndo });
-    DR.DroneView.bind({ S, updUndo });
     Cl.onChange = (sess) => {
       const ch = B.$('#userChip');
       ch.classList.toggle('on', !!sess);
@@ -6129,7 +4391,7 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
     });
     const hdr = () => document.documentElement.style.setProperty('--hdr', `${getComputedStyle(B.$('header')).position === 'sticky' ? B.$('header').offsetHeight : 0}px`);
     hdr(); window.addEventListener('resize', hdr);
-    B.$('#pname').addEventListener('input', (e) => { const w = ws(); if (w) { w.setName(e.target.value); updUndo(); return; } S.proj.name = e.target.value; pushHist(); });
+    B.$('#pname').addEventListener('input', (e) => { S.proj.name = e.target.value; pushHist(); });
     B.$('#bSave').addEventListener('click', saveFile);
     B.$('#bOpen').addEventListener('click', () => B.$('#fOpen').click());
     B.$('#fOpen').addEventListener('change', (e) => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; });
@@ -6145,14 +4407,9 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
     const icon = { branco: 'wand', simples: 'tube', duck2: 'stage' };
     B.$('#tplList').innerHTML = P.templateOrder.map((k) => { const t = P.templates[k]; return `<button class="opt ${k === 'branco' ? 'main' : ''}" data-tpl="${k}"><span style="color:var(--accent)">${DR.Icons[icon[k]] ? DR.Icons[icon[k]].replace('<svg ', '<svg width="26" height="26" ') : ''}</span><b>${B.esc(t.title)}</b><span>${B.esc(t.desc)}</span></button>`; }).join('') +
       `<button class="opt" data-tpl="@open"><span style="color:var(--accent)">${DR.Icons.avbay.replace('<svg ', '<svg width="26" height="26" ')}</span><b>Abrir arquivo</b><span>Um projeto .duck.json salvo no computador.</span></button>
-       <button class="opt" data-tpl="@elec"><span style="color:var(--accent)">${DR.Icons.chip.replace('<svg ', '<svg width="26" height="26" ')}</span><b>Eletrônica</b><span>Circuito com Arduino, ESP32 ou Raspberry Pi, caixa e código.</span></button>
-       <button class="opt" data-tpl="@drone"><span style="color:var(--accent)">${DR.Icons.drone.replace('<svg ', '<svg width="26" height="26" ')}</span><b>Drone</b><span>Frame, componentes, tempo de voo e STL.</span></button>
        <button class="opt" data-tpl="@cloud"><span style="color:var(--accent)">${DR.Icons.chute.replace('<svg ', '<svg width="26" height="26" ')}</span><b>Nuvem e galeria</b><span>Seus projetos salvos e os da comunidade.</span></button>`;
     B.$('#bNew').addEventListener('click', () => {
-      const w = ws();
-      if (!w) { showWelcome(); return; }
-      if (!confirm(S.tab === 'drone' ? 'Começar um drone novo? O atual fica no Desfazer.' : 'Começar um circuito novo (mesma placa)? O atual fica no Desfazer.')) return;
-      w.reset(); S.cloud = null; persistLink(); syncName(); updUndo();
+      showWelcome();
     });
     B.$('#dlgClose').addEventListener('click', () => dlg.close());
     B.$('#tplList').addEventListener('click', (e) => {
@@ -6161,8 +4418,6 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
       dlg.close();
       if (k === '@open') { B.$('#fOpen').click(); return; }
       if (k === '@cloud') { location.hash = '#nuvem'; return; }
-      if (k === '@elec') { location.hash = '#eletronica'; return; }
-      if (k === '@drone') { location.hash = '#drone'; return; }
       load(P.templates[k].make(), null);
       location.hash = '#projeto';
       if (k === 'branco') B.toast('Siga a barra de passos no topo: ela mostra o próximo passo.', 4500);

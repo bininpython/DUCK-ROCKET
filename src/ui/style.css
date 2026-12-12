@@ -538,3 +538,29 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line-2);padding:
 #v-eletronica .ws-left,#v-drone .ws-left{max-height:calc(100vh - var(--hdr) - 30px);overflow:auto;position:sticky;top:calc(var(--hdr) + 10px)}
 @media(max-width:1280px){#v-eletronica .ws-left,#v-drone .ws-left{max-height:none;position:static}}
 @media(max-width:760px){#v-eletronica .ws,#v-drone .ws{grid-template-areas:"vp" "left" "right"}}
+
+#v-simulacao{max-width:1100px;margin:auto;overflow-wrap:anywhere}
+.flightStats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.flightStats strong{display:block;font-size:clamp(22px,3vw,36px);font-weight:500;margin-top:6px;font-variant-numeric:tabular-nums}
+.flightStats span,.flightStats small{font-size:14px;color:var(--muted)}
+#flightChart{display:block;width:100%;margin:16px auto 6px;cursor:crosshair}
+#flightTime{width:100%;accent-color:var(--accent)}
+#flightPoint{display:block;margin:10px 0;font-variant-numeric:tabular-nums}
+.flightTools{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-top:14px}
+#v-simulacao select,.flightTools input{background:#11151a;color:white;padding:9px;border:1px solid #555;max-width:100%}
+.flightTools input{width:110px}
+#v-simulacao summary{cursor:pointer}
+#v-simulacao details{margin:12px 0}
+@media(max-width:680px){
+.flightStats{grid-template-columns:1fr 1fr}
+#v-simulacao .spread{flex-wrap:wrap;gap:8px}
+#flightChart{aspect-ratio:2/1}
+}
+@media print{
+body[data-tab=simulacao],body[data-tab=simulacao] main,body[data-tab=simulacao] .card{background:white!important;color:black!important;padding:0!important}
+body[data-tab=simulacao] *{color:black!important}
+body[data-tab=simulacao] :is(header,nav,.controls,.btn,#flightTime,.toast,section.view:not(#v-simulacao)){display:none!important}
+#v-simulacao .flightStats{grid-template-columns:repeat(4,1fr)}
+#flightChart{break-inside:avoid}
+}
+#reportCad{display:none}@media print{#reportCad{display:block;width:100%;max-height:72mm;background:black;print-color-adjust:exact}body[data-tab=simulacao] main{margin:0}body[data-tab=simulacao] .flightStats{margin:6px 0}}
