@@ -85,6 +85,9 @@
 
   /* dados */
   const sel = 'id,name,description,summary,is_public,author_name,created_at,updated_at,user_id';
+  Cl.conditions=()=>http('/rest/v1/flight_conditions?select=name,altitude,temperature,wind,direction&order=name');
+  Cl.saveCondition=row=>http('/rest/v1/flight_conditions?on_conflict=user_id,name',{method:'POST',body:{...row,user_id:Cl.user().id},prefer:'resolution=merge-duplicates,return=minimal'});
+  Cl.deleteCondition=name=>http('/rest/v1/flight_conditions?user_id=eq.'+Cl.user().id+'&name=eq.'+encodeURIComponent(name),{method:'DELETE',prefer:'return=minimal'});
   Cl.listMine = () => http(`/rest/v1/projects?select=${sel}&project_kind=eq.foguete&user_id=eq.${Cl.user().id}&order=updated_at.desc&limit=200`);
   Cl.listPublic = (q) => http(`/rest/v1/projects?select=${sel}&project_kind=eq.foguete&is_public=eq.true${q ? '&name=ilike.' + encodeURIComponent('*' + q.replace(/[*,()]/g, ' ') + '*') : ''}&order=updated_at.desc&limit=60`);
   Cl.getProject = (id) => http(`/rest/v1/projects?select=*&id=eq.${encodeURIComponent(id)}`).then((r) => r[0]);

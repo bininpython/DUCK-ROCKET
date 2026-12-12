@@ -14,7 +14,7 @@ const SUPA = 'https://tejmlldcholzntxacggi.supabase.co';
   await pg.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
 
   // ---- Supabase simulado (memória) ----
-  const db = { projects: [], rocket_versions: [] };
+  const db = { projects: [], rocket_versions: [], flight_conditions: [] };
   const user = { id: '11111111-1111-1111-1111-111111111111', email: 'teste@example.com', user_metadata: { display_name: 'Piloto' } };
   const tok = { access_token: 'tok', refresh_token: 'ref', expires_in: 3600, user };
   await pg.route(SUPA + '/**', async (route) => {
@@ -96,6 +96,14 @@ const SUPA = 'https://tejmlldcholzntxacggi.supabase.co';
   await pg.fill('#aPass', 'segredo123'); await pg.click('#authForm button[type=submit]'); await pg.waitForTimeout(700);
   console.log('chip:', await pg.$eval('#userChip', (e) => e.textContent.trim()));
   // A nuvem agora abre diretamente no projeto de foguete. await pg.waitForTimeout(200);
+  await pg.evaluate(()=>DR.App.load(DR.Project.templates.simples.make(),null));
+  await pg.click('nav [href="#simulacao"]');
+  await pg.click('#flightBody details:first-of-type summary');
+  pg.once('dialog',d=>d.accept('Teste da conta'));
+  await pg.locator('#conditions button').first().click();
+  await pg.waitForSelector('#conditions option[value="0"]',{state:'attached'});
+  if(db.flight_conditions[0].user_id!==user.id)throw Error('Cenário sem dono');
+  await pg.click('nav [href="#nuvem"]');
   await pg.fill('#cDesc', 'Teste do zero'); await pg.check('#cPub');
   await pg.click('#cSave'); await pg.waitForTimeout(700);
   console.log('projetos na nuvem:', db.projects.length, db.projects[0] && db.projects[0].summary);

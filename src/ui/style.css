@@ -603,3 +603,13 @@ header nav.tabs{padding:0 6px;justify-content:space-between}
 header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px 3px}
 #cube{width:46px;height:46px}
 }
+
+#path3{width:100%;background:#090b0e;touch-action:none;cursor:grab;max-height:62vh;object-fit:contain}
+#path3:active{cursor:grabbing}
+#flightChart[hidden],#path3[hidden],#flightAxis[hidden]{display:none!important}
+#eventStrip{display:flex;gap:5px;overflow:auto;padding:8px 0}
+#eventStrip button{flex-shrink:0;font-size:11px}
+#conditions{flex-basis:100%;align-items:center;margin-top:4px}
+#pathHint{color:var(--muted);font-size:13px}
+#flightBody .spread.controls{flex-wrap:wrap;gap:8px}
+@media print{#path3{max-height:88mm}#pathHint{display:none}}

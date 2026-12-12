@@ -1,0 +1,35 @@
+const D=require('./load.cjs'), assert=require('node:assert/strict');
+function run(p){
+  const f=D.flight(D.Aero.build(p));
+  assert.equal(f.rows.at(-1)[1],0);
+  assert.equal(f.peak[2],0);
+  assert.equal(f.peak[1],Math.max(...f.rows.map(r=>r[1])));
+  assert(f.rows.every((r,i)=>r.length===18&&r.every(Number.isFinite)&&r[1]>=0&&(!i||r[0]>f.rows[i-1][0])));
+  for(const ev of f.events)assert.equal(f.rows[ev.index][0],ev.t);
+  return f;
+}
+const p=D.Project.templates.duck2.make();
+const calm=run(p);
+assert(calm.rows.every(r=>r[17]===0));
+assert.equal(calm.events[1].t,calm.events[2].t);
+p.stages[0].ignitionDelay=.4;
+p.launch.wind=3;
+p.launch.windFrom=90;
+p.stages[0].chute.delay=1;
+const f=run(p);
+assert(f.rows.at(-1)[7]<0&&Math.abs(f.rows.at(-1)[8])<1e-8);
+assert(Math.abs(f.events[2].t-f.events[1].t-.4)<1e-8);
+assert(f.rows[f.events[1].index][4]<f.rows[f.events[1].index-1][4]);
+assert(Math.abs(f.events.at(-2).t-f.peak[0]-1)<1e-8);
+p.launch.windFrom=270;
+const mirror=run(p);
+assert(Math.abs(mirror.rows.at(-1)[7]+f.rows.at(-1)[7])<1e-6);
+p.stages[0].chute.deploy='altitude';p.stages[0].chute.alt=50;
+const h=run(p);
+assert.equal(h.rows[h.events.at(-2).index][1],50);
+p.stages[0].chute.on=false;
+assert(!run(p).events.some(e=>e.label==='Paraquedas'));
+run(D.Project.templates.simples.make());
+assert.throws(()=>run(D.Project.templates.branco.make()),/curva/);
+p.launch.wind=-1;assert.throws(()=>run(p),/ambiente/);
+console.log('OK · eventos, massa, vento, recuperação, entradas inválidas');

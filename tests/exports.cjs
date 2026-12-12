@@ -25,7 +25,7 @@ assert([...edges.values()].every(n=>n===2),'malha aberta ou não-manifold');
 assert.equal(unpack('3mf')['3D/3dmodel.model'].toString().match(/<triangle /g).length,count);
 assert(Object.keys(unpack('zip')).some(s=>s.endsWith('.stl')));
 const rows=read('csvFlight').toString().split('\n');
-assert(rows.every(r=>r.split(';').length===7));
+assert(rows.every(r=>r.split(';').length===18));
 assert.equal(unpack('xlsFlight')['xl/worksheets/sheet1.xml'].toString().match(/<row>/g).length,rows.length);
 assert(JSON.parse(read('json')).stages.length);
 for(const n of ['png','pngFlight'])assert.equal(read(n).readUInt32BE(0),0x89504e47);

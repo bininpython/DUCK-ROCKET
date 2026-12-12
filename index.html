@@ -617,6 +617,16 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
 #cube{width:46px;height:46px}
 }
 
+#path3{width:100%;background:#090b0e;touch-action:none;cursor:grab;max-height:62vh;object-fit:contain}
+#path3:active{cursor:grabbing}
+#flightChart[hidden],#path3[hidden],#flightAxis[hidden]{display:none!important}
+#eventStrip{display:flex;gap:5px;overflow:auto;padding:8px 0}
+#eventStrip button{flex-shrink:0;font-size:11px}
+#conditions{flex-basis:100%;align-items:center;margin-top:4px}
+#pathHint{color:var(--muted);font-size:13px}
+#flightBody .spread.controls{flex-wrap:wrap;gap:8px}
+@media print{#path3{max-height:88mm}#pathHint{display:none}}
+
 </style>
 </head>
 <body>
@@ -2506,52 +2516,100 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
 })(globalThis.DR = globalThis.DR || {});
 
 /* ===== src/core/flight.js ===== */
-/* Modelo educacional unidimensional. SI internamente, massa exibida em g. */
-(function (DR) {
-  const { Aero, Motors, U } = DR;
-  DR.flight = M => {
-    if (M.n !== 1) throw Error('A simulação vertical usa um estágio. Para experimentar, abra o modelo simples em Novo.');
-    const { chute } = M.proj.stages[0], motor = Aero.motorInfo(M, 0).m;
-    if (!motor?.curve?.length) throw Error('A simulação precisa de uma curva de empuxo. Escolha um modelo da biblioteca no porta-motor ou abra o exemplo de um estágio.');
-    if (motor.curve.length > 1000) throw Error('Curva extensa demais para a prévia.');
-    const { alt, temp } = M.proj.launch;
-    const delta = +temp - 15 + .0065 * alt;
-    const burn = Motors.burnTime(motor), dry = Aero.massCG(M,0,[0]).m - motor.total;
-    let h=0, v=0, t=0, peak=null;
-    const rows=[];
-    function sample(time,height,speed) {
-      const air=U.atmos(+alt+height,delta);
-      const mass=dry+Motors.massAt(motor,time);
-      const F=Motors.thrust(motor,time);
-      const {cd,Aref,Mach}=Aero.cd(M,0,Math.abs(speed),air,F>0);
-      const canopy=peak && chute.on ? chute.cd*Math.PI*(chute.D/2000)**2 : 0;
-      const drag=.5*air.rho*speed*Math.abs(speed)*(cd*Aref+canopy);
-      let a=(F-drag)*1000/mass-U.G0;
-      if(height<=0 && speed<=0) a=Math.max(0,a);
-      if(!(mass>0 && Mach<.8 && Number.isFinite(a) && +alt+height<11000))
-        throw Error('Fora dos limites da aproximação subsônica. Confira as dimensões e as massas.');
-      return [time,height,speed,a,mass,Math.abs(drag),F];
+/* Voo didático de massa pontual. Coordenadas locais em metros, tempo em s. */
+(function(DR){
+  const {Aero:A,Motors:Mot,U}=DR;
+  DR.flightLabels=['Tempo (s)','Altura (m)','Velocidade vertical (m/s)','Aceleração vertical (m/s²)','Massa (g)','Arrasto (N)','Empuxo (N)','Leste (m)','Norte (m)','Velocidade horizontal (m/s)','Velocidade no ar (m/s)','Mach','Pressão dinâmica (Pa)','Densidade (kg/m³)','Temperatura (°C)','Estágio ativo','Vento (m/s)','Distância horizontal (m)'];
+  DR.flight=M=>{
+    const {launch,stages}=M.proj;
+    const alt=+launch.alt,temp=+launch.temp,wind=Number(launch.wind??0),dir=Number(launch.windFrom??0);
+    if(!(alt>=-500&&alt<=5000&&temp>=-40&&temp<=55&&wind>=0&&wind<=30&&dir>=0&&dir<=360))
+      throw Error('Confira os valores do ambiente.');
+    const angle=dir*Math.PI/180, east=-wind*Math.sin(angle),north=-wind*Math.cos(angle);
+    const schedule=[];
+    let burn=0;
+    for(let k=M.n-1;k>=0;k--){
+      const motor=A.motorInfo(M,k).m;
+      const number=M.n-k;
+      if(!motor?.curve?.length||motor.curve.length>1000||!(Mot.totalImpulse(motor)>0))
+        throw Error('Estágio '+number+' sem curva válida. Selecione um motor da biblioteca no projeto.');
+      const start=burn+(number===1?0:Number(stages[k].ignitionDelay??0));
+      burn=start+Number(Mot.burnTime(motor));
+      if(!(start>=0&&burn>start&&burn<=600))throw Error('Sequência de estágios inválida.');
+      schedule.push({k,number,motor,start,stop:burn,full:A.massCG(M,k,null).m});
     }
-    // Método do ponto médio. Interrompe o passo nos eventos de apogeu e solo.
-    for(let i=0;i<60000;i++) {
-      const r=sample(t,h,v);
-      if(i%5===0) rows.push(r);
-      const dt=.01, mid=sample(t+dt/2,h+v*dt/2,v+r[3]*dt/2);
-      const nextH=h+mid[2]*dt, nextV=v+mid[3]*dt;
-      if(!peak && v>0 && nextV<=0) {
-        const sub=dt*v/(v-nextV);
-        t+=sub; h+=sub*v/2; v=0;
-        peak=sample(t,h,v); rows.push(peak); continue;
-      }
-      if(peak && nextH<=0) {
-        const f=h/(h-nextH);
-        rows.push(sample(t+dt*f,0,v+(nextV-v)*f));
-        return {rows,peak,burn,motor:motor.name,top:Math.max(...rows.map(r=>r[2]))};
-      }
-      h=Math.max(0,nextH); v=h===0?Math.max(0,nextV):nextV; t+=dt;
-      if(!h && t>burn) throw Error('O modelo não saiu do solo na simulação.');
+    const rows=[],events=[],ch=stages[0].chute;
+    let stage=schedule[0],t=0,s=[0,0,0,0,0,0],peak=null,opened=false,top=0;
+    const event=label=>events.push({label,t,index:rows.length});
+    // Estado [leste, norte, altura, velocidades nos mesmos eixos].
+    function sample(time,state){
+      const [x,y,z,u,v,w]=state;
+      const air=U.atmos(alt+z,temp-15+.0065*alt);
+      const {k,number,motor,start,full}=stage;
+      const age=time-start,F=age>=0?Mot.thrust(motor,age):0;
+      const mass=full-motor.total+Mot.massAt(motor,Math.max(age,0));
+      const dx=u-east,dy=v-north,speed=Math.hypot(dx,dy,w);
+      const {cd,Aref,Mach}=A.cd(M,k,speed,air,F>0);
+      if(!(mass>0&&Mach<.8&&alt+z<11000&&Number.isFinite(cd)))throw Error('Fora do domínio subsônico ou atmosférico do modelo.');
+      const area=cd*Aref+(opened?ch.cd*Math.PI*(ch.D/2000)**2:0);
+      const resistance=.5*air.rho*speed*area,scale=1000/mass;
+      const az=(F-resistance*w)*scale-U.G0,rest=z<=0&&w<=0&&!peak;
+      const d=[u,v,w,rest?0:-resistance*dx*scale,rest?0:-resistance*dy*scale,rest?Math.max(0,az):az];
+      const row=[time,z,w,d[5],mass,rest?0:resistance*speed,F,x,y,Math.hypot(u,v),speed,Mach,.5*air.rho*speed**2,air.rho,air.T-273.15,number,wind,Math.hypot(x,y)];
+      return {d,row};
     }
-    throw Error('A simulação excedeu dez minutos de voo virtual.');
+    const add=(a,b,dt)=>a.map((n,i)=>n+dt*b[i]);
+    const record=()=>{
+      const r=sample(t,s).row;
+      if(rows.length&&rows.at(-1)[0]===t)rows.pop();
+      rows.push(r);return r;
+    };
+    event('Início · 1');
+    let ignition=false,finished=false;
+    for(let step=0;step<61000;step++){
+      if(!finished&&t>=stage.stop-1e-9){
+        if(stage.k){
+          stage=schedule[stage.number];
+          ignition=true;
+          event('Separação · '+(stage.number-1));
+        }else{finished=true;event('Fim do empuxo')}
+      }
+      if(ignition&&t>=stage.start-1e-9){ignition=false;event('Início · '+stage.number)}
+      const deployAt=peak?peak[0]+Number(ch.delay||0):Infinity;
+      if(peak&&ch.on&&!opened&&(ch.deploy==='altitude'?s[2]<=+ch.alt+1e-7:t>=deployAt-1e-9)){
+        opened=true;event('Paraquedas');
+      }
+      const {d,row}=sample(t,s);
+      top=Math.max(top,s[5]);
+      if((step%5===0||events.at(-1).t===t)&&rows.at(-1)?.[0]!==t)rows.push(row);
+      let dt=Math.min(.01,finished?Infinity:(ignition?stage.start:stage.stop)-t,
+        !opened&&ch.on&&ch.deploy!=='altitude'?deployAt-t:Infinity);
+      const mid=sample(t+dt/2,add(s,d,dt/2));
+      const next=add(s,mid.d,dt);
+      if(!peak&&s[5]>0&&next[5]<=0){
+        if(!finished&&stage.k>0||ignition)throw Error('A subida terminou antes da sequência de estágios. A prévia foi interrompida.');
+        const h=dt*s[5]/(s[5]-next[5]);
+        s=add(s,mid.d,h);s[5]=0;t+=h;
+        event('Apogeu');peak=record();continue;
+      }
+      if(peak&&next[2]<=0){
+        const h=dt*s[2]/(s[2]-next[2]);
+        s=add(s,mid.d,h);s[2]=0;t+=h;event('Solo');record();
+        for(const ev of events)ev.index=rows.findIndex(r=>r[0]===ev.t);
+        return {rows,events,peak,burn,top,motor:schedule.map(a=>a.motor.name).join(' → ')};
+      }
+      if(peak&&!opened&&ch.on&&ch.deploy==='altitude'&&next[2]<ch.alt&&s[2]>ch.alt){
+        dt*= (s[2]-ch.alt)/(s[2]-next[2]);
+        s=add(s,mid.d,dt);s[2]=+ch.alt;
+      }else s=next;
+      t+=dt;
+      if(!peak&&s[2]<=0){
+        s[2]=0;s[5]=Math.max(0,s[5]);
+        if(t>=schedule[0].stop)throw Error('O modelo não saiu do solo.');
+      }
+      if(t>=600)break;
+    }
+    throw Error('A prévia chegou ao limite de dez minutos.');
   };
 })(globalThis.DR);
 
@@ -3824,10 +3882,116 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
   DR.Views = V;
 })(globalThis.DR = globalThis.DR || {});
 
+/* ===== src/ui/trajectory.js ===== */
+(function(DR){
+  const B=DR.UI;
+  DR.trajectory=(canvas,flight,ref,onChange)=>{
+    const g=canvas.getContext('2d'),{rows,peak}=flight;
+    let yaw=.75,tilt=.36,zoom=1,drag;
+    const all=ref?rows.concat(ref.rows):rows;
+    const radius=Math.max(1,...all.map(r=>r[17]),...all.map(r=>r[1]*.25));
+    const height=Math.max(1,...all.map(r=>r[1]));
+    canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]};
+    canvas.onpointermove=e=>{
+      if(!drag)return;
+      yaw+=(e.clientX-drag[0])*.012;
+      tilt=Math.min(1.55,Math.max(.05,tilt+(e.clientY-drag[1])*.008));
+      drag=[e.clientX,e.clientY];onChange();
+    };
+    canvas.onlostpointercapture=()=>drag=null;
+    canvas.onwheel=e=>{
+      e.preventDefault();zoom=Math.min(3,Math.max(.65,zoom*Math.exp(-e.deltaY*.001)));onChange();
+    };
+    return index=>{
+      const W=canvas.width,H=canvas.height;
+      const c=Math.cos(yaw),s=Math.sin(yaw),p=Math.cos(tilt),q=Math.sin(tilt);
+      const k=zoom*Math.min((W-210)/(2.9*radius),(H-155)/(height*p+2.9*radius*q));
+      const project=(x,y,z)=>[W/2+k*(x*c-y*s),H/2+12-k*((z-height/2)*p+(x*s+y*c)*q)];
+      const pt=r=>project(r[7],r[8],r[1]);
+      function line(a,b,color,width=1){
+        g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();
+      }
+      g.fillStyle='#090b0e';g.fillRect(0,0,W,H);
+      const compact=canvas.clientWidth<550;
+      g.font=compact?'30px Arial':'23px Arial';g.fillStyle='#eee';
+      g.fillText('Trajetória 3D   /   m',28,40);
+      g.fillText('t = '+rows[index][0].toFixed(2)+' s',W-200,40);
+      for(let i=-5;i<=5;i++){
+        const d=i*radius/5;
+        line(project(d,-radius,0),project(d,radius,0),i?'#30343a':'#89929e');
+        line(project(-radius,d,0),project(radius,d,0),i?'#30343a':'#89929e');
+      }
+      g.fillText('L',...project(radius*1.08,0,0));
+      g.fillText('N',...project(0,radius*1.08,0));
+      g.fillText('0',...project(0,0,0));
+      line(project(0,0,0),project(0,0,height),'#adb3bc');
+      if(ref){
+        g.setLineDash([9,7]);g.strokeStyle='#b2bfd3';g.lineWidth=3;g.beginPath();
+        for(const r of ref.rows)g.lineTo(...pt(r));g.stroke();g.setLineDash([]);
+      }
+      for(let i=1;i<rows.length;i++)line(pt(rows[i-1]),pt(rows[i]),rows[i][0]<=peak[0]?'#ff762d':'#62c9eb',4);
+      const r=rows[index], [x,y]=pt(r);
+      line([x,y],project(r[7],r[8],0),'#ddd',1.5);
+      for(const ev of flight.events){
+        g.beginPath();g.arc(...pt(rows[ev.index]),5,0,7);g.fillStyle='#ddd';g.fill();
+      }
+      g.beginPath();g.arc(x,y,10,0,7);g.fillStyle='#fff';g.fill();
+      const [a,b]=pt(peak);
+      g.fillText('Apogeu · '+peak[1].toFixed(1)+' m',Math.min(a+13,W-280),Math.max(72,b-10));
+      g.fillStyle='#ff762d';g.fillText('Subida',28,H-23);
+      g.fillStyle='#62c9eb';g.fillText('Descida',145,H-23);
+      g.fillStyle='#ddd';g.fillText('Grade · '+(radius/5).toFixed(1)+' m',W-262,H-23);
+    };
+  };
+  DR.weatherPresets=async(root,env)=>{
+    const cloud=DR.Cloud, user=cloud.user();
+    const store='duck.conditions.v1';
+    root.innerHTML='<label>Cenários '+(user?'da conta':'locais')+' <select aria-label="Cenários"></select></label><button class="btn small" type="button">Salvar cenário</button><button class="btn small" type="button">Excluir</button>';
+    const select=root.querySelector('select'),[add,del]=root.querySelectorAll('button');
+    const form=root.closest('form');
+    let list=[];
+    const refresh=async()=>{
+      try{
+        list=user?await cloud.conditions():B.store.get(store)||[];
+        select.innerHTML='<option value="">Carregar…</option>'+list.map((r,i)=>'<option value="'+i+'">'+B.esc(r.name)+'</option>').join('');
+        del.disabled=true;
+      }catch(e){B.toast(e.message)}
+    };
+    const fields={altitude:'simAlt',temperature:'simTemp',wind:'simWind',direction:'simDir'};
+    select.onchange=()=>{
+      del.disabled=!select.value;
+      if(select.value)for(const [k,id] of Object.entries(fields))form.querySelector('#'+id).value=list[select.value][k];
+    };
+    add.onclick=async()=>{
+      if(!form.reportValidity())return;
+      const name=prompt('Nome do cenário (até 48 caracteres)')?.trim();
+      if(!name||name.length>48)return;
+      if(list.some(r=>r.name===name)&&!confirm('Substituir o cenário existente?'))return;
+      const row={name};
+      for(const [k,id] of Object.entries(fields))row[k]=+form.querySelector('#'+id).value;
+      try{
+        if(user)await cloud.saveCondition(row);
+        else if(!B.store.set(store,[row,...list.filter(r=>r.name!==name)]))throw Error('Sem espaço local.');
+        await refresh();B.toast('Cenário salvo.');
+      }catch(e){B.toast(e.message)}
+    };
+    del.onclick=async()=>{
+      if(!select.value||!confirm('Excluir o cenário selecionado?'))return;
+      const row=list[select.value];
+      try{
+        if(user)await cloud.deleteCondition(row.name);
+        else B.store.set(store,list.filter(r=>r!==row));
+        await refresh();
+      }catch(e){B.toast(e.message)}
+    };
+    await refresh();
+  };
+})(globalThis.DR);
+
 /* ===== src/ui/flightview.js ===== */
 (function(DR){
   const B=DR.UI;
-  const labels=['Tempo (s)','Altura (m)','Velocidade vertical (m/s)','Aceleração (m/s²)','Massa (g)','Arrasto (N)','Empuxo (N)'];
+  const labels=DR.flightLabels;
   const fmt=n=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:2});
   let ref=null, axis=1;
   function excel(rows){
@@ -3866,6 +4030,9 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
       ctx.textAlign='center';ctx.fillText(fmt(t),x(t),H-25);
     }
     line(x(0),y(0),x(duration),y(0),'#808792');
+    ctx.setLineDash([5,7]);
+    for(const ev of result.events)line(x(ev.t),94,x(ev.t),H-70,'#8a94a0');
+    ctx.setLineDash([]);
     for(const curve of curves){
       ctx.beginPath();ctx.lineWidth=4;ctx.setLineDash(curve===ref?[12,9]:[]);
       ctx.strokeStyle=curve===ref?'#a9c0d9':'#ff762d';
@@ -3878,7 +4045,7 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
     return fraction=>(fraction*W-104)*duration/(W-154);
   }
 
-  DR.flightView=(S,save)=>{
+  DR.flightView=(S,save,showPath=false)=>{
     const root=B.$('#v-simulacao'), $=s=>root.querySelector(s);
     const {proj:p,M}=S, env=p.launch, st=DR.Aero.stability(M,M.n-1,[]);
     const name=B.slug(p.name)||'duck';
@@ -3897,29 +4064,48 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
     const stats=[['Apogeu',peak[1],'m'],['Até o apogeu',peak[0],'s'],['Velocidade máxima de subida',top,'m/s'],['Tempo de voo',end[0],'s']];
     $('#flightBody').innerHTML=`<div class="flightStats">${stats.map(([label,value,unit])=>`<div class="card"><span>${label}</span><strong>${fmt(value)} <small>${unit}</small></strong></div>`).join('')}</div>
       <div class="card">
-        <div class="spread controls"><select aria-label="Grandeza do gráfico" id="flightAxis">${labels.map((l,i)=>i?`<option value="${i}" ${i===axis?'selected':''}>${l}</option>`:'').join('')}</select>
+        <div class="spread controls"><div class="seg"><button id="chartMode" aria-selected="true">Gráficos</button><button id="pathMode" aria-selected="false">Trajetória 3D</button></div><select aria-label="Grandeza do gráfico" id="flightAxis">${labels.map((l,i)=>i?`<option value="${i}" ${i===axis?'selected':''}>${l}</option>`:'').join('')}</select>
         <button class="btn small" id="pinFlight">${ref?'Remover referência':'Fixar referência'}</button></div>
         ${ref?`<p>Tracejado · ${B.esc(ref.name)} · diferença de apogeu ${fmt(peak[1]-ref.peak[1])} m</p>`:''}
         <canvas id="flightChart" width="1440" height="510" role="img"></canvas>
+        <canvas id="path3" width="${innerWidth<600?880:1280}" height="${innerWidth<600?800:720}" hidden aria-label="Trajetória tridimensional"></canvas>
+        <div id="pathHint" hidden>Arraste para girar · roda para ampliar · grade em metros</div>
+        <div id="eventStrip" class="controls">${flight.events.map(ev=>`<button class="btn small" data-instant="${ev.index}">${ev.label} · ${fmt(ev.t)} s</button>`).join('')}</div>
         <input id="flightTime" aria-label="Instante do voo" type="range" min="0" max="${rows.length-1}" value="${rows.indexOf(peak)}">
         <output id="flightPoint"></output>
         <div class="flightTools controls"><button class="btn small" id="atPeak">Apogeu</button><button class="btn small" id="atEnd">Solo</button>
-        <button class="btn small" id="pngFlight">Gráfico PNG</button><button class="btn small" id="xlsFlight">Dados Excel</button><button class="btn small" id="csvFlight">CSV</button></div>
+        <button class="btn small" id="pngFlight">PNG</button><button class="btn small" id="xlsFlight">Dados Excel</button><button class="btn small" id="csvFlight">CSV</button></div>
       </div>
       <p>${B.esc(flight.motor)} · fim do empuxo em ${fmt(burn)} s · ${fmt(env.alt)} m acima do mar · ${fmt(env.temp)} °C</p>
-      <p class="muted">Estimativa didática de um estágio em voo vertical, sem vento ou rotação. ${p.stages[0].chute.on?'Abertura ideal do paraquedas no apogeu.':'Sem paraquedas. A descida pressupõe orientação fixa.'} A curva da biblioteca é aproximada. O gráfico não avalia a segurança do voo.</p>
+      <p class="muted">Vento de ${fmt(env.windFrom||0)}° a ${fmt(env.wind||0)} m/s · ${M.n} estágio(s). Modelo didático com orientação vertical fixa e vento constante. Acompanha o conjunto principal após a separação. A curva da biblioteca é aproximada. O gráfico não avalia a segurança do voo.</p>
       <details class="card controls"><summary>Ambiente e método de cálculo</summary>
       <form class="flightTools"><label>Altitude local (m) <input required type="number" min="-500" max="5000" id="simAlt" step="any" value="${Number(env.alt)}"></label>
       <label>Temperatura (°C) <input required type="number" min="-40" max="55" id="simTemp" step="any" value="${Number(env.temp)}"></label>
-      <button class="btn primary">Recalcular</button></form>
-      <p>O cálculo atualiza a massa pelo impulso acumulado e o arrasto pela geometria e atmosfera padrão a cada 0,01 s. A integração usa o método do ponto médio até o retorno ao solo. Limite de Mach 0,8.</p></details>
+      <label>Vento (m/s) <input type="number" id="simWind" min="0" max="30" step="any" required value="${Number(env.wind||0)}"></label>
+      <label>Vento vindo de (°) <input type="number" id="simDir" min="0" max="360" step="any" required value="${Number(env.windFrom||0)}"></label>
+      <button class="btn primary">Recalcular</button><div id="conditions" class="flightTools"></div></form>
+      <p>0° indica vento vindo do norte e 90° do leste. O motor atua verticalmente e o arrasto segue a velocidade relativa ao ar. A separação ocorre no fim da queima de cada estágio inferior. O modelo considera o atraso de ignição e a abertura ideal da recuperação do estágio superior conforme o projeto. Não calcula rotação, orientação variável ou o voo das peças separadas. O cálculo atualiza a massa pelo impulso acumulado e o arrasto pela geometria e atmosfera padrão a cada 0,01 s. A integração usa o método do ponto médio até o retorno ao solo. Limite de Mach 0,8.</p></details>
       <details class="card controls"><summary>Como interpretar</summary><p>O apogeu é o ponto mais alto. A velocidade vertical fica negativa na descida. Fixe a referência, altere o projeto e volte para comparar. A referência fica disponível até recarregar a página.</p><p>CG e CP são medidos a partir da ponta. A margem em calibres expressa a distância entre esses pontos em diâmetros do corpo. Confira os alertas na aba Projeto.</p></details>`;
     const slider=$('#flightTime'), canvas=$('#flightChart');
+    DR.weatherPresets($('#conditions'),env);
+    let spatial=false;
+    const path=$('#path3'),drawPath=DR.trajectory(path,flight,ref,update);
+    function switchView(use3d){
+      spatial=use3d;
+      canvas.hidden=$('#flightAxis').hidden=use3d;
+      path.hidden=$('#pathHint').hidden=!use3d;
+      $('#chartMode').setAttribute('aria-selected',String(!use3d));
+      $('#pathMode').setAttribute('aria-selected',String(use3d));
+      update();
+    }
+    $('#chartMode').onclick=()=>switchView(false);
+    $('#pathMode').onclick=()=>switchView(true);
+    $('#eventStrip').onclick=e=>{if(e.target.dataset.instant!=null){slider.value=e.target.dataset.instant;update()}};
     function update(){
       const r=rows[+slider.value];
       canvas.setAttribute('aria-label',labels[axis]+' ao longo do voo');
-      const time=plot(canvas,flight,+slider.value);
-      $('#flightPoint').textContent=[0,1,2,3,axis].filter((n,i,a)=>a.indexOf(n)===i).map(n=>labels[n]+'  '+fmt(r[n])).join('   ·   ');
+      const time=spatial?drawPath(+slider.value):plot(canvas,flight,+slider.value);
+      $('#flightPoint').textContent=(spatial?[0,1,7,8,17]:[0,1,2,3,axis]).filter((n,i,a)=>a.indexOf(n)===i).map(n=>labels[n]+'  '+fmt(r[n])).join('   ·   ');
       canvas.onclick=e=>{
         const t=time(e.offsetX/canvas.clientWidth);
         const i=rows.findIndex(r=>r[0]>=t);
@@ -3930,14 +4116,14 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
     $('#flightAxis').onchange=e=>{axis=+e.target.value;update();};
     $('#atPeak').onclick=()=>{slider.value=rows.indexOf(peak); update();};
     $('#atEnd').onclick=()=>{slider.value=rows.length-1; update();};
-    $('#pinFlight').onclick=()=>{ref=ref?null:{...flight,name:p.name};DR.flightView(S,save);};
+    $('#pinFlight').onclick=()=>{ref=ref?null:{...flight,name:p.name};DR.flightView(S,save,spatial);};
     $('form').onsubmit=e=>{
-      e.preventDefault();env.alt=+$('#simAlt').value;env.temp=+$('#simTemp').value;save();DR.flightView(S,save);
+      e.preventDefault();env.alt=+$('#simAlt').value;env.temp=+$('#simTemp').value;env.wind=+$('#simWind').value;env.windFrom=+$('#simDir').value;save();DR.flightView(S,save,spatial);
     };
-    $('#pngFlight').onclick=()=>canvas.toBlob(b=>B.download(name+'-'+axis+'.png',b));
+    $('#pngFlight').onclick=()=>(spatial?path:canvas).toBlob(b=>B.download(name+'-'+(spatial?'3D':axis)+'.png',b));
     $('#xlsFlight').onclick=()=>B.download(name+'.xlsx',excel([labels,...rows]));
     $('#csvFlight').onclick=()=>B.download(name+'.csv','\ufeff'+[labels,...rows].map(row=>row.map(x=>typeof x==='string'?x:x.toFixed(5).replace('.',',')).join(';')).join('\r\n'),'text/csv');
-    update();
+    switchView(showPath);
   };
 })(globalThis.DR);
 
@@ -4204,6 +4390,9 @@ header nav.tabs a{font-size:clamp(9px,2.65vw,12px);letter-spacing:0;padding:10px
 
   /* dados */
   const sel = 'id,name,description,summary,is_public,author_name,created_at,updated_at,user_id';
+  Cl.conditions=()=>http('/rest/v1/flight_conditions?select=name,altitude,temperature,wind,direction&order=name');
+  Cl.saveCondition=row=>http('/rest/v1/flight_conditions?on_conflict=user_id,name',{method:'POST',body:{...row,user_id:Cl.user().id},prefer:'resolution=merge-duplicates,return=minimal'});
+  Cl.deleteCondition=name=>http('/rest/v1/flight_conditions?user_id=eq.'+Cl.user().id+'&name=eq.'+encodeURIComponent(name),{method:'DELETE',prefer:'return=minimal'});
   Cl.listMine = () => http(`/rest/v1/projects?select=${sel}&project_kind=eq.foguete&user_id=eq.${Cl.user().id}&order=updated_at.desc&limit=200`);
   Cl.listPublic = (q) => http(`/rest/v1/projects?select=${sel}&project_kind=eq.foguete&is_public=eq.true${q ? '&name=ilike.' + encodeURIComponent('*' + q.replace(/[*,()]/g, ' ') + '*') : ''}&order=updated_at.desc&limit=60`);
   Cl.getProject = (id) => http(`/rest/v1/projects?select=*&id=eq.${encodeURIComponent(id)}`).then((r) => r[0]);
