@@ -48,14 +48,7 @@
   /* ---------- propriedades + dicas ---------- */
   Bd.props = (S) => {
     const c = E.component(S.proj, S.sel || 'nose');
-    let rank = '';
-    if (S.rank && S.sel === `motor-${S.rank.i}`) {
-      rank = `<table class="stack" style="margin-top:6px"><thead><tr><th>Motor</th><th class="n">Apogeu</th><th class="n">Vareta</th><th class="n">Emp./peso</th><th></th></tr></thead><tbody>${
-        S.rank.list.map((q) => q.fits ? `<tr><td data-l="Motor"><b>${B.esc(q.m.name)}</b></td><td class="n" data-l="Apogeu">${q.err ? '—' : U.fmt(q.apogee, 0) + ' m'}</td><td class="n" data-l="Vareta">${q.err ? '—' : U.fmt(q.rodV, 1) + ' m/s'}</td><td class="n" data-l="Emp./peso">${q.err ? '—' : U.fmt(q.tw, 1)}</td><td><button class="btn small" data-usemotor="${B.esc(q.m.id)}" data-i="${S.rank.i}">Usar</button></td></tr>`
-          : `<tr><td data-l="Motor"><b>${B.esc(q.m.name)}</b></td><td colspan="4"><small class="muted">não cabe: ${q.m.D} mm</small></td></tr>`).join('')}</tbody></table>
-        <p class="hint">Bom voo: vareta acima de 15 m/s e empuxo/peso acima de 5.</p>`;
-    }
-    B.$('#props').innerHTML = `<h3><span class="ic">${c.icon}</span>${B.esc(c.title)}</h3><div style="margin-top:12px">${c.html}</div>${c.foot ? `<div style="margin-top:12px">${c.foot}</div>` : ''}${rank}`;
+    B.$('#props').innerHTML = `<h3><span class="ic">${c.icon}</span>${B.esc(c.title)}</h3><div style="margin-top:12px">${c.html}</div>${c.foot ? `<div style="margin-top:12px">${c.foot}</div>` : ''}`;
   };
   Bd.tips = (S) => {
     const t = K.tips(S, S.sel || 'nose');
@@ -64,7 +57,7 @@
 
   Bd.render = (S) => { Bd.coach(S); Bd.tree(S); Bd.palette(S); Bd.tips(S); };
   Bd.select = (S, key) => {
-    S.sel = key; S.rank = null;
+    S.sel = key;
     Bd.tree(S); Bd.props(S); Bd.tips(S);
     api.redraw();
     const m = /^(?:\w+)-(\d+)/.exec(key);
@@ -72,7 +65,7 @@
   };
 
   /* ---------- ações ---------- */
-  const nice = { fins: 'Aletas adicionadas com tamanho para o seu diâmetro.', motor: 'Escolhi o motor que dá o voo mais seguro.', chute: 'Paraquedas dimensionado para descer a 5 m/s.', streamer: 'Fita adicionada.', avbay: 'Baia eletrônica adicionada.', mass: 'Massa adicionada: ajuste o peso e a posição.', ballast: 'Lastro de 10 g na coifa.', lug: 'Guia de lançamento adicionada.', stage: 'Booster adicionado embaixo do foguete.' };
+  const nice = { fins: 'Aletas adicionadas com tamanho para o seu diâmetro.', motor: 'Porta-motor adicionado: confira as medidas do motor.', chute: 'Paraquedas dimensionado para descer a 5 m/s.', streamer: 'Fita adicionada.', avbay: 'Baia eletrônica adicionada.', mass: 'Massa adicionada: ajuste o peso e a posição.', ballast: 'Lastro de 10 g na coifa.', lug: 'Guia de lançamento adicionada.', stage: 'Booster adicionado embaixo do foguete.' };
 
   Bd.coachAction = (S, el) => {
     const act = el.dataset.coach;
@@ -85,16 +78,17 @@
     }
     if (act === 'auto-chute') { const r = K.autoChute(p); S.coachStep = null; api.commit('chute-0'); B.toast(`Paraquedas de ${U.fmt(r.D / 10, 0)} cm para ${U.fmt(r.m, 0)} g.`, 4500); return; }
     if (act === 'best-motor') {
-      const i = +el.dataset.i;
-      B.toast('Testando os motores da biblioteca…');
-      setTimeout(() => {
-        const list = K.rankMotors(p, i);
-        const best = list.find((q) => q.fits && !q.err);
-        if (best) p.stages[i].motorId = best.m.id;
-        S.rank = { i, list };
-        api.commit(`motor-${i}`, true);
-        B.toast(best ? `Melhor opção: ${best.m.name}` : 'Nenhum motor da biblioteca cabe neste foguete.');
-      }, 20);
+      const i = +el.dataset.i, m = K.bestMotor(p, i);
+      if (m) p.stages[i].motorId = m.id;
+      api.commit(`motor-${i}`);
+      B.toast(m ? `${m.name}: ${U.fmt(m.D, 0)} × ${U.fmt(m.L, 0)} mm` : 'Nenhum motor da lista cabe neste tubo.');
+    }
+    if (act === 'custom-motor') {
+      const i = +el.dataset.i, cur = p.motors.find((q) => q.id === p.stages[i].motorId);
+      const m = DR.Motors.normalize({ id: 'm-' + U.uid(), name: `Motor personalizado ${p.motors.filter((q) => /personalizado/i.test(q.name)).length + 1}`, maker: '', D: cur ? cur.D : 24, L: cur ? cur.L : 70, prop: 0, total: cur ? cur.total : 60, delays: '', curve: [] });
+      p.motors.push(m); p.stages[i].motorId = m.id;
+      api.commit(`motor-${i}`);
+      B.toast('Motor personalizado criado: digite as medidas.');
     }
   };
 
@@ -139,8 +133,6 @@
       if (ms) { const [i, j] = ms.dataset.mass.split('-').map(Number); Object.assign(S.proj.stages[i].masses[j], { name: ms.dataset.name, g: +ms.dataset.g }); api.commit(S.sel); return; }
       const dl = e.target.closest('#props [data-del]');
       if (dl) { const k = K.remove(S.proj, dl.dataset.del); api.commit(k); return; }
-      const um = e.target.closest('#props [data-usemotor]');
-      if (um) { S.proj.stages[+um.dataset.i].motorId = um.dataset.usemotor; api.commit(S.sel, true); }
     });
   };
 

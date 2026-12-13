@@ -13,10 +13,32 @@
 
     /* rocket (x ao longo do eixo, ponta em 0) → mundo com Z para cima, foguete de pé */
     const prep = (m) => {
-      const L = m.L, h = L / 2;
-      const W = (p) => [p[1], p[2], h - p[0]];
+      let W;
+      if (m.world) {   // já em coordenadas do mundo (z para cima): centraliza
+        const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+        for (const q of m.polys) for (const p of q.pts) for (let k = 0; k < 3; k++) { if (p[k] < mn[k]) mn[k] = p[k]; if (p[k] > mx[k]) mx[k] = p[k]; }
+        const c = [0, 1, 2].map((k) => (mn[k] + mx[k]) / 2);
+        m.box = { w: mx[0] - mn[0], d: mx[1] - mn[1], h: mx[2] - mn[2] };
+        m.L = m.box.h; m.rmax = Math.hypot(m.box.w, m.box.d) / 2;
+        W = (p) => [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
+      } else { const h = m.L / 2; W = (p) => [p[1], p[2], h - p[0]]; }
       const out = [];
-      for (const q of m.polys) {
+      let polys = m.polys;
+      if (m.world) {   // divide triângulos grandes: o pintor ordena por pedaços pequenos e não "atravessa" paredes
+        const maxL = Math.hypot(m.box.w, m.box.d, m.box.h) / 16, mx2 = maxL * maxL;
+        const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+        const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+        polys = [];
+        const split = (q, pts, depth) => {
+          const [a, b, c] = pts, ab = d2(a, b), bc = d2(b, c), ca = d2(c, a), L = Math.max(ab, bc, ca);
+          if (L <= mx2 || depth > 7) { polys.push(Object.assign({}, q, { pts })); return; }
+          if (L === ab) { const m0 = mid(a, b); split(q, [a, m0, c], depth + 1); split(q, [m0, b, c], depth + 1); }
+          else if (L === bc) { const m0 = mid(b, c); split(q, [a, b, m0], depth + 1); split(q, [a, m0, c], depth + 1); }
+          else { const m0 = mid(c, a); split(q, [a, b, m0], depth + 1); split(q, [m0, b, c], depth + 1); }
+        };
+        for (const q of m.polys) if (q.pts.length === 3) split(q, q.pts, 0); else polys.push(q);
+      }
+      for (const q of polys) {
         const pts = q.pts.map(W);
         const n = pts.length;
         let cx = 0, cy = 0, cz = 0;
@@ -34,7 +56,7 @@
         if (q.shell) { // orienta para fora (radial a partir do eixo)
           if (nx * cx + ny * cy < 0) { nx = -nx; ny = -ny; nz = -nz; }
           cull = q.alpha >= 1;
-        }
+        } else if (m.world && q.alpha >= 1 && !q.open) cull = true;   // sólidos fechados: esconde as faces de trás
         out.push({ t: 0, pts, c: [cx, cy, cz], n: [nx, ny, nz], color: q.color, alpha: q.alpha, part: q.part, cull });
       }
       for (const ln of m.lines) {
@@ -57,8 +79,9 @@
       if (!model) return;
       const L = model.L, rmax = model.rmax;
       const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-      const ext = Math.max(L * Math.abs(cp) + 2 * rmax * Math.abs(sp), 2 * rmax * 1.6);
-      const sc = Math.min(H * 0.86 / ext, Wd * 0.8 / (2 * rmax + L * Math.abs(sp) * 0.2 + 1)) * zoom;
+      let sc;
+      if (model.world) { const Rb = Math.hypot(model.box.w, model.box.d, model.box.h) / 2 || 1; sc = Math.min(H, Wd) * 0.56 / Rb * zoom; }
+      else { const ext = Math.max(L * Math.abs(cp) + 2 * rmax * Math.abs(sp), 2 * rmax * 1.6); sc = Math.min(H * 0.86 / ext, Wd * 0.8 / (2 * rmax + L * Math.abs(sp) * 0.2 + 1)) * zoom; }
       const ox = Wd / 2 + pan[0], oy = H / 2 + pan[1];
       // câmera: yaw em torno de Z, pitch em torno do eixo horizontal da tela
       const P = (x, y, z) => {
@@ -69,7 +92,7 @@
       const ink = css('--ink', '#e9ecf1'), grid = css('--line', 'rgba(255,255,255,.1)');
 
       // chão (grade) e sombra do eixo
-      const g0 = -L / 2 - 1, gs = Math.max(20, Math.round(L / 12 / 10) * 10), gn = 8;
+      const g0 = -L / 2 - 1, gs = model.world ? Math.max(5, Math.round(Math.max(model.box.w, model.box.d) / 8 / 5) * 5) : Math.max(20, Math.round(L / 12 / 10) * 10), gn = 8;
       ctx.lineWidth = 1; ctx.strokeStyle = grid; ctx.globalAlpha = 0.9;
       ctx.beginPath();
       for (let k = -gn; k <= gn; k++) {
@@ -200,7 +223,7 @@
     new ResizeObserver(() => kick()).observe(canvas);
 
     const api = {
-      set(m, selKey) { model = m; items = m ? prep(m) : null; sel = selKey || null; kick(); },
+      set(m, selKey) { const first = !model || !!model.world !== !!(m && m.world); model = m; items = m ? prep(m) : null; sel = selKey || null; if (first && m && m.world) { yaw = 0.65; pitch = 0.55; } kick(); },
       select(k) { sel = k || null; kick(); },
       view(name) { const v = VIEWS[name]; if (!v) return; yaw = v[0]; pitch = v[1]; spin = false; kick(); },
       fit() { zoom = 1; pan = [0, 0]; kick(); },

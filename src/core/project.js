@@ -67,7 +67,7 @@
     },
     simples: {
       title: 'Foguete de 1 estágio',
-      desc: 'Ponto de partida para o primeiro voo: um motor KNSU de 25 × 110 mm e paraquedas.',
+      desc: 'Ponto de partida para o primeiro voo: porta-motor de 25 × 110 mm e paraquedas.',
       make: () => ({
         version: P.VERSION, name: 'Meu primeiro foguete',
         body: { D: 50, wall: 1.6, fit: 0.4, stageFit: 0.8, finish: 'impresso', density: 1.24, fill: 100 },

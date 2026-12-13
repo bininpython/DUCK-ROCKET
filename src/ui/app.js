@@ -2,15 +2,21 @@
 (function (DR) {
   'use strict';
   const U = DR.U, B = DR.UI, P = DR.Project, V = DR.Views, G = DR.Geo, Bd = DR.Builder, Cl = DR.Cloud;
-  const KEY = 'duckrocket.projeto.v1', KKEY = 'duckrocket.motor.v1', LKEY = 'duckrocket.nuvem.v1';
-  const TABS = ['projeto', 'motor', 'simulacao', 'aerodinamica', 'calculadoras', 'impressao', 'nuvem', 'ajuda'];
+  const KEY = 'duckrocket.projeto.v1', LKEY = 'duckrocket.nuvem.v1';
+  const TABS = ['projeto', 'impressao', 'eletronica', 'drone', 'nuvem', 'ajuda'];
 
   const S = {
-    proj: null, M: null, sim: null, checks: [], kd: null, kres: null,
-    selMotor: null, selPart: null, picks: ['y', 'v'], zoomAscent: true,
-    hist: [], fut: [], tab: 'projeto', vmode: 'lateral', dirty: {}, sel: null, addStage: 0, coachStep: null, rank: null, cloud: null, calc: null
+    proj: null, M: null, sim: null, checks: [], selPart: null,
+    hist: [], fut: [], tab: 'projeto', vmode: 'lateral', dirty: {}, sel: null, addStage: 0, coachStep: null, work: 'foguete'
   };
   const ctx = {};
+  /* três tipos de trabalho: foguete, circuito e drone. Cada um tem seu link com a nuvem. */
+  const TAB_WORK = { projeto: 'foguete', impressao: 'foguete', eletronica: 'circuito', drone: 'drone' };
+  const WORK_TAB = { foguete: 'projeto', circuito: 'eletronica', drone: 'drone' };
+  let links = { foguete: null, circuito: null, drone: null };
+  Object.defineProperty(S, 'cloud', { get: () => links[S.work], set: (v) => { links[S.work] = v; }, enumerable: true });
+  const ws = () => (S.tab === 'eletronica' ? DR.ElecView : S.tab === 'drone' ? DR.DroneView : null);
+  const wsOf = (k) => (k === 'circuito' ? DR.ElecView : k === 'drone' ? DR.DroneView : null);
 
   /* ---------- histórico ---------- */
   let lastSnap = '';
@@ -24,16 +30,19 @@
     B.store.set(KEY, S.proj);
     updUndo();
   }, 450);
-  const updUndo = () => { B.$('#bUndo').disabled = !S.hist.length; B.$('#bRedo').disabled = !S.fut.length; };
-  const undo = () => { if (!S.hist.length) return; S.fut.push(snapshot()); const s = S.hist.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
-  const redo = () => { if (!S.fut.length) return; S.hist.push(snapshot()); const s = S.fut.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
+  const updUndo = () => {
+    const w = ws();
+    B.$('#bUndo').disabled = w ? !w.canUndo : !S.hist.length; B.$('#bRedo').disabled = w ? !w.canRedo : !S.fut.length;
+  };
+  const syncName = () => { const w = wsOf(S.work); const el = B.$('#pname'); if (document.activeElement !== el) el.value = (w ? w.name() : S.proj.name) || ''; };
+  const undo = () => { const w = ws(); if (w) { w.undo(); syncName(); updUndo(); return; } if (!S.hist.length) return; S.fut.push(snapshot()); const s = S.hist.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
+  const redo = () => { const w = ws(); if (w) { w.redo(); syncName(); updUndo(); return; } if (!S.fut.length) return; S.hist.push(snapshot()); const s = S.fut.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
 
   /* ---------- cálculo ---------- */
   const compute = () => {
     try {
       S.M = DR.Aero.build(S.proj);
-      S.sim = DR.Sim.run(S.proj, { model: S.M });
-      S.checks = DR.Checks.all(S.M, S.sim);
+      S.checks = DR.Checks.all(S.M);
       S.err = null;
     } catch (e) {
       console.error(e);
@@ -43,13 +52,10 @@
   };
   const renderAll = () => {
     if (!S.M) return;
-    B.$('#pname').value = S.proj.name || '';
+    syncName();
     if (S.tab === 'projeto') { drawVP(); V.project(S); Bd.render(S); }
-    if (S.tab === 'aerodinamica') aeroLater();
     if (S.tab === 'nuvem') Cl.View.render();
-    if (S.tab === 'simulacao') { V.sim(S, ctx); scheduleWind(); }
     if (S.tab === 'impressao') { V.print(S); showPart(); }
-    if (S.tab === 'motor') { V.motorList(S); V.motorSel(S); }
     S.dirty = {};
   };
   const recalc = B.debounce(() => { compute(); renderAll(); }, 120);
@@ -73,7 +79,7 @@
         : '<span><i class="dot" style="background:var(--cg)"></i>CG</span><span><i class="dot" style="background:var(--cp)"></i>CP</span><span>Clique numa peça para editar</span>';
     drawVP();
   };
-  /* redesenho imediato enquanto digita (geometria e CG/CP); a simulação vem logo depois */
+  /* redesenho imediato enquanto digita (geometria e CG/CP) */
   let liveRaf = 0;
   const live = () => {
     if (liveRaf || S.tab !== 'projeto') return;
@@ -89,110 +95,42 @@
     src = src.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" style="background:#000" `).replace('>', `><rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#000"/>`);
     B.download(`${B.slug(S.proj.name)}_desenho.svg`, src, 'image/svg+xml');
   };
-  const scheduleWind = B.debounce(() => { if (S.tab === 'simulacao') V.windCompare(S); }, 400);
-  const aeroLater = B.debounce(() => { if (S.tab === 'aerodinamica' && S.M) DR.AeroView.render(S, ctx); }, 60);
 
   /* muda o projeto por uma ação (adicionar peça, ajuste automático…) e redesenha tudo */
-  const commit = (selKey, keepRank) => {
+  const commit = (selKey) => {
     if (selKey) S.sel = selKey;
-    if (!keepRank) S.rank = null;
     S.proj = P.normalize(S.proj);
     pushHist(); compute(); renderAll(); Bd.props(S);
   };
 
   const afterLoad = () => {
     S.proj = P.normalize(S.proj);
-    S.calc = null; S.rank = null; S.coachStep = null;
-    DR.OptView.reset();
-    V.launchForm(S); V.printForm(S);
+    S.coachStep = null;
+    V.printForm(S);
     compute(); renderAll(); Bd.props(S); updUndo();
     B.store.set(KEY, S.proj);
   };
 
   /* ---------- edição de campos ---------- */
-  const readVal = (el) => {
-    const k = el.dataset.kind;
-    if (k === 'bool') return el.checked;
-    if (k === 'num' || k === 'pct') {
-      const v = parseFloat(String(el.value).replace(',', '.'));
-      if (!isFinite(v)) return undefined;
-      const mn = el.min !== '' ? parseFloat(el.min) : -Infinity, mx = el.max !== '' ? parseFloat(el.max) : Infinity;
-      const c = U.clamp(v, mn, mx);
-      return k === 'pct' ? c / 100 : c;
-    }
-    return el.value;
-  };
+  const readVal = B.readVal;
   const onField = (e) => {
     const el = e.target.closest('[data-path]');
     if (!el) return;
     const path = el.dataset.path;
     const v = readVal(el);
     if (v === undefined) return;
-    if (path.startsWith('kd.')) {
-      B.setPath(S, path, v);
-      B.store.set(KKEY, S.kd);
-      knsuRecalc();
-      return;
-    }
     B.setPath(S.proj, path, path.endsWith('.n') ? Math.round(v) : v);
     if (path === 'print.printer' && v !== 'custom') Object.assign(S.proj.print, { w: P.PRINTERS[v].w, d: P.PRINTERS[v].d, h: P.PRINTERS[v].h });
     if (e.type === 'change' && path === 'print.printer') V.printForm(S);
     if (e.type === 'change' && el.dataset.struct && el.closest('#props')) setTimeout(() => Bd.props(S), 160);
     pushHist(); live(); recalc();
   };
-  const knsuRecalc = B.debounce(() => V.knsuResult(S), 120);
 
   /* clique no desenho → seleciona a peça */
   const pick = (target) => {
     const k = String(target).replace(/^stage-/, 'tube-');
     if (DR.Coach.nodes(S.proj).some((n) => n.key === k)) Bd.select(S, k);
     B.$('#props').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
-  };
-
-  /* ---------- motores ---------- */
-  const onMotorClick = (e) => {
-    const c = e.target.closest('[data-motor]');
-    if (c) { S.selMotor = c.dataset.motor; V.motorList(S); V.motorSel(S); return; }
-    const a = e.target.closest('[data-mact]');
-    if (!a) return;
-    const p = S.proj, m = p.motors.find((q) => q.id === S.selMotor);
-    if (!m) return;
-    const act = a.dataset.mact;
-    if (act === 'use') { const i = +B.$('#useStage').value; p.stages[i].motorId = m.id; B.toast(`${m.name} no ${p.stages[i].name}`); S.sel = `motor-${i}`; }
-    if (act === 'cloud') { if (!Cl.user()) { B.toast('Entre na aba Nuvem para guardar motores.'); return; } Cl.saveMotor(m, false).then(() => { B.toast('Motor guardado na nuvem.'); Cl.reset(); }).catch((er) => B.toast(er.message)); return; }
-    if (act === 'eng') B.download(B.slug(m.name) + '.eng', DR.Motors.toEng(m), 'text/plain');
-    if (act === 'dup') { const c2 = JSON.parse(JSON.stringify(m)); c2.id = 'm-' + U.uid(); c2.name = m.name + '-copia'; p.motors.push(c2); S.selMotor = c2.id; }
-    if (act === 'del') { p.motors = p.motors.filter((q) => q.id !== m.id); S.selMotor = p.motors[0]?.id; }
-    if (act === 'edit' && m.design) { S.kd = Object.assign(DR.KNSU.defaults(), m.design, { motorId: m.id }); V.knsuForm(S); V.knsuResult(S); B.$('#kForm').scrollIntoView({ block: 'start' }); }
-    pushHist(); compute(); renderAll();
-  };
-  const onKnsuClick = (e) => {
-    if (e.target.id === 'kSave') {
-      const r = S.kres; if (!r || !r.ok) return;
-      const p = S.proj;
-      const ex = S.kd.motorId && p.motors.find((q) => q.id === S.kd.motorId && q.source === 'projetado');
-      const m = DR.KNSU.toMotor(S.kd, r, ex ? ex.id : undefined);
-      if (ex) Object.assign(ex, m); else { p.motors.push(m); S.kd.motorId = m.id; }
-      S.selMotor = m.id;
-      B.toast(ex ? `Motor ${m.name} atualizado` : `Motor ${m.name} salvo na biblioteca`);
-      pushHist(); compute(); renderAll();
-    }
-    if (e.target.id === 'kEng') {
-      const r = S.kres; if (!r || !r.ok) return;
-      const m = DR.KNSU.toMotor(S.kd, r);
-      B.download(B.slug(m.name) + '.eng', DR.Motors.toEng(m), 'text/plain');
-    }
-  };
-  const importEng = async (files) => {
-    let n = 0;
-    for (const f of files) {
-      try {
-        const txt = await B.readFile(f);
-        for (const m of DR.Motors.parseEng(txt)) { m.id = 'm-' + U.uid(); S.proj.motors.push(m); S.selMotor = m.id; n++; }
-      } catch (e) { /* ignora */ }
-    }
-    B.toast(n ? `${n} motor(es) importado(s)` : 'Nenhum motor válido no arquivo');
-    pushHist(); compute(); renderAll();
   };
 
   /* ---------- impressão / STL ---------- */
@@ -227,7 +165,6 @@
     setTimeout(() => {
       const files = S.M.parts.map((pt) => ({ name: fileName(pt), data: stlOf(pt) }));
       files.push({ name: B.slug(S.proj.name) + '.duck.json', data: JSON.stringify(S.proj, null, 1) });
-      S.proj.motors.filter((m) => S.proj.stages.some((s) => s.motorId === m.id)).forEach((m) => files.push({ name: 'motores/' + B.slug(m.name) + '.eng', data: DR.Motors.toEng(m) }));
       files.push({ name: 'LEIA-ME.txt', data: readme() });
       B.download(B.slug(S.proj.name) + '_pecas.zip', B.zip(files));
     }, 40);
@@ -236,8 +173,7 @@
     const st = V.partStats(S);
     return ['Duck Rocket — ' + S.proj.name, '', 'Peças (imprimir sem suporte, 4 paredes, 25% giroide, camada 0,2 mm):',
       ...st.map((q) => `- ${q.pt.name} x${q.pt.qty}: ${U.fmt(q.e.w, 0)} x ${U.fmt(q.e.d, 0)} x ${U.fmt(q.e.h, 0)} mm, ${U.fmt(q.m, 0)} g. ${q.pt.note || ''}`),
-      '', 'Os arquivos .eng da pasta motores funcionam no OpenRocket (copie para a pasta ThrustCurves).',
-      'O arquivo .duck.json abre de novo no Duck Rocket (botão Abrir).'].join('\r\n');
+      '', 'O arquivo .duck.json abre de novo no Duck Rocket (botão Abrir).'].join('\r\n');
   };
 
   /* ---------- abas ---------- */
@@ -249,26 +185,48 @@
       const a = B.$(`nav.tabs a[href="#${t}"]`);
       if (t === S.tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    if (S.tab === 'motor') { V.knsuForm(S); V.knsuResult(S); }
-    if (S.tab === 'calculadoras') DR.CalcView.render(S);
+    if (TAB_WORK[S.tab]) S.work = TAB_WORK[S.tab];
+    document.body.dataset.tab = S.tab;
+    syncName(); updUndo();
     if (S.tab === 'projeto') Bd.props(S);
+    if (S.tab === 'eletronica') DR.ElecView.show();
+    if (S.tab === 'drone') DR.DroneView.show();
     renderAll();
   };
 
   /* ---------- arquivos de projeto ---------- */
-  const saveFile = () => B.download(B.slug(S.proj.name) + '.duck.json', JSON.stringify(S.proj, null, 1), 'application/json');
+  const saveFile = () => {
+    const w = ws();
+    if (w) { B.download(B.slug(w.name()) + '.duck.json', JSON.stringify(w.doc(), null, 1), 'application/json'); return; }
+    B.download(B.slug(S.proj.name) + '.duck.json', JSON.stringify(S.proj, null, 1), 'application/json');
+  };
   const openFile = async (f) => {
     try {
       const raw = JSON.parse(await B.readFile(f));
+      if (raw.kind === 'circuito' || raw.kind === 'drone') { load(raw, null); B.toast('Aberto: ' + (wsOf(raw.kind).name() || f.name)); return; }
+      S.work = 'foguete';
       S.hist.push(snapshot()); S.proj = raw; S.cloud = null; persistLink(); afterLoad(); lastSnap = snapshot();
+      if (S.tab !== 'projeto' && S.tab !== 'impressao') location.hash = '#projeto';
       B.toast('Projeto aberto: ' + (S.proj.name || f.name));
     } catch (e) { B.toast('Não consegui ler este arquivo (.duck.json esperado).'); }
   };
 
   /* ---------- início ---------- */
-  const persistLink = () => B.store.set(LKEY, S.cloud);
+  const persistLink = () => B.store.set(LKEY, links);
   /* carrega um projeto (da nuvem, de um modelo…) mantendo o atual no histórico */
   const load = (data, cloudMeta, newName) => {
+    const kind = data && (data.kind === 'circuito' || data.kind === 'drone') ? data.kind : 'foguete';
+    S.work = kind;
+    if (kind !== 'foguete') {
+      const w = wsOf(kind);
+      w.open(U.clone(data));
+      if (newName) w.setName(newName);
+      S.cloud = cloudMeta || null; persistLink();
+      location.hash = '#' + WORK_TAB[kind];
+      syncName(); updUndo();
+      return;
+    }
+    if (S.tab !== 'projeto' && S.tab !== 'impressao') location.hash = '#projeto';
     S.hist.push(snapshot());
     S.proj = P.normalize(U.clone(data));
     if (newName) S.proj.name = newName;
@@ -283,8 +241,8 @@
     DR.applyLogo();
     const saved = B.store.get(KEY);
     S.proj = saved || P.templates.branco.make();
-    S.cloud = B.store.get(LKEY) || null;
-    S.kd = Object.assign(DR.KNSU.defaults(), B.store.get(KKEY) || {});
+    const lk = B.store.get(LKEY);
+    if (lk && lk.id) links.foguete = lk; else if (lk) links = Object.assign(links, lk);
     S.proj = P.normalize(S.proj);
     lastSnap = snapshot();
     ctx.draw = DR.Draw(B.$('#rocketSvg'));
@@ -294,22 +252,25 @@
     ctx.c3 = DR.Cad3D(B.$('#cad3d'));
     ctx.c3.onPick(pick);
     S.vmode = B.store.get('duckrocket.vista.v1') || 'lateral';
-    ctx.simChart = DR.Chart(B.$('#simChart'), B.$('#simTip'));
-    ctx.traj = DR.Chart(B.$('#trajSvg'), null);
     ctx.v3d = DR.Viewer3D(B.$('#cv3d'), B.$('#ov3d'));
-    ctx.cdChart = DR.Chart(B.$('#cdChart'), B.$('#cdTip'));
-    ctx.cgcpChart = DR.Chart(B.$('#cgcpChart'), B.$('#cgcpTip'));
-    ctx.stabChart = DR.Chart(B.$('#stabChart'), B.$('#stabTip'));
 
-    V.launchForm(S); V.printForm(S);
-    for (const sel of ['#props', '#launchForm', '#printForm', '#kForm']) {
+    V.printForm(S);
+    for (const sel of ['#props', '#printForm']) {
       B.$(sel).addEventListener('input', onField);
       B.$(sel).addEventListener('change', onField);
     }
     Bd.bind(S, { commit, redraw: drawVP });
-    DR.AeroView.bind(S, ctx, () => DR.AeroView.render(S, ctx));
-    DR.CalcView.bind(S);
-    Cl.View.bind({ S, load, persistLink, addMotor: (m) => { const c = DR.Motors.normalize(U.clone(m)); c.id = 'm-' + U.uid(); S.proj.motors.push(c); commit(); B.toast(`Motor ${c.name} adicionado ao projeto.`); } });
+    const current = () => {
+      const w = wsOf(S.work);
+      if (!w) return { kind: 'foguete', name: S.proj.name, data: S.proj, summary: Cl.summary(S) };
+      const doc = w.doc();
+      if (S.work === 'circuito') { const bd = DR.Boards.board(doc.circuit.board); return { kind: 'circuito', name: w.name(), data: doc, summary: { tag: 'Circuito', board: bd.name.replace(/\s*\(.*\)/, ''), mods: doc.circuit.parts.length } }; }
+      const c = DR.Drone.calc(doc.d);
+      return { kind: 'drone', name: w.name(), data: doc, summary: { tag: 'Drone', type: DR.Drone.TYPES[doc.d.type].split(' (')[0], prop: doc.d.prop, mass: Math.round(c.mass), tw: +c.tw.toFixed(1) } };
+    };
+    Cl.View.bind({ S, load, persistLink, current });
+    DR.ElecView.bind({ S, updUndo });
+    DR.DroneView.bind({ S, updUndo });
     Cl.onChange = (sess) => {
       const ch = B.$('#userChip');
       ch.classList.toggle('on', !!sess);
@@ -317,8 +278,6 @@
       ch.title = sess ? 'Conectado à nuvem' : 'Entrar para salvar na nuvem';
     };
     B.$('#bCloudSave').addEventListener('click', () => Cl.saveCurrent(false));
-    B.$('#v-motor').addEventListener('click', onMotorClick);
-    B.$('#kRes').addEventListener('click', onKnsuClick);
     B.$('#v-impressao').addEventListener('click', onPrintClick);
     B.$('#zipAll').addEventListener('click', zipAll);
     B.$('#cut').addEventListener('change', drawVP);
@@ -332,22 +291,10 @@
     });
     const hdr = () => document.documentElement.style.setProperty('--hdr', `${getComputedStyle(B.$('header')).position === 'sticky' ? B.$('header').offsetHeight : 0}px`);
     hdr(); window.addEventListener('resize', hdr);
-    DR.OptView.bind(S, { commit });
-    B.$('#picks').addEventListener('click', (e) => {
-      if (e.target.closest('[data-zoom]')) { S.zoomAscent = !S.zoomAscent; V.sim(S, ctx); return; }
-      const b = e.target.closest('[data-pick]'); if (!b) return;
-      const k = b.dataset.pick;
-      S.picks = S.picks.includes(k) ? S.picks.filter((x) => x !== k) : S.picks.concat(k);
-      if (!S.picks.length) S.picks = [k];
-      V.sim(S, ctx);
-    });
-    B.$('#play').addEventListener('click', animate);
-    B.$('#pname').addEventListener('input', (e) => { S.proj.name = e.target.value; pushHist(); });
+    B.$('#pname').addEventListener('input', (e) => { const w = ws(); if (w) { w.setName(e.target.value); updUndo(); return; } S.proj.name = e.target.value; pushHist(); });
     B.$('#bSave').addEventListener('click', saveFile);
     B.$('#bOpen').addEventListener('click', () => B.$('#fOpen').click());
     B.$('#fOpen').addEventListener('change', (e) => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; });
-    B.$('#mImport').addEventListener('click', () => B.$('#fEng').click());
-    B.$('#fEng').addEventListener('change', (e) => { importEng(Array.from(e.target.files)); e.target.value = ''; });
     B.$('#bUndo').addEventListener('click', undo);
     B.$('#bRedo').addEventListener('click', redo);
     document.addEventListener('keydown', (e) => {
@@ -360,8 +307,15 @@
     const icon = { branco: 'wand', simples: 'tube', duck2: 'stage' };
     B.$('#tplList').innerHTML = P.templateOrder.map((k) => { const t = P.templates[k]; return `<button class="opt ${k === 'branco' ? 'main' : ''}" data-tpl="${k}"><span style="color:var(--accent)">${DR.Icons[icon[k]] ? DR.Icons[icon[k]].replace('<svg ', '<svg width="26" height="26" ') : ''}</span><b>${B.esc(t.title)}</b><span>${B.esc(t.desc)}</span></button>`; }).join('') +
       `<button class="opt" data-tpl="@open"><span style="color:var(--accent)">${DR.Icons.avbay.replace('<svg ', '<svg width="26" height="26" ')}</span><b>Abrir arquivo</b><span>Um projeto .duck.json salvo no computador.</span></button>
+       <button class="opt" data-tpl="@elec"><span style="color:var(--accent)">${DR.Icons.chip.replace('<svg ', '<svg width="26" height="26" ')}</span><b>Eletrônica</b><span>Circuito com Arduino, ESP32 ou Raspberry Pi, caixa e código.</span></button>
+       <button class="opt" data-tpl="@drone"><span style="color:var(--accent)">${DR.Icons.drone.replace('<svg ', '<svg width="26" height="26" ')}</span><b>Drone</b><span>Frame, componentes, tempo de voo e STL.</span></button>
        <button class="opt" data-tpl="@cloud"><span style="color:var(--accent)">${DR.Icons.chute.replace('<svg ', '<svg width="26" height="26" ')}</span><b>Nuvem e galeria</b><span>Seus projetos salvos e os da comunidade.</span></button>`;
-    B.$('#bNew').addEventListener('click', showWelcome);
+    B.$('#bNew').addEventListener('click', () => {
+      const w = ws();
+      if (!w) { showWelcome(); return; }
+      if (!confirm(S.tab === 'drone' ? 'Começar um drone novo? O atual fica no Desfazer.' : 'Começar um circuito novo (mesma placa)? O atual fica no Desfazer.')) return;
+      w.reset(); S.cloud = null; persistLink(); syncName(); updUndo();
+    });
     B.$('#dlgClose').addEventListener('click', () => dlg.close());
     B.$('#tplList').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tpl]'); if (!b) return;
@@ -369,6 +323,8 @@
       dlg.close();
       if (k === '@open') { B.$('#fOpen').click(); return; }
       if (k === '@cloud') { location.hash = '#nuvem'; return; }
+      if (k === '@elec') { location.hash = '#eletronica'; return; }
+      if (k === '@drone') { location.hash = '#drone'; return; }
       load(P.templates[k].make(), null);
       location.hash = '#projeto';
       if (k === 'branco') B.toast('Siga a barra de passos no topo: ela mostra o próximo passo.', 4500);
@@ -381,27 +337,6 @@
     Bd.props(S);
     updUndo();
     if (!saved && !back && !/^#(nuvem|ajuda)$/.test(location.hash)) showWelcome();
-  };
-
-  /* animação da trajetória */
-  let animRaf = 0;
-  const animate = () => {
-    const r = S.sim; if (!r || !r.ok) return;
-    const svg = B.$('#trajSvg'), dot = svg.querySelector('#rk'), m = svg._map;
-    if (!dot || !m) return;
-    cancelAnimationFrame(animRaf);
-    const s = r.series, T = s.t[s.t.length - 1];
-    const speed = T / 12;            // o voo todo em ~12 s
-    const t0 = performance.now();
-    dot.style.display = '';
-    const step = (now) => {
-      const t = (now - t0) / 1000 * speed;
-      let i = s.t.findIndex((x) => x >= t); if (i < 0) i = s.t.length - 1;
-      dot.setAttribute('cx', m.X(s.x[i])); dot.setAttribute('cy', m.Y(s.y[i]));
-      B.$('#play').textContent = `${U.fmt(s.t[i], 1)} s · ${U.fmt(s.y[i], 0)} m`;
-      if (t < T) animRaf = requestAnimationFrame(step); else B.$('#play').textContent = '▶ Animar voo';
-    };
-    animRaf = requestAnimationFrame(step);
   };
 
   DR.App = { S, init, compute, commit, load };

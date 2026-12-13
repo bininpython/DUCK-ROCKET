@@ -79,16 +79,15 @@ const SUPA = 'https://tejmlldcholzntxacggi.supabase.co';
   // motor: escolher o melhor
   await pg.click('#tree [data-node="motor-0"]'); await pg.waitForTimeout(200);
   await pg.click('#props [data-coach="best-motor"]'); await pg.waitForTimeout(900);
-  console.log('ranking:', await pg.$eval('#props', (e) => e.querySelectorAll('[data-usemotor]').length));
-  await shot('04_props', '.cols3');
+  console.log('porta-motor:', await pg.$eval('#props', (e) => e.innerText.replace(/\s+/g, ' ').slice(0, 160)));
+  await pg.click('#props [data-coach="custom-motor"]'); await pg.waitForTimeout(500);
+  await pg.fill('[data-path="motors.' + (await pg.$eval('[data-path$=".D"][data-path^="motors."]', (e) => e.dataset.path.split('.')[1])) + '.D"]', '29'); await pg.waitForTimeout(400);
+  console.log('motor personalizado:', await pg.$eval('#props', (e) => (e.innerText.match(/Motor personalizado[^\n]*/) || [''])[0]), '| kpis:', await pg.$eval('#kpis', (e) => e.innerText.replace(/\s+/g, ' ')));
   // abas
-  for (const t of ['aerodinamica', 'calculadoras', 'simulacao', 'impressao', 'motor', 'ajuda']) {
-    await pg.evaluate((h) => { location.hash = '#' + h; }, t); await pg.waitForTimeout(t === 'aerodinamica' ? 1500 : 900);
+  for (const t of ['impressao', 'eletronica', 'drone', 'ajuda']) {
+    await pg.evaluate((h) => { location.hash = '#' + h; }, t); await pg.waitForTimeout(900);
     await shot('10_' + t, null, true);
   }
-  await pg.evaluate(() => { location.hash = '#calculadoras'; }); await pg.waitForTimeout(400);
-  await pg.fill('[data-calcf="calc.chute.v"]', '4'); await pg.waitForTimeout(200);
-  console.log('calc paraquedas:', await pg.$eval('[data-calc="chute"] .out', (e) => e.innerText.replace(/\s+/g, ' ')));
   // nuvem
   await pg.evaluate(() => { location.hash = '#nuvem'; }); await pg.waitForTimeout(500);
   await shot('20_nuvem_login', null, true);
@@ -96,15 +95,23 @@ const SUPA = 'https://tejmlldcholzntxacggi.supabase.co';
   console.log('login errado:', await pg.$eval('#authMsg', (e) => e.textContent));
   await pg.fill('#aPass', 'segredo123'); await pg.click('#authForm button[type=submit]'); await pg.waitForTimeout(700);
   console.log('chip:', await pg.$eval('#userChip', (e) => e.textContent.trim()));
+  await pg.click('[data-work="foguete"]'); await pg.waitForTimeout(200);
   await pg.fill('#cDesc', 'Teste do zero'); await pg.check('#cPub');
   await pg.click('#cSave'); await pg.waitForTimeout(700);
   console.log('projetos na nuvem:', db.projects.length, db.projects[0] && db.projects[0].summary);
   await pg.click('#cSave'); await pg.waitForTimeout(600);
   console.log('após salvar de novo (deve continuar 1):', db.projects.length);
-  await pg.fill('#flReal', '210'); await pg.click('#flightForm button[type=submit]'); await pg.waitForTimeout(700);
-  console.log('voos:', db.flights.length);
-  await pg.click('#mUpCur'); await pg.waitForTimeout(800);
-  console.log('motores:', db.motors.length);
+  // circuito e drone também vão para a nuvem
+  await pg.evaluate(() => { location.hash = '#eletronica'; }); await pg.waitForTimeout(400);
+  await pg.fill('#pname', 'Altímetro teste'); await pg.click('#bCloudSave'); await pg.waitForTimeout(700);
+  await pg.click('#bCloudSave'); await pg.waitForTimeout(700);
+  await pg.evaluate(() => { location.hash = '#drone'; }); await pg.waitForTimeout(400);
+  await pg.click('#bCloudSave'); await pg.waitForTimeout(700);
+  console.log('na nuvem:', db.projects.map((p) => (p.data.kind || 'foguete') + ':' + p.name).join(', '));
+  await pg.evaluate(() => { location.hash = '#nuvem'; }); await pg.waitForTimeout(600);
+  await pg.click('#v-nuvem [data-open][data-mine="1"]'); await pg.waitForTimeout(700);
+  console.log('abrir o 1º da lista → aba', await pg.evaluate(() => location.hash), 'nome', await pg.$eval('#pname', (e) => e.value));
+  await pg.evaluate(() => { location.hash = '#nuvem'; }); await pg.waitForTimeout(500);
   await shot('21_nuvem_logado', null, true);
   // abrir cópia da galeria
   await pg.click('#pubList [data-open]'); await pg.waitForTimeout(800);

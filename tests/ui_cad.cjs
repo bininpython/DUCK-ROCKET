@@ -41,17 +41,8 @@ require('fs').mkdirSync(out, { recursive: true });
     await pg.waitForTimeout(60);
     const after = await pg.evaluate(() => document.querySelector('#cad3d').toDataURL().length);
     await pg.screenshot({ path: `${out}/${tag}_3d_edit.png` });
-    // otimizador
-    await pg.click('[data-goal="altura"]');
-    await pg.click('#optRun');
-    await pg.waitForSelector('#optOut .om-row', { timeout: 60000 });
-    const planRows = await pg.locator('.optplan tbody tr').count();
-    await pg.locator('#optCard').screenshot({ path: `${out}/${tag}_opt.png` });
-    const ap0 = await pg.evaluate(() => document.querySelector('#kpis').innerText.replace(/\s+/g, ' '));
-    if (planRows) { await pg.click('[data-oapply="all"]'); await pg.waitForTimeout(400); }
-    const ap1 = await pg.evaluate(() => document.querySelector('#kpis').innerText.replace(/\s+/g, ' '));
-    await pg.screenshot({ path: `${out}/${tag}_after_opt.png` });
-    console.log(tag, '| selecionado no 3D:', selTitle, '| 3D mudou ao vivo:', before !== after, '| linhas do plano:', planRows, '\n  antes:', ap0, '\n  depois:', ap1);
+    const k0 = await pg.evaluate(() => document.querySelector('#kpis').innerText.replace(/\s+/g, ' '));
+    console.log(tag, '| selecionado no 3D:', selTitle, '| 3D mudou ao vivo:', before !== after, '\n  kpis:', k0);
     await pg.close();
   };
   await run({ width: 1440, height: 950 }, 'desk');

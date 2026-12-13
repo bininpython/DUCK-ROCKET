@@ -4,6 +4,8 @@
   DR.LOGO = '/*LOGO*/';
   const sv = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   DR.Icons = {
+    chip: sv('<rect x="6" y="6" width="12" height="12"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>'),
+    drone: sv('<circle cx="5.5" cy="5.5" r="3"/><circle cx="18.5" cy="5.5" r="3"/><circle cx="5.5" cy="18.5" r="3"/><circle cx="18.5" cy="18.5" r="3"/><path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/><rect x="10" y="10" width="4" height="4"/>'),
     body: sv('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5.5"/>'),
     nose: sv('<path d="M3 12c4-5 9-6 14-6v12c-5 0-10-1-14-6z"/><path d="M17 6h4v12h-4"/>'),
     tube: sv('<rect x="3" y="8" width="18" height="8" rx="1"/><path d="M8 8v8M16 8v8"/>'),

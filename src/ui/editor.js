@@ -15,7 +15,7 @@
   E.col = (label, path, val) => `<div class="f"><label for="f-${path}">${label}</label><div class="in"><input id="f-${path}" type="color" data-path="${path}" data-kind="txt" value="${B.esc(val)}"></div></div>`;
 
   /* ---------- editor de UMA peça (painel Propriedades) ---------- */
-  const motorOpts = (proj) => [['', '— sem motor —']].concat(proj.motors.map((m) => [m.id, `${m.name} · ${DR.Motors.designation(m)} · ${m.D}×${m.L} mm`]));
+  const motorOpts = (proj) => [['', '— sem porta-motor —']].concat(proj.motors.map((m) => [m.id, `${m.name} · ${U.fmt(m.D, 1)} × ${U.fmt(m.L, 0)} mm · ${U.fmt(m.total, 0)} g`]));
   const fields = (x) => `<div class="fields">${x}</div>`;
 
   E.component = (proj, key) => {
@@ -56,10 +56,12 @@
           E.col('Cor do tubo', pre + '.color', s.color || '#f4f4f2')),
           i > 0 ? `<button class="btn small" data-del="tube-${i}">Remover este booster</button>` : '');
       case 'motor': {
-        const m = proj.motors.find((q) => q.id === s.motorId);
-        return out('Motor' + (n > 1 ? ' · ' + s.name : ''), I.motor, fields(E.sel('Motor', pre + '.motorId', s.motorId || '', motorOpts(proj), { struct: true })) +
-          `<p class="hint">${m ? `${B.esc(m.name)}: ${U.fmt(DR.Motors.totalImpulse(m), 1)} N·s em ${U.fmt(DR.Motors.burnTime(m), 2)} s, ${U.fmt(m.total, 0)} g.` : 'Nenhum motor neste estágio.'}</p>`,
-          `<div class="row"><button class="btn small primary" data-coach="best-motor" data-i="${i}">Escolher o melhor para mim</button><a class="btn small" href="#motor">Projetar KNSU / importar .eng</a></div><div id="motorRank" style="margin-top:10px"></div>`);
+        const mi = proj.motors.findIndex((q) => q.id === s.motorId), m = proj.motors[mi];
+        return out('Porta-motor' + (n > 1 ? ' · ' + s.name : ''), I.motor, fields(E.sel('Motor', pre + '.motorId', s.motorId || '', motorOpts(proj), { struct: true, help: 'Escolha um da lista ou "Personalizado" e digite as medidas do seu motor.' })) +
+          (m ? fields(E.num('Diâmetro do motor', `motors.${mi}.D`, m.D, 'mm', { min: 6, max: 200, help: 'O tubo interno é desenhado com esta medida mais a folga.' }) +
+            E.num('Comprimento do motor', `motors.${mi}.L`, m.L, 'mm', { min: 10, max: 2000 }) +
+            E.num('Massa do motor cheio', `motors.${mi}.total`, m.total, 'g', { min: 0, help: 'Pese o seu motor: muda o CG e a estabilidade.' })) : '<p class="hint">Sem porta-motor neste estágio.</p>'),
+          `<div class="row"><button class="btn small primary" data-coach="best-motor" data-i="${i}">Maior que cabe no tubo</button><button class="btn small" data-coach="custom-motor" data-i="${i}">Personalizado</button></div>`);
       }
       case 'fins': {
         const f = s.fins;
