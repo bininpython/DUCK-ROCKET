@@ -1,0 +1,15 @@
+; Motor KNSU (KNO3 65% / sacarose 35%) caseiro - ESTIMATIVA para simulacao
+; Tubo de papelao OD 25 mm x 110 mm - estagio 2 (sustentador)
+; Curva ESTIMADA (eficiencia ~50%). Substitua pela curva real medida
+; em bancada estatica antes de confiar na simulacao.
+; Formato RASP: nome diametro(mm) comprimento(mm) atrasos massa_prop(kg) massa_total(kg) fabricante
+E21-KNSU 25 110 P 0.030 0.062 DIY-KNSU
+0.05 30.0
+0.10 33.0
+0.20 28.0
+0.40 24.0
+0.70 21.0
+0.95 18.0
+1.10 9.0
+1.20 0.0
+;

@@ -1,0 +1,4 @@
+Regerar o .ork (opcional):
+  javac -cp OpenRocket-23.09.jar GerarOrk.java
+  java -Djava.awt.headless=true -cp OpenRocket-23.09.jar:. GerarOrk <pasta_do_projeto>
+(os .eng precisam estar tambem na pasta de motores do usuario do OpenRocket)

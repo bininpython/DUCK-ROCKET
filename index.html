@@ -1,0 +1,3198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duck Rocket — projeto de minifoguetes</title>
+<meta name="claude:search" content="Duck Rocket é um programa de navegador, em português, para projetar minifoguetes de um ou mais estágios: desenha o foguete, calcula estabilidade (CG e CP), simula o voo, projeta motores KNSU e gera os arquivos STL para impressora 3D. Parecido com o OpenRocket, mas simplificado para iniciantes, com interface branca e detalhes em vermelho e amarelo.">
+<meta name="description" content="Projeto, simulação e impressão 3D de minifoguetes, em português, direto no navegador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f0f10);--panel:light-dark(#f5f5f2,#18181b);--card:light-dark(#ffffff,#141416);
+  --ink:light-dark(#141414,#f1f1ef);--muted:light-dark(#5f6166,#a2a4aa);--line:light-dark(#e3e3df,#2b2b30);
+  --accent:#ff4a1c;--accent-ink:#ffffff;--duck:#ffc21a;--cg:#1f6feb;--cp:#ff4a1c;
+  --ok:#1f9d55;--warn:#d99a00;--bad:#e5383b;--info:#6b7280;
+  --field:light-dark(#ffffff,#1d1d21);--focus:#1f6feb;
+  --r:10px;--head:"Sofia Sans Condensed","Arial Narrow",system-ui,sans-serif;--body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--head);line-height:1.05;margin:0}
+h2{font-size:clamp(26px,3vw,34px);font-weight:800}
+h3{font-size:22px;font-weight:700}
+a{color:var(--cg)}
+small,.muted{color:var(--muted)}
+code{font-size:.92em;overflow-wrap:anywhere}
+
+/* ---------- topo ---------- */
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{max-width:1320px;margin:0 auto;padding:10px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--head);font-weight:800;font-size:26px;letter-spacing:.2px;white-space:nowrap}
+.brand svg{width:38px;height:38px;flex:none}
+.pname{flex:1 1 220px;max-width:420px;border:1px solid transparent;background:transparent;border-radius:8px;padding:8px 10px;font-weight:600;font-size:16px}
+.pname:hover,.pname:focus{border-color:var(--line);background:var(--field)}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+nav.tabs{max-width:1320px;margin:0 auto;padding:0 18px;display:flex;gap:4px;overflow-x:auto}
+nav.tabs a{flex:none;text-decoration:none;color:var(--muted);font-weight:600;padding:10px 14px 12px;border-bottom:3px solid transparent}
+nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--accent)}
+nav.tabs a:hover{color:var(--ink)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:15px;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.small{min-height:34px;padding:0 10px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn svg{width:18px;height:18px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+main{max-width:1320px;margin:0 auto;padding:18px 18px 60px}
+section.view{display:none}
+section.view.on{display:block}
+
+/* ---------- blocos ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.panel{background:var(--panel);border-radius:var(--r);padding:16px}
+.grid{display:grid;gap:16px}
+.cols{display:grid;gap:18px;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:start}
+@media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.spread{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* desenho do foguete */
+.stage-view{position:relative;background:var(--panel);border-radius:14px;padding:10px 12px 4px}
+.stage-view svg{display:block;width:100%;height:auto;max-height:46vh}
+.view-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:4px 4px 8px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+
+/* números principais */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kpi b{display:block;font-family:var(--head);font-size:clamp(30px,3.4vw,40px);font-weight:800;line-height:1}
+.kpi span{font-size:14px;color:var(--muted)}
+.kpi small{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.kpi .unit{font-size:.5em;font-weight:700;margin-left:3px;color:var(--muted)}
+.kpi.ok b{color:var(--ok)}.kpi.atencao b{color:var(--warn)}.kpi.perigo b{color:var(--bad)}
+
+/* medidor de estabilidade */
+.gauge{position:relative;height:12px;border-radius:6px;margin:10px 0 18px;background:linear-gradient(90deg,var(--bad) 0 25%,var(--warn) 25% 32.5%,var(--ok) 32.5% 75%,var(--warn) 75% 100%)}
+.gauge i{position:absolute;top:-5px;width:4px;height:22px;background:var(--ink);border-radius:2px;transform:translateX(-2px)}
+.gauge em{position:absolute;top:15px;font-size:12px;color:var(--muted);font-style:normal;transform:translateX(-50%)}
+
+/* formulário */
+details.sec{border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin-bottom:10px}
+details.sec>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+details.sec[open]>summary::after{transform:rotate(-135deg)}
+details.sec .body{padding:2px 14px 14px}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--panel);color:var(--muted)}
+.swatch{width:12px;height:12px;border-radius:50%;border:1px solid var(--muted);flex:none}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}
+.f{display:flex;flex-direction:column;gap:4px}
+.f label{font-size:13.5px;color:var(--muted);font-weight:600;display:flex;gap:4px;align-items:center}
+.f .in{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--field);min-height:42px}
+.f .in:focus-within{outline:3px solid var(--focus);outline-offset:1px}
+.f input,.f select{border:0;background:transparent;font-size:16px;padding:8px 10px;width:100%;min-height:40px;outline:none}
+.f .u{padding-right:10px;color:var(--muted);font-size:14px;white-space:nowrap}
+.f input[type=color]{padding:3px;height:40px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--accent)}
+.sub{margin:14px 0 8px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+.sub:first-child{margin-top:4px}
+.masses .mrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end;margin-bottom:8px}
+.help{cursor:help;color:var(--muted);border:1px solid var(--line);border-radius:50%;width:17px;height:17px;display:inline-grid;place-items:center;font-size:11px;font-weight:700}
+.hint{font-size:13.5px;color:var(--muted);margin:6px 0 0}
+
+/* alertas */
+.alerts{display:grid;gap:8px}
+.al{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;padding:10px 12px;border-radius:9px;background:var(--panel)}
+.al::before{content:"";width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--info)}
+.al.perigo::before{background:var(--bad)}.al.atencao::before{background:var(--warn)}.al.ok::before{background:var(--ok)}
+.al p{margin:0}.al small{display:block;margin-top:2px}
+.al .tag{font-size:12px;font-weight:700;color:var(--muted);text-transform:none}
+
+/* tabelas */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--muted);font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sel td{background:color-mix(in srgb,var(--duck) 22%,transparent)}
+tbody tr[data-part]{cursor:pointer}
+.scroll{overflow-x:auto}
+.yes{color:var(--ok);font-weight:700}.no{color:var(--bad);font-weight:700}
+
+/* gráficos */
+.chart{width:100%;height:320px;display:block}
+.chart text{fill:var(--muted);font-size:12px}
+.chart .grid line{stroke:var(--line)}
+.chart .axis{stroke:var(--muted)}
+.series-picks{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.pick{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;min-height:36px;cursor:pointer;font-weight:600;font-size:14px}
+.pick[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 8px;border-radius:7px;white-space:nowrap;transform:translate(-50%,-115%);display:none}
+.chartbox{position:relative}
+
+/* 3D */
+.viewer{position:relative;background:var(--panel);border-radius:14px;overflow:hidden;touch-action:none}
+.viewer canvas{display:block;width:100%;height:420px;cursor:grab}
+.viewer .ov{position:absolute;left:12px;top:10px;font-size:14px;color:var(--muted);pointer-events:none}
+
+/* motor */
+.mlist{display:grid;gap:8px}
+.mcard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);cursor:pointer;text-align:left}
+.mcard[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.mcard b{font-family:var(--head);font-size:22px}
+.cls{font-family:var(--head);font-weight:800;font-size:clamp(44px,6vw,64px);line-height:.9;color:var(--accent)}
+
+.note{border-left:4px solid var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);padding:10px 12px;border-radius:0 9px 9px 0;font-size:14.5px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:50;display:none;max-width:90vw}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:20px;max-width:min(680px,94vw)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+.tpl{display:grid;gap:10px;margin:14px 0}
+.tpl button{text-align:left;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer}
+.tpl button b{display:block;font-size:17px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-family:var(--head)}
+.prose{max-width:820px}
+.prose p,.prose li{max-width:72ch}
+dl.gl{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:8px 16px}
+dl.gl dt{font-weight:700}dl.gl dd{margin:0}
+@media(max-width:600px){dl.gl{grid-template-columns:minmax(0,1fr)}dl.gl dd{margin-bottom:8px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}.bar{padding:8px 12px}.actions .lbl{display:none}main{padding:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{header,.actions,.view-tools,nav{display:none}section.view{display:block!important}}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand" aria-label="Duck Rocket">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M27 6c5 4 7 11 5 19l-5 7H13l-5-7c-2-8 0-15 5-19 4-3 10-3 14 0z" fill="#ff4a1c"/>
+        <circle cx="20" cy="17" r="7.5" fill="#ffc21a"/>
+        <path d="M26 17.5l6 1.6-6 1.8z" fill="#ff8a00"/>
+        <circle cx="22" cy="15.5" r="1.4" fill="#141414"/>
+        <path d="M13 32l-4 5h8zM27 32l4 5h-8z" fill="#141414"/>
+        <path d="M17 33h6l-3 6z" fill="#ffc21a"/>
+      </svg>
+      Duck Rocket
+    </div>
+    <input id="pname" class="pname" aria-label="Nome do projeto" maxlength="80">
+    <div class="actions">
+      <button class="btn small" id="bNew" title="Novo projeto a partir de um modelo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Novo</span></button>
+      <button class="btn small" id="bOpen" title="Abrir arquivo .duck.json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="lbl">Abrir</span></button>
+      <button class="btn small" id="bSave" title="Salvar o projeto no computador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg><span class="lbl">Salvar</span></button>
+      <button class="btn small ghost" id="bUndo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
+      <button class="btn small ghost" id="bRedo" title="Refazer (Ctrl+Y)" aria-label="Refazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button>
+      <input type="file" id="fOpen" accept=".json,.duck,application/json" hidden>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Seções">
+    <a href="#projeto">Projeto</a>
+    <a href="#motor">Motor</a>
+    <a href="#simulacao">Simulação</a>
+    <a href="#impressao">Impressão 3D</a>
+    <a href="#ajuda">Ajuda</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ PROJETO ============ -->
+  <section class="view" id="v-projeto">
+    <div class="stage-view">
+      <div class="view-tools">
+        <div class="legend">
+          <span><i class="dot" style="background:var(--cg)"></i>CG: centro de gravidade</span>
+          <span><i class="dot" style="background:var(--cp)"></i>CP: centro de pressão</span>
+        </div>
+        <div class="row">
+          <label class="check" style="min-height:36px"><input type="checkbox" id="cut"> Ver por dentro</label>
+        </div>
+      </div>
+      <svg id="rocketSvg" role="img" aria-label="Desenho lateral do foguete"></svg>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="cols">
+      <div id="editor"></div>
+      <div class="grid">
+        <div class="card">
+          <div class="spread"><h3>Estabilidade por fase</h3><span class="chip">calibres = (CP − CG) ÷ diâmetro</span></div>
+          <div id="stabTable"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:10px">Alertas do projeto</h3>
+          <div class="alerts" id="alerts"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:6px">Massas</h3>
+          <div id="massTable" class="scroll"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MOTOR ============ -->
+  <section class="view" id="v-motor">
+    <div class="cols">
+      <div class="grid">
+        <div class="card">
+          <div class="spread"><h3>Biblioteca de motores</h3>
+            <div class="row"><button class="btn small" id="mImport">Importar .eng</button><input type="file" id="fEng" accept=".eng,.txt" hidden multiple></div></div>
+          <p class="hint">Motores deste projeto. Clique num motor para ver a curva e escolher onde usar.</p>
+          <div class="mlist" id="mlist" style="margin-top:10px"></div>
+        </div>
+        <div class="card" id="mSel"></div>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <div class="spread"><h3>Projetista de motor KNSU</h3><span class="chip">grãos BATES</span></div>
+          <p class="hint">Preencha as medidas do seu tubo e dos grãos. A curva de empuxo é calculada na hora.</p>
+          <div id="kForm" style="margin-top:10px"></div>
+        </div>
+        <div class="card" id="kRes"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SIMULAÇÃO ============ -->
+  <section class="view" id="v-simulacao">
+    <div class="card" style="margin-bottom:14px">
+      <div class="spread"><h3>Condições do lançamento</h3><span class="muted" id="simTime"></span></div>
+      <div class="fields" id="launchForm" style="margin-top:10px"></div>
+    </div>
+    <div class="kpis" id="simKpis"></div>
+    <div class="cols">
+      <div class="grid">
+        <div class="card">
+          <div class="series-picks" id="picks"></div>
+          <div class="chartbox"><svg class="chart" id="simChart"></svg><div class="tip" id="simTip"></div></div>
+        </div>
+        <div class="card">
+          <div class="spread"><h3>Trajetória</h3><button class="btn small primary" id="play">▶ Animar voo</button></div>
+          <div class="chartbox"><svg class="chart" id="trajSvg" style="height:380px"></svg></div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="card"><h3 style="margin-bottom:8px">Eventos do voo</h3><div id="events" class="scroll"></div></div>
+        <div class="card"><h3 style="margin-bottom:8px">Efeito do vento</h3><div id="windCmp" class="scroll"></div></div>
+        <div class="card"><h3 style="margin-bottom:10px">Alertas do voo</h3><div class="alerts" id="simAlerts"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ IMPRESSÃO ============ -->
+  <section class="view" id="v-impressao">
+    <div class="cols">
+      <div class="grid">
+        <div class="card">
+          <div class="spread"><h3>Impressora e folgas</h3></div>
+          <div class="fields" id="printForm" style="margin-top:10px"></div>
+          <p class="hint">Configuração recomendada no fatiador: camada 0,20 mm, <b>4 paredes</b>, preenchimento 25% giroide, <b>sem suporte</b>, brim de 5 mm nas peças com aletas e na coifa.</p>
+        </div>
+        <div class="card">
+          <div class="spread"><h3>Peças</h3><button class="btn primary" id="zipAll">Baixar todas (.zip)</button></div>
+          <div class="scroll" id="partsTable" style="margin-top:8px"></div>
+          <p class="hint" id="partsTotal"></p>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="viewer" id="viewer"><canvas id="cv3d" aria-label="Pré-visualização 3D da peça"></canvas><div class="ov" id="ov3d"></div></div>
+        <div class="card"><h3 style="margin-bottom:8px">Ordem de impressão</h3><ol class="steps" id="printOrder"></ol></div>
+        <div class="card"><h3 style="margin-bottom:8px">Ferragens e materiais</h3><div id="hardware"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ AJUDA ============ -->
+  <section class="view" id="v-ajuda">
+    <div class="prose">
+      <h2>Como usar o Duck Rocket</h2>
+      <ol class="steps" style="margin:16px 0 24px">
+        <li><div><b>Projeto:</b> ajuste coifa, estágios, aletas e paraquedas. O desenho, o CG, o CP e os alertas mudam na hora.</div></li>
+        <li><div><b>Motor:</b> escolha um motor da biblioteca, importe um arquivo <code>.eng</code> ou projete o seu motor KNSU.</div></li>
+        <li><div><b>Simulação:</b> veja apogeu, velocidades, a separação dos estágios e onde o foguete pousa com vento.</div></li>
+        <li><div><b>Impressão 3D:</b> baixe os STL de cada peça, já com encaixes e porta-motor, e siga a ordem de impressão.</div></li>
+        <li><div><b>Salvar:</b> o projeto fica guardado neste navegador. Use <b>Salvar</b> para ter o arquivo no computador.</div></li>
+      </ol>
+      <h3>O semáforo</h3>
+      <p><span style="color:var(--bad);font-weight:700">Vermelho</span>: não lance assim. <span style="color:var(--warn);font-weight:700">Amarelo</span>: funciona, mas com pouca margem. <span style="color:var(--ok);font-weight:700">Verde</span>: dentro do recomendado.</p>
+      <h3 style="margin-top:20px">Glossário</h3>
+      <dl class="gl" style="margin-top:10px">
+        <dt>CG</dt><dd>Centro de gravidade: o ponto de equilíbrio do foguete. Meça equilibrando o foguete pronto num dedo.</dd>
+        <dt>CP</dt><dd>Centro de pressão: onde o ar "empurra" o foguete. Tem que ficar atrás do CG.</dd>
+        <dt>Calibre (cal)</dt><dd>Distância entre CP e CG dividida pelo diâmetro. Entre 1,3 e 2 é o ideal. Abaixo de 1 é instável.</dd>
+        <dt>Apogeu</dt><dd>Altura máxima do voo. É quando o paraquedas abre.</dd>
+        <dt>Saída da vareta</dt><dd>Velocidade ao sair da guia de lançamento. Abaixo de 15 m/s as aletas ainda não seguram o foguete.</dd>
+        <dt>Kn</dt><dd>Área de queima do grão dividida pela área da garganta do bocal. Kn maior significa pressão e empuxo maiores.</dd>
+        <dt>Impulso total</dt><dd>Força × tempo do motor (N·s). Define a classe do motor: E = 20 a 40 N·s, F = 40 a 80 N·s.</dd>
+        <dt>Grão BATES</dt><dd>Cilindro de propelente com furo no meio, que queima por dentro e pelas pontas.</dd>
+        <dt>Ombro</dt><dd>Parte mais fina que entra no tubo vizinho para encaixar as peças.</dd>
+      </dl>
+      <h3 style="margin-top:22px">Como os cálculos são feitos</h3>
+      <ul>
+        <li>CP pelo método de Barrowman (coifa + aletas com interferência do corpo).</li>
+        <li>Arrasto: atrito de pele com rugosidade do acabamento, pressão nas aletas, base e guias de lançamento.</li>
+        <li>Voo: integração RK4 em 2D, atmosfera padrão, vento com perfil de camada-limite. Depois da vareta, o foguete aponta para o vento relativo.</li>
+        <li>Massas: volume exato de cada peça impressa × densidade do PLA, mais motores, eletrônica e lastro.</li>
+        <li>Motor: equilíbrio de pressão na câmara com taxa de queima por faixas de pressão (dados de Richard Nakka para KNSU, KNDX e KNSB).</li>
+      </ul>
+      <p>Comparação com o OpenRocket 23.09 no foguete de 2 estágios de exemplo, sem vento e com acabamento pintado: apogeu de 368 m contra 368 m, velocidade máxima de 83 m/s contra 84 m/s, CP a 463 mm contra 461 mm.</p>
+      <h3 style="margin-top:22px">Limites</h3>
+      <ul>
+        <li>Simulação para voos subsônicos (abaixo de Mach 0,8) com corpo de diâmetro único.</li>
+        <li>As curvas de motores caseiros são estimativas. Meça o empuxo em bancada e importe a curva real (.eng).</li>
+      </ul>
+      <div class="note" style="margin-top:18px"><b>Segurança e legalidade.</b> Motores de KNO₃ com açúcar podem explodir. Faça teste estático atrás de proteção, use ignição elétrica e fique a pelo menos 15 m. No Brasil, o nitrato de potássio pode ser produto controlado pelo Exército, e lançamentos precisam respeitar o espaço aéreo (DECEA/ANAC). Lance em campo aberto, com pouco vento, de preferência com um clube de foguetemodelismo.</div>
+      <p class="muted" style="margin-top:18px">Duck Rocket: projeto aberto, código próprio, sem dependências. Os arquivos <code>.eng</code> funcionam também no OpenRocket.</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlgNew">
+  <h3>Novo projeto</h3>
+  <p class="muted">Escolha um modelo para começar. O projeto atual continua salvo se você baixou o arquivo.</p>
+  <div class="tpl" id="tplList"></div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" id="dlgClose">Cancelar</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* ===== src/core/util.js ===== */
+/* Duck Rocket — utilidades compartilhadas (sem dependências) */
+(function (DR) {
+  'use strict';
+  const U = {};
+
+  U.G0 = 9.80665;
+  U.clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  U.lerp = (a, b, t) => a + (b - a) * t;
+  U.clone = (o) => JSON.parse(JSON.stringify(o));
+  U.uid = () => Math.random().toString(36).slice(2, 9);
+  U.sum = (arr, f = (x) => x) => arr.reduce((s, x) => s + f(x), 0);
+
+  /* Interpola linearmente numa tabela [[x,y],...] ordenada por x. Fora da faixa: extremos. */
+  U.interp = (tab, x) => {
+    if (!tab.length) return 0;
+    if (x <= tab[0][0]) return tab[0][1];
+    for (let i = 1; i < tab.length; i++) {
+      if (x <= tab[i][0]) {
+        const [x0, y0] = tab[i - 1], [x1, y1] = tab[i];
+        return x1 === x0 ? y1 : y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+      }
+    }
+    return tab[tab.length - 1][1];
+  };
+
+  /* Números no formato brasileiro */
+  U.fmt = (v, d = 0) => {
+    if (v === null || v === undefined || !isFinite(v)) return '—';
+    return Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  };
+
+  /* Atmosfera padrão (ISA) — h em m acima do nível do mar, deltaT em K em relação à ISA */
+  U.atmos = (h, deltaT = 0) => {
+    const hh = Math.max(-500, Math.min(h, 11000));
+    const Tisa = 288.15 - 0.0065 * hh;
+    const P = 101325 * Math.pow(Tisa / 288.15, 5.25588);
+    const T = Tisa + deltaT;
+    const rho = P / (287.05 * T);
+    const a = Math.sqrt(1.4 * 287.05 * T);
+    const mu = 1.458e-6 * Math.pow(T, 1.5) / (T + 110.4);
+    return { T, P, rho, a, mu };
+  };
+
+  DR.U = U;
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/core/motors.js ===== */
+/* Duck Rocket — motores: curva de empuxo, formato RASP (.eng), biblioteca */
+(function (DR) {
+  'use strict';
+  const U = DR.U;
+  const M = {};
+
+  /* Motor: { id, name, maker, D (mm), L (mm), prop (g), total (g), delays, curve: [[t(s), F(N)], ...], note } */
+
+  M.normalize = (m) => {
+    const c = (m.curve || []).filter((p) => isFinite(p[0]) && isFinite(p[1]) && p[0] > 0)
+      .sort((a, b) => a[0] - b[0]);
+    // garante que termina em zero
+    if (c.length && c[c.length - 1][1] !== 0) c.push([c[c.length - 1][0] + 0.02, 0]);
+    m.curve = c;
+    return m;
+  };
+
+  M.thrust = (m, t) => {
+    if (!m || t < 0) return 0;
+    const c = m.curve;
+    if (!c.length || t >= c[c.length - 1][0]) return 0;
+    return U.interp([[0, 0], ...c], t);
+  };
+
+  M.burnTime = (m) => (m && m.curve.length ? m.curve[m.curve.length - 1][0] : 0);
+
+  /* Impulso acumulado até t (N·s), integração trapezoidal exata da curva linear por partes */
+  M.impulseTo = (m, t) => {
+    if (!m) return 0;
+    const pts = [[0, 0], ...m.curve];
+    let I = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [t0, f0] = pts[i - 1], [t1, f1] = pts[i];
+      if (t <= t0) break;
+      const te = Math.min(t, t1);
+      const fe = f0 + (f1 - f0) * (te - t0) / (t1 - t0 || 1);
+      I += (f0 + fe) / 2 * (te - t0);
+    }
+    return I;
+  };
+
+  M.totalImpulse = (m) => M.impulseTo(m, Infinity);
+  M.maxThrust = (m) => (m ? Math.max(0, ...m.curve.map((p) => p[1])) : 0);
+  M.avgThrust = (m) => { const tb = M.burnTime(m); return tb > 0 ? M.totalImpulse(m) / tb : 0; };
+
+  /* massa do motor (g) no instante t: queima proporcional ao impulso */
+  M.massAt = (m, t) => {
+    if (!m) return 0;
+    const It = M.totalImpulse(m);
+    const f = It > 0 ? U.clamp(M.impulseTo(m, t) / It, 0, 1) : 0;
+    return m.total - m.prop * f;
+  };
+
+  M.classOf = (I) => {
+    const L = 'ABCDEFGHIJKLMNO';
+    if (I <= 0) return '—';
+    if (I <= 0.625) return '¼A';
+    if (I <= 1.25) return '½A';
+    let lim = 2.5;
+    for (let i = 0; i < L.length; i++) { if (I <= lim) return L[i]; lim *= 2; }
+    return 'O+';
+  };
+
+  M.designation = (m) => M.classOf(M.totalImpulse(m)) + Math.round(M.avgThrust(m));
+
+  /* ---------- RASP .eng ---------- */
+  M.parseEng = (text) => {
+    const out = [];
+    const lines = String(text).replace(/\r/g, '').split('\n');
+    let cur = null;
+    const notes = [];
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (line.startsWith(';')) {
+        if (cur && cur.curve.length) { out.push(M.normalize(cur)); cur = null; }
+        notes.push(line.replace(/^;+\s?/, ''));
+        continue;
+      }
+      const tok = line.split(/\s+/);
+      if (!cur && tok.length >= 7 && isNaN(parseFloat(tok[0]))) {
+        cur = {
+          id: U.uid(), name: tok[0], D: +tok[1], L: +tok[2], delays: tok[3],
+          prop: +tok[4] * 1000, total: +tok[5] * 1000, maker: tok.slice(6).join(' '),
+          curve: [], note: notes.join(' ').slice(0, 400), source: 'importado'
+        };
+        notes.length = 0;
+        continue;
+      }
+      if (cur && tok.length >= 2 && !isNaN(parseFloat(tok[0]))) {
+        cur.curve.push([parseFloat(tok[0]), parseFloat(tok[1])]);
+      } else if (cur && cur.curve.length) {
+        out.push(M.normalize(cur)); cur = null;
+      }
+    }
+    if (cur && cur.curve.length) out.push(M.normalize(cur));
+    return out.filter((m) => m.D > 0 && m.L > 0 && m.total > 0 && m.curve.length >= 2);
+  };
+
+  M.toEng = (m) => {
+    const name = (m.name || 'MOTOR').replace(/\s+/g, '_');
+    const maker = (m.maker || 'DIY').replace(/\s+/g, '_');
+    const lines = [
+      '; ' + (m.note || 'Motor gerado no Duck Rocket').replace(/\n/g, ' '),
+      '; Formato RASP: nome diametro(mm) comprimento(mm) atrasos massa_prop(kg) massa_total(kg) fabricante',
+      `${name} ${Math.round(m.D)} ${Math.round(m.L)} ${m.delays || 'P'} ${(m.prop / 1000).toFixed(4)} ${(m.total / 1000).toFixed(4)} ${maker}`
+    ];
+    // RASP aceita até ~32 pontos em alguns programas: reduz se necessário
+    let c = m.curve;
+    if (c.length > 32) {
+      const step = (c.length - 1) / 31;
+      const r = [];
+      for (let i = 0; i < 32; i++) r.push(c[Math.round(i * step)]);
+      c = r;
+    }
+    for (const [t, f] of c) lines.push(`   ${t.toFixed(3)} ${f.toFixed(2)}`);
+    lines.push(';');
+    return lines.join('\n') + '\n';
+  };
+
+  /* ---------- biblioteca inicial ---------- */
+  M.builtin = () => [
+    {
+      id: 'knsu-e28', name: 'E28-KNSU', maker: 'DIY-KNSU', D: 25, L: 160, delays: 'P', prop: 48, total: 95,
+      curve: [[0.05, 40], [0.10, 45], [0.20, 38], [0.40, 33], [0.70, 29], [1.00, 26], [1.20, 20], [1.30, 10], [1.40, 0]],
+      note: 'KNSU caseiro em tubo de papelão OD 25 × 160 mm. Curva ESTIMADA: substitua pela curva medida em bancada.', source: 'exemplo'
+    },
+    {
+      id: 'knsu-e21', name: 'E21-KNSU', maker: 'DIY-KNSU', D: 25, L: 110, delays: 'P', prop: 30, total: 62,
+      curve: [[0.05, 30], [0.10, 33], [0.20, 28], [0.40, 24], [0.70, 21], [0.95, 18], [1.10, 9], [1.20, 0]],
+      note: 'KNSU caseiro em tubo de papelão OD 25 × 110 mm. Curva ESTIMADA: substitua pela curva medida em bancada.', source: 'exemplo'
+    }
+  ];
+
+  DR.Motors = M;
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/core/knsu.js ===== */
+/* Duck Rocket — projetista de motor de propelente "candy" (KNSU, KNDX, KNSB)
+   Modelo de equilíbrio quase-estacionário para grãos BATES (cilindros com furo central).
+   Taxa de queima r = a · P^n  (r em mm/s, P em MPa absolutos), coeficientes de R. Nakka.
+   ESTIMATIVA EDUCATIVA: sempre valide com teste estático em bancada. */
+(function (DR) {
+  'use strict';
+  const U = DR.U;
+  const K = {};
+
+  K.PROPELLANTS = {
+    KNSU: {
+      name: 'KNSU (65% KNO₃ / 35% sacarose)', rho: 1.889, k: 1.1361, T: 1720, Mw: 39.86,
+      rate: [[0.103, 0.807, 10.708, 0.625], [0.807, 1.503, 8.763, -0.314], [1.503, 3.792, 7.852, -0.013],
+             [3.792, 7.033, 3.907, 0.535], [7.033, 10.67, 9.653, 0.064]]
+    },
+    KNDX: {
+      name: 'KNDX (65% KNO₃ / 35% dextrose)', rho: 1.879, k: 1.1308, T: 1710, Mw: 42.39,
+      rate: [[0.103, 0.779, 8.875, 0.619], [0.779, 2.572, 7.553, -0.009], [2.572, 5.930, 3.841, 0.688],
+             [5.930, 8.502, 17.20, -0.148], [8.502, 11.20, 4.775, 0.442]]
+    },
+    KNSB: {
+      name: 'KNSB (65% KNO₃ / 35% sorbitol)', rho: 1.841, k: 1.1361, T: 1600, Mw: 39.90,
+      rate: [[0.103, 11.0, 8.26, 0.319]]
+    }
+  };
+
+  K.rate = (prop, Pmpa) => {
+    const t = prop.rate;
+    let row = t[0];
+    for (const r of t) { if (Pmpa >= r[0]) row = r; }
+    if (Pmpa > t[t.length - 1][1]) row = t[t.length - 1];
+    return row[2] * Math.pow(Math.max(Pmpa, 0.101), row[3]); // mm/s
+  };
+
+  /* c* ideal (m/s) */
+  K.cstar = (prop) => {
+    const k = prop.k, R = 8314.46 / prop.Mw;
+    const G = Math.sqrt(k) * Math.pow(2 / (k + 1), (k + 1) / (2 * (k - 1)));
+    return Math.sqrt(R * prop.T) / G;
+  };
+
+  /* Mach de saída supersônico para razão de áreas eps */
+  K.exitMach = (eps, k) => {
+    if (eps <= 1.0001) return 1;
+    let lo = 1.0001, hi = 20;
+    const f = (M) => (1 / M) * Math.pow((2 / (k + 1)) * (1 + (k - 1) / 2 * M * M), (k + 1) / (2 * (k - 1))) - eps;
+    for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (f(mid) > 0) hi = mid; else lo = mid; }
+    return (lo + hi) / 2;
+  };
+
+  /* coeficiente de empuxo ideal com expansão para Pa */
+  K.thrustCoef = (Pc, Pa, eps, k) => {
+    if (Pc <= Pa * 1.2) return 0;
+    const Me = K.exitMach(eps, k);
+    const pr = Math.pow(1 + (k - 1) / 2 * Me * Me, -k / (k - 1)); // Pe/Pc
+    const Pe = pr * Pc;
+    const mom = Math.sqrt((2 * k * k / (k - 1)) * Math.pow(2 / (k + 1), (k + 1) / (k - 1)) * (1 - Math.pow(pr, (k - 1) / k)));
+    return Math.max(0, mom + (Pe - Pa) / Pc * eps);
+  };
+
+  K.defaults = () => ({
+    name: 'KNSU-novo', propellant: 'KNSU',
+    caseOD: 25, caseID: 19.5, caseL: 110, caseMass: 30,      // mm, mm, mm, g (tubo + bocal + tampas)
+    grains: 2, grainOD: 19, grainL: 34, core: 8, inhibitEnds: false,
+    throat: 5.5, exit: 12,                                  // mm
+    densityRatio: 0.92, effCstar: 0.90, effNozzle: 0.85,    // fração da densidade ideal e eficiências
+    Pa: 0.101325                                            // MPa ambiente
+  });
+
+  /* Simula a queima. Retorna curva, pressão, Kn e indicadores. */
+  K.simulate = (d) => {
+    const prop = K.PROPELLANTS[d.propellant] || K.PROPELLANTS.KNSU;
+    const errors = [];
+    const D = d.grainOD, d0 = d.core, L0 = d.grainL, n = Math.max(1, Math.round(d.grains));
+    if (!(D > 0 && L0 > 0 && n > 0)) errors.push('Dimensões do grão inválidas.');
+    if (!(d0 >= 0 && d0 < D)) errors.push('O furo do grão precisa ser menor que o diâmetro do grão.');
+    if (!(d.throat > 0)) errors.push('Garganta do bocal inválida.');
+    if (d.grainOD > d.caseID) errors.push('O grão é mais largo que o interior do tubo.');
+    if (n * L0 > d.caseL) errors.push('Os grãos não cabem no comprimento do tubo.');
+    if (errors.length) return { ok: false, errors };
+
+    const rhoP = prop.rho * 1000 * d.densityRatio;            // kg/m³
+    const cs = K.cstar(prop) * d.effCstar;                    // m/s
+    const At = Math.PI / 4 * (d.throat / 1000) ** 2;          // m²
+    const eps = Math.max(1, (d.exit / d.throat) ** 2);
+    const Pa = d.Pa * 1e6;
+    const kN = prop.k;
+
+    const grainVol = (x) => {               // volume (m³) de um grão após regressão x (mm)
+      const dd = d0 + 2 * x, L = d.inhibitEnds ? L0 : L0 - 2 * x;
+      if (dd >= D || L <= 0) return 0;
+      return Math.PI / 4 * (D * D - dd * dd) * L * 1e-9;
+    };
+    const burnArea = (x) => {               // área de queima total (m²)
+      const dd = d0 + 2 * x, L = d.inhibitEnds ? L0 : L0 - 2 * x;
+      if (dd >= D || L <= 0) return 0;
+      let A = Math.PI * dd * L;
+      if (!d.inhibitEnds) A += 2 * Math.PI / 4 * (D * D - dd * dd);
+      return A * 1e-6 * n;
+    };
+
+    const solveP = (Ab) => {                // equilíbrio: geração = vazão pelo bocal
+      const f = (P) => rhoP * Ab * K.rate(prop, P / 1e6) / 1000 - P * At / cs;
+      let lo = Pa, hi = 30e6;
+      if (f(lo) <= 0) return Pa;
+      for (let i = 0; i < 100; i++) { const mid = (lo + hi) / 2; if (f(mid) > 0) lo = mid; else hi = mid; }
+      return (lo + hi) / 2;
+    };
+
+    const web = d.inhibitEnds ? (D - d0) / 2 : Math.min((D - d0) / 2, L0 / 2);
+    const steps = 240;
+    const dx = web / steps;
+    const propMass = grainVol(0) * n * rhoP * 1000;           // g
+    const out = { t: [], F: [], P: [], Kn: [] };
+    let t = 0, I = 0, Pmax = 0, Fmax = 0, KnMax = 0, KnMin = Infinity;
+    const Kn0 = burnArea(0) / At;
+    const portRatio = (Math.PI / 4 * (d0 / 1000) ** 2) / At;
+    let maxFlux = 0;
+
+    for (let i = 0; i <= steps; i++) {
+      const x = Math.min(i * dx, web * 0.999);
+      const Ab = burnArea(x);
+      if (Ab <= 0) break;
+      const P = solveP(Ab);
+      const r = K.rate(prop, P / 1e6) / 1000;                  // m/s
+      const Cf = K.thrustCoef(P, Pa, eps, kN);
+      const F = Cf * P * At * d.effNozzle;
+      const Kn = Ab / At;
+      // fluxo de massa no fim do último grão (kg/m²/s)
+      const portA = Math.PI / 4 * ((d0 + 2 * x) / 1000) ** 2;
+      const mdot = rhoP * Ab * r;
+      if (portA > 0) maxFlux = Math.max(maxFlux, mdot / portA);
+      out.t.push(t); out.F.push(F); out.P.push(P / 1e6); out.Kn.push(Kn);
+      Pmax = Math.max(Pmax, P); Fmax = Math.max(Fmax, F); KnMax = Math.max(KnMax, Kn); KnMin = Math.min(KnMin, Kn);
+      if (i < steps) {
+        const dt = (dx / 1000) / r;
+        const Ab2 = burnArea(Math.min((i + 1) * dx, web * 0.999));
+        const P2 = Ab2 > 0 ? solveP(Ab2) : Pa;
+        const F2 = Ab2 > 0 ? K.thrustCoef(P2, Pa, eps, kN) * P2 * At * d.effNozzle : 0;
+        I += (F + F2) / 2 * dt;
+        t += dt;
+      }
+    }
+    // cauda: despressurização rápida (~60 ms)
+    const tail = 0.06, lastF = out.F[out.F.length - 1] || 0;
+    for (let j = 1; j <= 6; j++) {
+      const tt = t + tail * j / 6;
+      const ff = lastF * Math.exp(-4 * j / 6) * (1 - j / 6);
+      out.t.push(tt); out.F.push(ff); out.P.push(d.Pa + (out.P[out.P.length - 1] - d.Pa) * Math.exp(-4 * j / 6)); out.Kn.push(0);
+    }
+    I += lastF * tail * 0.25;
+    const burn = out.t[out.t.length - 1];
+
+    // curva compacta (até ~30 pontos) para o motor
+    const curve = [];
+    const N = 28;
+    for (let j = 1; j <= N; j++) {
+      const tt = burn * j / N;
+      curve.push([+tt.toFixed(4), +U.interp(out.t.map((v, i) => [v, out.F[i]]), tt).toFixed(3)]);
+    }
+    curve[curve.length - 1][1] = 0;
+
+    const warnings = [];
+    const Pm = Pmax / 1e6;
+    if (Pm > 4) warnings.push({ area: 'Motor', lvl: 'perigo', msg: `Pressão máxima de ${U.fmt(Pm, 1)} MPa: alta demais para um tubo de papelão. Aumente a garganta do bocal ou reduza o Kn.` });
+    else if (Pm > 2) warnings.push({ area: 'Motor', lvl: 'atencao', msg: `Pressão máxima de ${U.fmt(Pm, 1)} MPa: elevada para papelão. Faça teste estático atrás de proteção.` });
+    if (Pm < 0.35) warnings.push({ area: 'Motor', lvl: 'atencao', msg: 'Pressão muito baixa: a queima fica irregular e o empuxo fraco. Diminua a garganta ou aumente o Kn.' });
+    if (portRatio < 2) warnings.push({ area: 'Motor', lvl: 'atencao', msg: `Relação porta/garganta de ${U.fmt(portRatio, 1)} (ideal ≥ 2): risco de queima erosiva e pico de pressão. Aumente o furo do grão.` });
+    if (maxFlux > 900) warnings.push({ area: 'Motor', lvl: 'atencao', msg: `Fluxo de massa de ${U.fmt(maxFlux)} kg/m²·s: risco de queima erosiva.` });
+    if (d.exit < d.throat) warnings.push({ area: 'Motor', lvl: 'atencao', msg: 'A saída do bocal é menor que a garganta.' });
+    if (n * L0 > d.caseL - 10) warnings.push({ area: 'Motor', lvl: 'info', msg: 'Sobra menos de 10 mm no tubo para bocal e tampa.' });
+
+    const total = propMass + d.caseMass;
+    return {
+      ok: true, errors: [], warnings, series: out, curve,
+      burnTime: burn, impulse: I, Fmax, Favg: I / burn, Pmax: Pm, Kn0, KnMax, KnMin,
+      propMass, totalMass: total, isp: I / (propMass / 1000 * U.G0), portRatio, maxFlux,
+      cls: DR.Motors.classOf(I)
+    };
+  };
+
+  /* Constrói um objeto de motor da biblioteca a partir do projeto do motor */
+  K.toMotor = (d, res, id) => ({
+    id: id || 'knsu-' + U.uid(),
+    name: (d.name || (res.cls + Math.round(res.Favg) + '-' + d.propellant)).replace(/\s+/g, '-'),
+    maker: 'DIY-' + d.propellant, D: d.caseOD, L: d.caseL, delays: 'P',
+    prop: +res.propMass.toFixed(1), total: +res.totalMass.toFixed(1),
+    curve: res.curve.map((p) => p.slice()),
+    note: `Projetado no Duck Rocket: ${d.grains} grão(s) ${d.grainOD}×${d.grainL} mm, furo ${d.core} mm, garganta ${d.throat} mm. ESTIMATIVA: valide com teste estático.`,
+    source: 'projetado', design: U.clone(d)
+  });
+
+  DR.KNSU = K;
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/core/geometry.js ===== */
+/* Duck Rocket — geometria: posições, peças imprimíveis, massas e malhas STL.
+   Peças axissimétricas são descritas por polígonos no plano (r, u) e giradas em torno do eixo.
+   Aletas e guias são sólidos separados que se sobrepõem 0,6–0,8 mm ao tubo (o fatiador une tudo). */
+(function (DR) {
+  'use strict';
+  const U = DR.U;
+  const G = {};
+
+  /* ---------------- perfil da coifa ---------------- */
+  G.NOSE_SHAPES = {
+    ogiva: 'Ogiva tangente', cone: 'Cônica', eliptica: 'Elíptica', parabolica: 'Parabólica', haack: 'Von Kármán'
+  };
+  /* raio externo da coifa a uma distância x da ponta (0..L) */
+  G.noseRadius = (shape, L, R, x) => {
+    const t = U.clamp(x / L, 0, 1);
+    switch (shape) {
+      case 'cone': return R * t;
+      case 'eliptica': return R * Math.sqrt(Math.max(0, 1 - (1 - t) ** 2));
+      case 'parabolica': return R * (2 * t - t * t);
+      case 'haack': { const th = Math.acos(1 - 2 * t); return R / Math.sqrt(Math.PI) * Math.sqrt(Math.max(0, th - Math.sin(2 * th) / 2)); }
+      default: { // ogiva tangente
+        const rho = (R * R + L * L) / (2 * R);
+        const xx = L - x; // distância da base
+        return Math.max(0, Math.sqrt(Math.max(0, rho * rho - xx * xx)) + R - rho);
+      }
+    }
+  };
+  /* posição do CP da coifa (fração de L) — Barrowman */
+  G.noseCpFrac = { cone: 0.666, ogiva: 0.466, eliptica: 0.333, parabolica: 0.5, haack: 0.5 };
+
+  /* ---------------- dimensões derivadas ---------------- */
+  G.dims = (p, motorOf) => {
+    const b = p.body;
+    const R = b.D / 2, w = b.wall, Ri = R - w;
+    const Rc = (b.D - 2 * w - b.fit) / 2;          // acopladores e ombro da coifa
+    const Rs = Ri - b.stageFit / 2;                  // ombro do interestágio
+    const st = p.stages.map((s, i) => {
+      const m = motorOf(s.motorId);
+      const mD = m ? m.D : 25, mL = m ? m.L : 100;
+      const mi = (mD + p.print.foil + p.print.motorClear) / 2;
+      const mo = mi + w;
+      const Lm = mL + 4 + 1;                          // anel batente 4 mm + 1 mm de folga
+      const rStop = Math.min(mD * 0.36, mi - 2.5);         // furo do anel batente (passa os gases)
+      return { i, m, mD, mL, mi, mo, Lm, rStop };
+    });
+    // cavidade do interestágio (na traseira do estágio i, se houver estágio abaixo)
+    st.forEach((d, i) => {
+      const below = p.stages[i + 1];
+      d.cav = below ? below.shoulder + (Ri - d.mi) + 0.5 : 0;
+      d.mount0 = d.cav;                              // u da base do porta-motor (u medido da traseira)
+      d.mount1 = d.cav + d.Lm;
+    });
+    // posições no eixo (x a partir da ponta da coifa, em mm)
+    let x = p.nose.L;
+    const pos = p.stages.map((s, i) => {
+      const r = { xTop: x, xBot: x + s.L };
+      x += s.L;
+      const d = st[i];
+      r.motorAft = r.xBot - d.cav;                   // traseira do motor
+      r.motorFwd = r.motorAft - d.mL;
+      const f = s.fins;
+      r.finRootLE = r.xBot - f.offset - f.root;
+      return r;
+    });
+    return { R, w, Ri, Rc, Rs, st, pos, length: x };
+  };
+
+  /* ---------------- primitivas 2D ---------------- */
+  const rect = (r0, r1, u0, u1) => [[r0, u0], [r1, u0], [r1, u1], [r0, u1]];
+  /* anel com face inferior a 45° pendurado na parede externa (imprime sem suporte) */
+  const coneRing = (rIn, rOut, uTop, flat) => {
+    const dr = rOut - rIn;
+    return [[rOut, uTop - flat - dr], [rOut, uTop], [rIn, uTop], [rIn, uTop - flat]];
+  };
+
+  const ptInPoly = (poly, r, u) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > u) !== (yj > u) && r < (xj - xi) * (u - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const sdPoly = (poly, r, u) => {
+    let d = Infinity;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [ax, ay] = poly[j], [bx, by] = poly[i];
+      const ex = bx - ax, ey = by - ay, wx = r - ax, wy = u - ay;
+      const t = U.clamp((wx * ex + wy * ey) / (ex * ex + ey * ey || 1), 0, 1);
+      const dx = wx - ex * t, dy = wy - ey * t;
+      d = Math.min(d, dx * dx + dy * dy);
+    }
+    d = Math.sqrt(d);
+    return ptInPoly(poly, r, u) ? -d : d;
+  };
+  const bbox = (polys) => {
+    let r0 = Infinity, r1 = -Infinity, u0 = Infinity, u1 = -Infinity;
+    for (const p of polys) for (const [r, u] of p) { r0 = Math.min(r0, r); r1 = Math.max(r1, r); u0 = Math.min(u0, u); u1 = Math.max(u1, u); }
+    return { r0, r1, u0, u1 };
+  };
+
+  /* ---------------- peças ---------------- */
+  /* Cada peça: { id, name, stage, qty, polys:[...], extras:[{type:'fin'|'lug', ...}],
+                 xAt:(u)=>x (posição no foguete), printFlip, glue, note } */
+  G.parts = (p, motorOf) => {
+    const D = G.dims(p, motorOf);
+    const { R, w, Ri, Rc, Rs } = D;
+    const ph = p.print.h - 2;                         // altura útil da impressora
+    const parts = [];
+    const nose = p.nose;
+    const s0 = p.stages[0];
+
+    /* --- coifa (u = distância a partir da ponta; impressa com a ponta para cima) --- */
+    {
+      const N = 64, L = nose.L, sh = nose.shoulder;
+      const outer = [], inner = [];
+      for (let k = 0; k <= N; k++) {
+        const x = L * (1 - Math.cos(Math.PI / 2 * k / N)); // mais pontos perto da ponta
+        outer.push([G.noseRadius(nose.shape, L, R, x), x]);
+      }
+      let tipSolid = 0;
+      for (let k = N; k >= 0; k--) {
+        const x = outer[k][1], rIn = outer[k][0] - w;
+        if (rIn <= 0.6) { tipSolid = x; break; }
+        inner.push([rIn, x]);
+      }
+      const poly = [[0, 0], ...outer.slice(1), [R, L], [Rc, L], [Rc, L + sh], [Rc - w, L + sh], [Rc - w, L + 0.01],
+        ...inner.filter((q) => q[1] < L - 0.01).map((q) => [Math.min(q[0], Rc - w), q[1]]),
+        [0, Math.max(tipSolid, 1)]];
+      parts.push({
+        id: 'coifa', name: 'Coifa', stage: 0, qty: 1, polys: [poly], extras: [],
+        xAt: (u) => u, flip: true, color: nose.color || '#e8432f',
+        note: 'Ponta para cima. O lastro é colado na ponta, por dentro, antes de fechar com a tampa.'
+      });
+      const hole = 2.4;  // furo para olhal M4
+      parts.push({
+        id: 'tampa-coifa', name: 'Tampa da coifa', stage: 0, qty: 1,
+        polys: [rect(hole, Rc - w - 0.15, L + sh - 4, L + sh), rect(hole, Rc, L + sh, L + sh + 1.6)],
+        extras: [], xAt: (u) => u, flip: true, color: '#555',
+        note: 'Aba para baixo na mesa. Cola dentro do ombro da coifa. Furo central para olhal M4.'
+      });
+    }
+
+    /* --- corpo de cada estágio --- */
+    p.stages.forEach((s, i) => {
+      const d = D.st[i], P = D.pos[i];
+      const xAtAft = (u) => P.xBot - u;               // u a partir da traseira do estágio
+      const hasUpper = i > 0, hasLower = i < p.stages.length - 1;
+      const last = !hasLower;
+      const fins = s.fins;
+      const sName = s.name || `Estágio ${p.stages.length - i}`;
+
+      // limite superior da "seção de aletas/motor" (u)
+      let uFc;
+      if (hasUpper) uFc = s.L;                         // estágios inferiores: corpo inteiro numa peça
+      else {
+        const need = Math.max(d.mount1 + 2, fins.offset + fins.root + 3);
+        uFc = need;
+        if (s.avbay && s.avbay.on) {
+          const bandBot = s.L - s.avbay.pos - s.avbay.band;   // u da base da faixa
+          uFc = bandBot;                                       // peça de aletas termina na faixa da baia
+        }
+        uFc = Math.min(uFc, s.L);
+      }
+      // se a seção do motor for mais alta que a impressora, corta em tubo extra acima
+      let uFcPart = uFc;
+      if (!hasUpper && uFc > ph) uFcPart = Math.max(Math.max(d.mount1 + 2, fins.offset + fins.root + 3), Math.min(ph, uFc));
+
+      const polys = [rect(Ri, R, 0, uFcPart)];
+      // porta-motor
+      polys.push(rect(d.mi, d.mo, d.mount0, d.mount1));
+      // anel batente (topo do porta-motor, por dentro)
+      polys.push(coneRing(d.rStop, d.mi + 0.3, d.mount1, 3));
+      // anel dianteiro: da parede (ou do ombro) até o porta-motor
+      const wallAt = (u) => (hasUpper && u > s.L ? Rs - w : Ri);
+      polys.push(coneRing(d.mo - 0.3, wallAt(d.mount1) + 0.3, d.mount1, 3));
+      // anel traseiro
+      if (hasLower) polys.push(coneRing(d.mi, Ri + 0.3, d.mount0 + 5, 5));
+      else polys.push(rect(d.mi, Ri + 0.3, 0, 5));
+      // ombro do interestágio + poste que segura o motor de cima
+      if (hasUpper) {
+        const sh = s.shoulder;
+        polys.push(rect(Rs - w, Rs, s.L - 3, s.L + sh));
+        polys.push(coneRing(Rs - w, Ri + 0.3, s.L, 3));
+        const up = D.st[i - 1];
+        const postTop = s.L + up.cav - 0.6;
+        const rPostOut = Math.min(up.mi, up.mD / 2) - 0.4, rPostIn = d.rStop;
+        if (postTop > d.mount1 + 0.5 && rPostOut - rPostIn > 1.2) polys.push(rect(rPostIn, rPostOut, d.mount1 - 1, postTop));
+      }
+      const extras = [];
+      for (let k = 0; k < fins.n; k++) {
+        extras.push({ type: 'fin', ang: 2 * Math.PI * k / fins.n, f: fins, r0: R - w / 2, uAft: fins.offset });
+      }
+      if (s.lug) extras.push({ type: 'lug', ang: Math.PI / fins.n, rod: p.launch.rodD || 8, u0: 2, len: Math.min(30, uFcPart - 4), R });
+
+      parts.push({
+        id: `aletas-${i}`, name: `${sName}: aletas e motor`, stage: i, qty: 1, polys, extras,
+        xAt: xAtAft, flip: false, color: s.color || '#f2f2f2', main: true,
+        note: hasUpper
+          ? `Traseira para baixo. O ombro de ${s.shoulder} mm entra no estágio de cima e precisa soltar com o próprio peso.`
+          : 'Traseira para baixo, aletas apoiadas na mesa. Use brim de 5 mm.'
+      });
+      // retentor (só no estágio mais baixo: os de cima ficam presos pelo poste do estágio inferior)
+      if (last) {
+        const rIn = Math.max(d.mD * 0.4, 6), rOut = Ri - 0.4;
+        const rs = (d.mo + Ri) / 2;
+        parts.push({
+          id: `retentor-${i}`, name: `${sName}: retentor do motor`, stage: i, qty: 1,
+          polys: [rect(rIn, rOut, -3, -0.6), rect(rIn, rs - 0.8, -0.6, 0), rect(rs + 0.8, rOut, -0.6, 0)],
+          extras: [], xAt: xAtAft, flip: false, color: '#333',
+          note: `Fura 2 × 2,5 mm no sulco-guia (lados opostos), usa a peça como gabarito no anel traseiro e prende com 2 parafusos M3 × 8.`
+        });
+      }
+
+      // tubos acima da seção do motor (só no estágio de cima, que tem tubos e baia)
+      if (!hasUpper) {
+        const segs = [];        // [u0, u1, tipo]
+        let uA = uFcPart;
+        const bandBot = s.avbay && s.avbay.on ? s.L - s.avbay.pos - s.avbay.band : null;
+        const pushTubes = (a, b, label) => {
+          if (b - a < 0.5) return;
+          const n = Math.ceil((b - a) / ph);
+          for (let k = 0; k < n; k++) segs.push([a + (b - a) * k / n, a + (b - a) * (k + 1) / n, label]);
+        };
+        if (bandBot !== null) {
+          pushTubes(uA, bandBot, 'Tubo do motor');
+          uA = bandBot + s.avbay.band;
+          pushTubes(uA, s.L, 'Tubo do paraquedas');
+        } else pushTubes(uA, s.L, 'Tubo superior');
+        segs.forEach(([a, b, label], k) => {
+          parts.push({
+            id: `tubo-${i}-${k}`, name: `${sName}: ${label.toLowerCase()}${segs.filter((q) => q[2] === label).length > 1 ? ' ' + (k + 1) : ''}`,
+            stage: i, qty: 1, polys: [rect(Ri, R, a, b)], extras: [], xAt: xAtAft, flip: false, color: s.color || '#f2f2f2',
+            note: 'Tubo simples. Imprime em pé, sem suporte.'
+          });
+        });
+        // acopladores colados em cada emenda que não é a baia
+        const joints = [];
+        const allSegs = [[0, uFcPart, 'fc'], ...segs];
+        for (let k = 0; k < allSegs.length - 1; k++) {
+          const top = allSegs[k][1], nextBot = allSegs[k + 1][0];
+          if (Math.abs(top - nextBot) < 0.01) joints.push(top);
+        }
+        joints.forEach((uj, k) => {
+          const h = 20;
+          parts.push({
+            id: `acoplador-${i}-${k}`, name: `${sName}: luva de emenda ${k + 1}`, stage: i, qty: 1,
+            polys: [rect(Rc - w, Rc, uj - h, uj + h)], extras: [], xAt: xAtAft, flip: false, color: '#999', glue: true,
+            note: 'Entra 20 mm em cada tubo. Esta emenda é colada com epóxi.'
+          });
+        });
+        // baia eletrônica
+        if (bandBot !== null) {
+          const av = s.avbay, uc = bandBot + av.band / 2, h = av.L / 2;
+          parts.push({
+            id: `baia-${i}`, name: 'Baia eletrônica', stage: i, qty: 1,
+            polys: [rect(Rc - w, Rc, uc - h, uc + h), rect(Rc - w, R, bandBot, bandBot + av.band)],
+            extras: [], xAt: xAtAft, flip: false, color: '#2b2b2b',
+            note: 'Metade entra no tubo de cima e metade no de baixo. Fure 3 × 2 mm na faixa (pressão do altímetro).'
+          });
+          const hole = 2.4;
+          parts.push({
+            id: `tampa-baia-${i}`, name: 'Tampa da baia', stage: i, qty: 2,
+            polys: [rect(hole, Rc - w - 0.15, uc + h - 4, uc + h), rect(hole, Rc, uc + h, uc + h + 1.6)],
+            extras: [], xAt: xAtAft, flip: true, color: '#555',
+            note: 'Imprima 2. Furo central para barra roscada M4 com olhal.'
+          });
+        }
+      }
+    });
+    return { parts, dims: D };
+  };
+
+  /* ---------------- volume e centroide ---------------- */
+  /* Rasteriza a união dos polígonos (célula h, mm) e soma 2πr·dA.  Retorna mm³ e u médio. */
+  G.revolveVolume = (polys, h = 0.1) => {
+    // por linhas: une os intervalos [r1, r2] de todos os polígonos e soma π(r2² − r1²)·h
+    const bb = bbox(polys);
+    let V = 0, Vu = 0;
+    const nu = Math.ceil((bb.u1 - bb.u0) / h);
+    for (let j = 0; j < nu; j++) {
+      const u = bb.u0 + (j + 0.5) * h;
+      const iv = [];
+      for (const poly of polys) {
+        const xs = [];
+        for (let i = 0, k = poly.length - 1; i < poly.length; k = i++) {
+          const [xi, yi] = poly[i], [xk, yk] = poly[k];
+          if ((yi > u) !== (yk > u)) xs.push((xk - xi) * (u - yi) / (yk - yi) + xi);
+        }
+        xs.sort((a, b) => a - b);
+        for (let q = 0; q + 1 < xs.length; q += 2) iv.push([Math.max(0, xs[q]), Math.max(0, xs[q + 1])]);
+      }
+      if (!iv.length) continue;
+      iv.sort((a, b) => a[0] - b[0]);
+      let [a, b] = iv[0], dv = 0;
+      for (let q = 1; q < iv.length; q++) {
+        if (iv[q][0] <= b) b = Math.max(b, iv[q][1]);
+        else { dv += Math.PI * (b * b - a * a) * h; [a, b] = iv[q]; }
+      }
+      dv += Math.PI * (b * b - a * a) * h;
+      V += dv; Vu += dv * u;
+    }
+    return { V, u: V > 0 ? Vu / V : 0 };
+  };
+
+  const finShape = (f) => {      // trapézio (u a partir da traseira da aleta, r a partir da raiz)
+    const LEroot = f.root, LEtip = f.root - f.sweep, TEtip = LEtip - f.tip;
+    return [[0, 0], [f.root, 0], [LEtip, f.span], [TEtip, f.span]];  // [u, h]
+  };
+  G.finArea = (f) => (f.root + f.tip) / 2 * f.span;
+  G.finCentroidU = (f) => {      // centroide em u (da traseira da raiz)
+    const pts = finShape(f);
+    let A = 0, cx = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length];
+      const c = x0 * y1 - x1 * y0; A += c; cx += (x0 + x1) * c;
+    }
+    return cx / (3 * A);
+  };
+
+  /* massa (g) e centroide (x, mm no foguete) de cada peça */
+  G.partMass = (part, body) => {
+    const rho = body.density / 1000 * body.fill / 100;   // g/mm³
+    const vr = G.revolveVolume(part.polys);
+    let m = vr.V * rho, mx = m * part.xAt(vr.u);
+    for (const e of part.extras) {
+      if (e.type === 'fin') {
+        const f = e.f, emb = 0.8;
+        const A = G.finArea(f) + f.root * emb;
+        const mm = A * f.t * rho;
+        m += mm; mx += mm * part.xAt(f.offset + G.finCentroidU(f));
+      } else if (e.type === 'lug') {
+        const ri = e.rod / 2 + 0.5, ro = ri + 1.4;
+        const mm = Math.PI * (ro * ro - ri * ri) * e.len * rho;
+        m += mm; mx += mm * part.xAt(e.u0 + e.len / 2);
+      }
+    }
+    return { m: m * part.qty, x: m > 0 ? mx / m : 0 };
+  };
+
+  /* ---------------- malhas ---------------- */
+  /* marching squares sobre o SDF da união; devolve laços fechados [[r,u],...] */
+  G.contours = (polys, h = 0.1) => {
+    const bb = bbox(polys);
+    // grade deslocada por uma fração irracional: nenhuma aresta cai exatamente sobre a grade
+    const r0 = Math.min(0, bb.r0) - 2 * h - 0.3183 * h, u0 = bb.u0 - 2 * h - 0.2718 * h;
+    const nr = Math.ceil((bb.r1 - r0) / h) + 3, nu = Math.ceil((bb.u1 - u0) / h) + 3;
+    const val = new Float64Array(nr * nu);
+    const pbb = polys.map((p) => bbox([p]));
+    // 1) dentro/fora por varredura de linhas (rápido e exato)
+    const ins = new Uint8Array(nr * nu);
+    for (let j = 0; j < nu; j++) {
+      const u = u0 + j * h;
+      for (const poly of polys) {
+        const xs = [];
+        for (let i = 0, k = poly.length - 1; i < poly.length; k = i++) {
+          const [xi, yi] = poly[i], [xk, yk] = poly[k];
+          if ((yi > u) !== (yk > u)) xs.push((xk - xi) * (u - yi) / (yk - yi) + xi);
+        }
+        xs.sort((a, b) => a - b);
+        for (let q = 0; q + 1 < xs.length; q += 2) {
+          const ka = Math.max(0, Math.ceil((xs[q] - r0) / h)), kb = Math.min(nr - 1, Math.floor((xs[q + 1] - r0) / h));
+          for (let k = ka; k <= kb; k++) ins[j * nr + k] = 1;
+        }
+      }
+    }
+    // 2) distância exata só nos pontos de fronteira (vizinho com estado diferente)
+    for (let j = 0; j < nu; j++) {
+      for (let k = 0; k < nr; k++) {
+        const id = j * nr + k, me = ins[id];
+        const border = (k > 0 && ins[id - 1] !== me) || (k < nr - 1 && ins[id + 1] !== me) ||
+          (j > 0 && ins[id - nr] !== me) || (j < nu - 1 && ins[id + nr] !== me) ||
+          (k > 0 && j > 0 && ins[id - nr - 1] !== me) || (k < nr - 1 && j < nu - 1 && ins[id + nr + 1] !== me) ||
+          (k > 0 && j < nu - 1 && ins[id + nr - 1] !== me) || (k < nr - 1 && j > 0 && ins[id - nr + 1] !== me);
+        if (!border) { val[id] = me ? -10 * h : 10 * h; continue; }
+        const r = r0 + k * h, u = u0 + j * h;
+        let dOut = Infinity, dIn = 0;
+        for (let q = 0; q < polys.length; q++) {
+          const b = pbb[q];
+          const ox = Math.max(b.r0 - r, 0, r - b.r1), oy = Math.max(b.u0 - u, 0, u - b.u1);
+          if (ox > 3 * h || oy > 3 * h) continue;
+          const sd = sdPoly(polys[q], r, u);
+          if (sd < 0) dIn = Math.max(dIn, -sd); else dOut = Math.min(dOut, sd);
+        }
+        // sinal vem da varredura (coerente entre vizinhos); módulo da distância exata
+        const mag = me ? Math.max(dIn, 1e-9) : Math.min(dOut, 10 * h);
+        val[id] = me ? -mag : Math.max(mag, 1e-9);
+      }
+    }
+    const V = (k, j) => val[j * nr + k];
+    const P = new Map();         // id da aresta -> ponto
+    const edgePt = (k, j, horiz) => {
+      const id = horiz ? `h${k},${j}` : `v${k},${j}`;
+      if (!P.has(id)) {
+        const a = V(k, j), b = horiz ? V(k + 1, j) : V(k, j + 1);
+        const t = a / (a - b);
+        const r = r0 + (k + (horiz ? t : 0)) * h, u = u0 + (j + (horiz ? 0 : t)) * h;
+        P.set(id, [r, u]);
+      }
+      return id;
+    };
+    const adj = new Map();
+    const link = (a, b) => {
+      if (!adj.has(a)) adj.set(a, []); if (!adj.has(b)) adj.set(b, []);
+      adj.get(a).push(b); adj.get(b).push(a);
+    };
+    for (let j = 0; j < nu - 1; j++) {
+      for (let k = 0; k < nr - 1; k++) {
+        const a = V(k, j) < 0, b = V(k + 1, j) < 0, c = V(k + 1, j + 1) < 0, dd = V(k, j + 1) < 0;
+        const code = (a ? 1 : 0) | (b ? 2 : 0) | (c ? 4 : 0) | (dd ? 8 : 0);
+        if (code === 0 || code === 15) continue;
+        const B = () => edgePt(k, j, true), Rr = () => edgePt(k + 1, j, false), T = () => edgePt(k, j + 1, true), L = () => edgePt(k, j, false);
+        switch (code) {
+          case 1: case 14: link(L(), B()); break;
+          case 2: case 13: link(B(), Rr()); break;
+          case 3: case 12: link(L(), Rr()); break;
+          case 4: case 11: link(T(), Rr()); break;
+          case 6: case 9: link(B(), T()); break;
+          case 7: case 8: link(L(), T()); break;
+          case 5: case 10: {
+            const center = (V(k, j) + V(k + 1, j) + V(k + 1, j + 1) + V(k, j + 1)) / 4 < 0;
+            if ((code === 5) === center) { link(L(), T()); link(B(), Rr()); } else { link(L(), B()); link(T(), Rr()); }
+            break;
+          }
+        }
+      }
+    }
+    // percorre os laços
+    const loops = [], seen = new Set();
+    for (const start of adj.keys()) {
+      if (seen.has(start)) continue;
+      const loop = [];
+      let prev = null, cur = start;
+      while (cur && !seen.has(cur)) {
+        seen.add(cur); loop.push(P.get(cur));
+        const nb = adj.get(cur);
+        const nxt = nb[0] !== prev ? nb[0] : nb[1];
+        prev = cur; cur = nxt;
+      }
+      if (loop.length >= 3) loops.push(loop);
+    }
+    return loops.map((l) => simplify(l, h * 0.08)).map((l) => l.map(([r, u]) => [Math.max(0, r), u]));
+  };
+
+  /* Douglas–Peucker para laço fechado */
+  const simplify = (pts, tol) => {
+    if (pts.length < 8) return pts;
+    const dp = (a, b, out) => {
+      let md = -1, mi = -1;
+      const [ax, ay] = pts[a], [bx, by] = pts[b];
+      const ex = bx - ax, ey = by - ay, L2 = ex * ex + ey * ey || 1e-12;
+      for (let i = a + 1; i < b; i++) {
+        const wx = pts[i][0] - ax, wy = pts[i][1] - ay;
+        const t = U.clamp((wx * ex + wy * ey) / L2, 0, 1);
+        const d = Math.hypot(wx - ex * t, wy - ey * t);
+        if (d > md) { md = d; mi = i; }
+      }
+      if (md > tol) { dp(a, mi, out); out.push(pts[mi]); dp(mi, b, out); }
+    };
+    // divide no ponto mais distante do primeiro
+    let far = 0, fd = -1;
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]); if (d > fd) { fd = d; far = i; } }
+    const loopPts = pts.concat([pts[0]]);
+    const out1 = [loopPts[0]];
+    const ptsBak = pts;
+    // primeira metade
+    pts = loopPts;
+    dp(0, far, out1); out1.push(loopPts[far]);
+    dp(far, loopPts.length - 1, out1);
+    pts = ptsBak;
+    return out1;
+  };
+
+  const loopArea = (l) => { let a = 0; for (let i = 0; i < l.length; i++) { const [x0, y0] = l[i], [x1, y1] = l[(i + 1) % l.length]; a += x0 * y1 - x1 * y0; } return a / 2; };
+
+  /* gira laços em torno do eixo; z = u (ou -u se flip). Retorna array de triângulos [x,y,z]*3 */
+  G.revolveMesh = (loops, seg = 128) => {
+    // orienta: profundidade par = anti-horário, ímpar = horário
+    const oriented = loops.map((l) => {
+      const [pr, pu] = l[0];
+      let depth = 0;
+      for (const o of loops) if (o !== l && ptInPoly(o, pr, pu)) depth++;
+      const ccw = loopArea(l) > 0;
+      const want = depth % 2 === 0;
+      return ccw === want ? l : l.slice().reverse();
+    });
+    const tris = [];
+    const cs = [], sn = [];
+    for (let s = 0; s <= seg; s++) { const a = 2 * Math.PI * (s % seg) / seg; cs.push(Math.cos(a)); sn.push(Math.sin(a)); }
+    const P = (r, u, s) => [r * cs[s], r * sn[s], u];
+    for (const l of oriented) {
+      for (let i = 0; i < l.length; i++) {
+        const A = l[i], B = l[(i + 1) % l.length];
+        if (A[0] === 0 && B[0] === 0) continue;
+        for (let s = 0; s < seg; s++) {
+          const A0 = P(A[0], A[1], s), A1 = P(A[0], A[1], s + 1), B0 = P(B[0], B[1], s), B1 = P(B[0], B[1], s + 1);
+          if (B[0] > 0) tris.push([A0, B1, B0]);
+          if (A[0] > 0) tris.push([A0, A1, B1]);
+        }
+      }
+    }
+    return tris;
+  };
+
+  /* prisma de aleta: plano (u, h) → 3D girado pelo ângulo */
+  const finMesh = (e) => {
+    const f = e.f, emb = 0.8;
+    const sh = finShape(f).map(([uu, hh]) => [uu + e.uAft, hh]);
+    // estende a raiz para dentro da parede
+    const pts = [[sh[0][0], -emb], [sh[1][0], -emb], sh[2], sh[3]];
+    const t2 = f.t / 2, c = Math.cos(e.ang), s = Math.sin(e.ang);
+    const to3 = ([uu, hh], side) => {
+      const r = e.r0 + hh, y = side * t2;
+      return [r * c - y * s, r * s + y * c, uu];
+    };
+    const top = pts.map((q) => to3(q, 1)), bot = pts.map((q) => to3(q, -1));
+    return prism(top, bot);
+  };
+  /* prisma a partir de duas faces paralelas (mesma ordem) */
+  const prism = (top, bot) => {
+    const n = top.length, tris = [];
+    for (let i = 1; i < n - 1; i++) { tris.push([top[0], top[i], top[i + 1]]); tris.push([bot[0], bot[i + 1], bot[i]]); }
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      tris.push([top[i], bot[i], bot[j]]); tris.push([top[i], bot[j], top[j]]);
+    }
+    // corrige orientação pelo volume
+    return orientOutward(tris);
+  };
+  const signedVol = (tris) => { let v = 0; for (const [a, b, c] of tris) v += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6; return v; };
+  const orientOutward = (tris) => (signedVol(tris) < 0 ? tris.map(([a, b, c]) => [a, c, b]) : tris);
+  G.signedVolume = signedVol;
+
+  const lugMesh = (e) => {
+    const ri = e.rod / 2 + 0.5, ro = ri + 1.4;
+    const rc = e.R + ro - 0.7;
+    const loops = [[[ri, e.u0], [ro, e.u0], [ro, e.u0 + e.len], [ri, e.u0 + e.len]]];
+    const t = G.revolveMesh(loops, 32);
+    const c = Math.cos(e.ang), s = Math.sin(e.ang);
+    return t.map((tri) => tri.map(([x, y, z]) => [x + rc * c, y + rc * s, z]));
+  };
+
+  /* malha completa de uma peça, já na orientação de impressão (z ≥ 0) */
+  G.partMesh = (part, opt = {}) => {
+    const h = opt.res || 0.1, seg = opt.seg || 144;
+    let tris = G.revolveMesh(G.contours(part.polys, h), seg);
+    for (const e of part.extras) tris = tris.concat(e.type === 'fin' ? finMesh(e) : lugMesh(e));
+    if (part.flip) tris = tris.map(([a, b, c]) => [[a[0], -a[1], -a[2]], [b[0], -b[1], -b[2]], [c[0], -c[1], -c[2]]]);
+    let zmin = Infinity;
+    for (const t of tris) for (const v of t) zmin = Math.min(zmin, v[2]);
+    tris = tris.map((t) => t.map(([x, y, z]) => [x, y, z - zmin]));
+    return tris;
+  };
+
+  G.meshBounds = (tris) => {
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (const t of tris) for (const v of t) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], v[k]); mx[k] = Math.max(mx[k], v[k]); }
+    return { min: mn, max: mx, size: mx.map((v, k) => v - mn[k]) };
+  };
+
+  /* tamanho de impressão rápido (sem malha): diâmetro máximo e altura */
+  G.partEnvelope = (part) => {
+    const bb = bbox(part.polys);
+    let rMax = bb.r1, u0 = bb.u0, u1 = bb.u1;
+    let extent = 2 * rMax, ext2 = 2 * rMax;
+    const fins = part.extras.filter((e) => e.type === 'fin');
+    if (fins.length) {
+      const f = fins[0].f, n = fins.length, reach = fins[0].r0 + f.span;
+      // caixa envolvente das aletas
+      let xs = [], ys = [];
+      for (let k = 0; k < n; k++) { const a = 2 * Math.PI * k / n; xs.push(reach * Math.cos(a)); ys.push(reach * Math.sin(a)); }
+      xs.push(rMax, -rMax); ys.push(rMax, -rMax);
+      extent = Math.max(...xs) - Math.min(...xs); ext2 = Math.max(...ys) - Math.min(...ys);
+      u0 = Math.min(u0, fins[0].uAft); u1 = Math.max(u1, fins[0].uAft + f.root);
+    }
+    return { w: extent, d: ext2, h: u1 - u0 };
+  };
+
+  /* ---------------- STL binário ---------------- */
+  G.toSTL = (tris, name = 'duck-rocket') => {
+    const buf = new ArrayBuffer(84 + tris.length * 50);
+    const dv = new DataView(buf);
+    const hdr = ('Duck Rocket STL ' + name).slice(0, 79);
+    for (let i = 0; i < hdr.length; i++) dv.setUint8(i, hdr.charCodeAt(i) & 0x7f);
+    dv.setUint32(80, tris.length, true);
+    let o = 84;
+    for (const [a, b, c] of tris) {
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+      const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      for (const v of [nx, ny, nz]) { dv.setFloat32(o, v, true); o += 4; }
+      for (const p of [a, b, c]) for (const v of p) { dv.setFloat32(o, v, true); o += 4; }
+      dv.setUint16(o, 0, true); o += 2;
+    }
+    return new Uint8Array(buf);
+  };
+
+  G._internal = { rect, coneRing, ptInPoly, sdPoly, simplify, loopArea, finShape };
+  DR.Geo = G;
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/core/project.js ===== */
+/* Duck Rocket — modelo de projeto, modelos prontos e migração de arquivos */
+(function (DR) {
+  'use strict';
+  const U = DR.U;
+  const P = {};
+  P.VERSION = 1;
+
+  P.PRINTERS = {
+    a1mini: { name: 'Bambu Lab A1 mini', w: 180, d: 180, h: 180 },
+    a1: { name: 'Bambu Lab A1', w: 256, d: 256, h: 256 },
+    p1s: { name: 'Bambu Lab P1S / X1C', w: 256, d: 256, h: 256 },
+    ender3: { name: 'Ender 3 (V2 / S1)', w: 220, d: 220, h: 250 },
+    mk4: { name: 'Prusa MK4', w: 250, d: 210, h: 220 },
+    custom: { name: 'Personalizada', w: 200, d: 200, h: 200 }
+  };
+
+  P.FINISH = {
+    impresso: { name: 'Impresso, sem lixar', rough: 150 },
+    lixado: { name: 'Lixado', rough: 60 },
+    pintado: { name: 'Lixado e pintado', rough: 20 }
+  };
+
+  P.FIN_PROFILES = {
+    quadrado: 'Reto (como sai da impressora)',
+    arredondado: 'Borda de ataque arredondada',
+    aerofolio: 'Aerofólio (bordas afinadas)'
+  };
+
+  const stage = (o) => Object.assign({
+    id: U.uid(), name: 'Estágio', L: 200, motorId: null, ignitionDelay: 0, shoulder: 24, lug: true, color: '#f4f4f2',
+    fins: { n: 3, root: 80, tip: 35, span: 50, sweep: 45, t: 3, profile: 'arredondado', offset: 0 },
+    avbay: { on: false, pos: 150, L: 60, band: 10 },
+    chute: { on: false, D: 450, cd: 0.8, mass: 20, pos: 60, deploy: 'apogeu', delay: 0, alt: 150 },
+    masses: []
+  }, o);
+
+  P.templates = {
+    duck2: {
+      title: 'Foguete de 2 estágios KNSU',
+      desc: 'O seu projeto: PLA na A1 mini, motores KNSU em tubo de papelão de 25 mm.',
+      make: () => ({
+        version: P.VERSION, name: 'Foguete 2 estágios KNSU',
+        body: { D: 50, wall: 1.6, fit: 0.4, stageFit: 0.8, finish: 'impresso', density: 1.24, fill: 100 },
+        nose: { shape: 'ogiva', L: 130, shoulder: 30, ballast: 20, color: '#e8432f' },
+        stages: [
+          stage({
+            name: 'Estágio 2 (sustentador)', L: 355, motorId: 'knsu-e21', color: '#f4f4f2',
+            fins: { n: 3, root: 90, tip: 40, span: 55, sweep: 50, t: 3, profile: 'arredondado', offset: 0 },
+            avbay: { on: true, pos: 170, L: 60, band: 10 },
+            chute: { on: true, D: 500, cd: 0.8, mass: 22, pos: 70, deploy: 'apogeu', delay: 0, alt: 150 },
+            masses: [
+              { id: U.uid(), name: 'Altímetro / timer e bateria', g: 35, pos: 175 },
+              { id: U.uid(), name: 'Olhais, barra roscada e porcas', g: 15, pos: 145 },
+              { id: U.uid(), name: 'Cordão de choque e manta', g: 12, pos: 110 }
+            ]
+          }),
+          stage({
+            name: 'Estágio 1 (booster)', L: 140, motorId: 'knsu-e28', shoulder: 24, color: '#f4f4f2',
+            fins: { n: 3, root: 100, tip: 50, span: 60, sweep: 50, t: 3, profile: 'arredondado', offset: 0 },
+            masses: [{ id: U.uid(), name: 'Parafusos do retentor', g: 4, pos: 135 }]
+          })
+        ],
+        motors: DR.Motors.builtin(),
+        launch: { rod: 2, rodD: 8, angle: 5, wind: 0, alt: 0, temp: 20 },
+        print: { printer: 'a1mini', w: 180, d: 180, h: 180, foil: 0.2, motorClear: 0.6 }
+      })
+    },
+    simples: {
+      title: 'Foguete de 1 estágio',
+      desc: 'Ponto de partida para o primeiro voo: um motor KNSU de 25 × 110 mm e paraquedas.',
+      make: () => ({
+        version: P.VERSION, name: 'Meu primeiro foguete',
+        body: { D: 50, wall: 1.6, fit: 0.4, stageFit: 0.8, finish: 'impresso', density: 1.24, fill: 100 },
+        nose: { shape: 'ogiva', L: 130, shoulder: 30, ballast: 25, color: '#e8432f' },
+        stages: [
+          stage({
+            name: 'Foguete', L: 350, motorId: 'knsu-e21',
+            fins: { n: 4, root: 90, tip: 40, span: 55, sweep: 50, t: 3, profile: 'arredondado', offset: 0 },
+            avbay: { on: true, pos: 170, L: 60, band: 10 },
+            chute: { on: true, D: 550, cd: 0.8, mass: 24, pos: 70, deploy: 'apogeu', delay: 0, alt: 150 },
+            masses: [
+              { id: U.uid(), name: 'Altímetro / timer e bateria', g: 35, pos: 175 },
+              { id: U.uid(), name: 'Olhais e ferragens', g: 15, pos: 145 },
+              { id: U.uid(), name: 'Cordão de choque e manta', g: 12, pos: 110 }
+            ]
+          })
+        ],
+        motors: DR.Motors.builtin(),
+        launch: { rod: 2, rodD: 8, angle: 5, wind: 0, alt: 0, temp: 20 },
+        print: { printer: 'a1mini', w: 180, d: 180, h: 180, foil: 0.2, motorClear: 0.6 }
+      })
+    }
+  };
+
+  P.newStage = (proj) => {
+    // novo booster: copia aletas um pouco maiores do estágio de baixo
+    const last = proj.stages[proj.stages.length - 1];
+    const s = stage({ name: 'Novo booster', L: 140, motorId: last.motorId, shoulder: 24 });
+    s.fins = Object.assign({}, last.fins, { root: last.fins.root + 10, tip: last.fins.tip + 10, span: last.fins.span + 5, sweep: last.fins.sweep });
+    s.fins.sweep = Math.max(0, s.fins.root - s.fins.tip);
+    return s;
+  };
+
+  /* Completa campos faltantes (arquivos antigos ou editados à mão) */
+  P.normalize = (raw) => {
+    const base = P.templates.duck2.make();
+    const p = Object.assign({}, base, raw || {});
+    p.body = Object.assign({}, base.body, p.body);
+    p.nose = Object.assign({}, base.nose, p.nose);
+    p.launch = Object.assign({}, base.launch, p.launch);
+    p.print = Object.assign({}, base.print, p.print);
+    if (!Array.isArray(p.stages) || !p.stages.length) p.stages = base.stages;
+    p.stages = p.stages.map((s) => {
+      const d = stage({});
+      const o = Object.assign(d, s);
+      o.fins = Object.assign({}, d.fins, s.fins);
+      o.avbay = Object.assign({}, d.avbay, s.avbay);
+      o.chute = Object.assign({}, d.chute, s.chute);
+      o.masses = Array.isArray(s.masses) ? s.masses.map((m) => Object.assign({ id: U.uid(), name: 'Massa', g: 0, pos: 0 }, m)) : [];
+      if (!o.id) o.id = U.uid();
+      return o;
+    });
+    if (!Array.isArray(p.motors)) p.motors = DR.Motors.builtin();
+    p.motors = p.motors.map((m) => DR.Motors.normalize(Object.assign({}, m)));
+    p.version = P.VERSION;
+    return p;
+  };
+
+  P.motorOf = (proj) => (id) => proj.motors.find((m) => m.id === id) || null;
+
+  DR.Project = P;
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/core/aero.js ===== */
+/* Duck Rocket — aerodinâmica: CP (Barrowman), massas/CG por configuração e arrasto.
+   Configuração k = estágios 0..k ainda presos (0 = só o estágio de cima). */
+(function (DR) {
+  'use strict';
+  const U = DR.U, G = DR.Geo;
+  const A = {};
+
+  /* --------- modelo físico (cacheado por versão do projeto) --------- */
+  A.build = (proj) => {
+    const motorOf = DR.Project.motorOf(proj);
+    const { parts, dims } = G.parts(proj, motorOf);
+    const D = dims;
+    const n = proj.stages.length;
+    const stageParts = proj.stages.map(() => []);
+    const items = [];      // massas pontuais por estágio (exceto motor)
+    for (const p of parts) {
+      const m = G.partMass(p, proj.body);
+      stageParts[p.stage].push({ name: p.name, m: m.m, x: m.x, part: p });
+    }
+    proj.stages.forEach((s, i) => {
+      const P = D.pos[i];
+      for (const it of s.masses) items.push({ stage: i, name: it.name, m: +it.g || 0, x: P.xTop + (+it.pos || 0) });
+      if (s.chute && s.chute.on) items.push({ stage: i, name: 'Paraquedas', m: +s.chute.mass || 0, x: P.xTop + (+s.chute.pos || 0) });
+    });
+    if (proj.nose.ballast > 0) items.push({ stage: 0, name: 'Lastro da coifa', m: +proj.nose.ballast, x: proj.nose.L * 0.42 });
+    const stageMass = proj.stages.map((s, i) => {
+      const list = stageParts[i].concat(items.filter((it) => it.stage === i));
+      const m = U.sum(list, (q) => q.m);
+      const x = m > 0 ? U.sum(list, (q) => q.m * q.x) / m : 0;
+      return { m, x, list };
+    });
+    return { proj, parts, dims: D, stageMass, motorOf, n };
+  };
+
+  /* motor de um estágio (objeto) e sua posição central */
+  A.motorInfo = (M, i) => {
+    const s = M.proj.stages[i], m = M.motorOf(s.motorId);
+    const P = M.dims.pos[i];
+    return { m, xc: m ? P.motorAft - m.L / 2 : P.xBot };
+  };
+
+  /* massa e CG de uma configuração (estágios 0..k). tMotor[i] = tempo desde a ignição do motor i (null = cheio) */
+  A.massCG = (M, k, tMotor) => {
+    let m = 0, mx = 0;
+    for (let i = 0; i <= k; i++) {
+      const sm = M.stageMass[i];
+      m += sm.m; mx += sm.m * sm.x;
+      const mi = A.motorInfo(M, i);
+      if (mi.m) {
+        const t = tMotor ? tMotor[i] : null;
+        const mm = t === null || t === undefined ? mi.m.total : DR.Motors.massAt(mi.m, t);
+        m += mm; mx += mm * mi.xc;
+      }
+    }
+    return { m, x: m > 0 ? mx / m : 0 };
+  };
+
+  /* --------- CP pelo método de Barrowman --------- */
+  A.finCNa = (f, R, Mach = 0) => {
+    const s = f.span, cr = f.root, ct = f.tip, d = 2 * R;
+    const xt = f.sweep;
+    const lm = Math.sqrt(s * s + (xt + ct / 2 - cr / 2) ** 2);
+    const base = (4 * f.n * (s / d) ** 2) / (1 + Math.sqrt(1 + (2 * lm / (cr + ct)) ** 2));
+    const interf = 1 + R / (s + R);
+    const beta = Math.sqrt(Math.max(0.2, 1 - Mach * Mach));
+    return base * interf / beta;
+  };
+  A.finXcp = (f) => {   // a partir do bordo de ataque da raiz
+    const cr = f.root, ct = f.tip, xt = f.sweep;
+    return xt * (cr + 2 * ct) / (3 * (cr + ct)) + (1 / 6) * (cr + ct - cr * ct / (cr + ct));
+  };
+
+  A.cp = (M, k, Mach = 0.3) => {
+    const p = M.proj, R = M.dims.R;
+    const terms = [];
+    terms.push({ name: 'Coifa', cn: 2, x: p.nose.L * (G.noseCpFrac[p.nose.shape] || 0.466) });
+    for (let i = 0; i <= k; i++) {
+      const f = p.stages[i].fins;
+      if (f.n > 0 && f.span > 0) terms.push({ name: `Aletas ${i}`, cn: A.finCNa(f, R, Mach), x: M.dims.pos[i].finRootLE + A.finXcp(f) });
+    }
+    const cn = U.sum(terms, (t) => t.cn);
+    return { x: U.sum(terms, (t) => t.cn * t.x) / cn, cn, terms };
+  };
+
+  A.configLength = (M, k) => M.dims.pos[k].xBot;
+
+  /* estabilidade (calibres) da configuração k com os motores no estado tMotor */
+  A.stability = (M, k, tMotor, Mach = 0.3) => {
+    const cg = A.massCG(M, k, tMotor), cp = A.cp(M, k, Mach);
+    return { cg: cg.x, cp: cp.x, m: cg.m, cal: (cp.x - cg.x) / (2 * M.dims.R) };
+  };
+
+  /* --------- arrasto --------- */
+  /* Cd referenciado à área frontal do corpo. thrusting: motor de baixo queimando (reduz arrasto de base) */
+  A.cd = (M, k, v, atm, thrusting, opts = {}) => {
+    const p = M.proj, R = M.dims.R / 1000, Aref = Math.PI * R * R;
+    const L = A.configLength(M, k) / 1000;
+    const Mach = v / atm.a;
+    const Re = Math.max(1e4, atm.rho * Math.max(v, 0.5) * L / atm.mu);
+    const rough = (DR.Project.FINISH[p.body.finish] || DR.Project.FINISH.impresso).rough * 1e-6;
+    const cfT = 1 / (1.5 * Math.log(Re) - 5.6) ** 2;
+    const cfR = 0.032 * Math.pow(rough / L, 0.2);
+    let cf = Math.max(cfT, cfR) * (1 - 0.1 * Mach * Mach);
+    // área molhada do corpo
+    const nL = p.nose.L / 1000;
+    if (M._noseWet === undefined) {
+      let w = 0; const N = 30; let prev = [0, 0];
+      for (let j = 1; j <= N; j++) { const x = nL * j / N, r = G.noseRadius(p.nose.shape, nL, R, x); w += Math.PI * (r + prev[1]) * Math.hypot(x - prev[0], r - prev[1]); prev = [x, r]; }
+      M._noseWet = w;
+    }
+    const Awb = M._noseWet + 2 * Math.PI * R * (L - nL);
+    const fB = L / (2 * R);
+    const cdBodyF = cf * (1 + 1 / (2 * fB)) * Awb / Aref;
+    // aletas
+    let cdFins = 0, cdFinPress = 0, cdLug = 0;
+    const qStag = 0.85 * (1 + Mach * Mach / 4 + Mach ** 4 / 40);
+    const cdBase = 0.12 + 0.13 * Mach * Mach;
+    for (let i = 0; i <= k; i++) {
+      const s = p.stages[i], f = s.fins;
+      if (f.n > 0 && f.span > 0) {
+        const Af = G.finArea(f) * 1e-6, t = f.t / 1000, mac = (f.root + f.tip) / 2 / 1000;
+        cdFins += cf * (1 + 2 * t / mac) * 2 * f.n * Af / Aref;
+        const front = f.n * t * f.span / 1000 / Aref;
+        if (f.profile === 'quadrado') cdFinPress += front * (qStag + cdBase);
+        else if (f.profile === 'arredondado') cdFinPress += front * ((Math.pow(Math.max(0.2, 1 - Mach * Mach), -0.417) - 1) + cdBase);
+        else cdFinPress += front * 0.02;
+      }
+      if (s.lug) { const ri = (p.launch.rodD / 2 + 0.5) / 1000, ro = ri + 0.0014; cdLug += 1.2 * Math.PI * (ro * ro - ri * ri) / Aref + cf * 2 * Math.PI * ro * 0.03 / Aref; }
+    }
+    // coifa (pressão): só a cônica tem valor relevante em subsônico
+    let cdNose = 0;
+    if (p.nose.shape === 'cone') { const phi = Math.atan(R / nL); cdNose = 0.8 * Math.sin(phi) ** 2; }
+    // base
+    let baseFrac = 1;
+    if (thrusting) { const mi = A.motorInfo(M, k); if (mi.m) baseFrac = Math.max(0, 1 - (mi.m.D / 2000) ** 2 / (R * R)); }
+    const cdB = cdBase * baseFrac;
+    const cd = (cdBodyF + cdFins + cdFinPress + cdLug + cdNose + cdB) * (opts.factor || 1);
+    return { cd, parts: { atrito: cdBodyF + cdFins, aletas: cdFinPress, base: cdB, coifa: cdNose, guias: cdLug }, Aref, Mach };
+  };
+
+  DR.Aero = A;
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/core/sim.js ===== */
+/* Duck Rocket — simulação de voo 2D (vertical + alcance) com estágios, vareta, vento e paraquedas.
+   Modelo de ponto material com "cata-vento" instantâneo: o foguete aponta para o vento relativo
+   depois de sair da vareta. Integração RK4 com passo adaptado à fase do voo. */
+(function (DR) {
+  'use strict';
+  const U = DR.U, A = DR.Aero, Mo = DR.Motors;
+  const S = {};
+
+  S.run = (proj, opt = {}) => {
+    const M = opt.model || A.build(proj);
+    const L = proj.launch;
+    const n = proj.stages.length;
+    const g = U.G0;
+    const dT = (L.temp ?? 15) - 15;
+    const rodLen = Math.max(0, +L.rod || 0);
+    const ang = (+L.angle || 0) * Math.PI / 180;      // positivo = inclinado a favor do vento
+    const wind = +L.wind || 0;
+    const ev = [];
+    const addEv = (t, type, text, body = 'main') => ev.push({ t, type, text, body });
+
+    // estado dos motores: tempo de ignição (null = não aceso)
+    const ign = new Array(n).fill(null);
+    ign[n - 1] = 0;
+    const tm = (i, t) => (ign[i] === null ? null : t - ign[i]);
+    const motorOf = (i) => A.motorInfo(M, i).m;
+
+    // corpo principal
+    let k = n - 1;                          // configuração atual (estágios 0..k presos)
+    let st = { x: 0, y: 0, vx: 0, vy: 0 };
+    let t = 0, phase = 'pad';               // pad → rod → flight → chute → landed
+    let chuteOpen = false, apogee = null, maxV = 0, maxA = 0, maxMach = 0, rodV = null, deployV = null;
+    let pendingSep = null;                   // tempo da separação programada
+    let deployAt = null;
+    const boosters = [];
+    const series = { t: [], y: [], x: [], v: [], vy: [], a: [], F: [], m: [], mach: [], cd: [], stab: [], cfg: [] };
+    const chute = proj.stages[0].chute;
+    const chuteArea = chute && chute.on ? Math.PI * (chute.D / 2000) ** 2 : 0;
+    let stageEvt = [];
+
+    const thrustNow = (tt) => { const m = motorOf(k); const tt0 = tm(k, tt); return m && tt0 !== null ? Mo.thrust(m, tt0) : 0; };
+    const massNow = (tt) => A.massCG(M, k, proj.stages.map((_, i) => (i <= k ? tm(i, tt) : null))).m / 1000;
+    const windAt = (y) => (y < 0.5 ? 0 : wind * Math.pow(Math.max(y, 2) / 10, 1 / 7));
+
+    /* acelerações para o corpo principal */
+    const accel = (s, tt, ph) => {
+      const atm = U.atmos((L.alt || 0) + Math.max(0, s.y), dT);
+      const F = thrustNow(tt);
+      const m = massNow(tt);
+      const w = windAt(s.y);
+      const rx = s.vx - w, ry = s.vy;
+      const vr = Math.hypot(rx, ry);
+      const thrusting = F > 0;
+      const c = A.cd(M, k, vr, atm, thrusting);
+      let D = 0.5 * atm.rho * vr * vr * c.cd * c.Aref;
+      if (ph === 'chute') D += 0.5 * atm.rho * vr * vr * (chute.cd || 0.8) * chuteArea;
+      if (ph === 'pad') return { ax: 0, ay: 0, F, m, D: 0, cd: c.cd, mach: 0 };
+      if (ph === 'rod') {
+        const ux = Math.sin(ang), uy = Math.cos(ang);
+        const along = s.vx * ux + s.vy * uy;
+        const aAlong = (F - Math.sign(along || 1) * D) / m - g * uy;
+        return { ax: aAlong * ux, ay: aAlong * uy, F, m, D, cd: c.cd, mach: vr / atm.a };
+      }
+      // voo livre: empuxo e arrasto alinhados ao vento relativo
+      const ux = vr > 1e-6 ? rx / vr : Math.sin(ang), uy = vr > 1e-6 ? ry / vr : Math.cos(ang);
+      const tx = ph === 'chute' ? 0 : F * ux, ty = ph === 'chute' ? 0 : F * uy;
+      return { ax: (tx - D * ux) / m, ay: (ty - D * uy) / m - g, F, m, D, cd: c.cd, mach: vr / atm.a };
+    };
+
+    const rk4 = (s, tt, dt, ph) => {
+      const f = (q, t2) => { const a = accel(q, t2, ph); return [q.vx, q.vy, a.ax, a.ay]; };
+      const add = (q, d, h) => ({ x: q.x + d[0] * h, y: q.y + d[1] * h, vx: q.vx + d[2] * h, vy: q.vy + d[3] * h });
+      const k1 = f(s, tt), k2 = f(add(s, k1, dt / 2), tt + dt / 2), k3 = f(add(s, k2, dt / 2), tt + dt / 2), k4 = f(add(s, k3, dt), tt + dt);
+      return {
+        x: s.x + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), y: s.y + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+        vx: s.vx + dt / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]), vy: s.vy + dt / 6 * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3])
+      };
+    };
+
+    const record = (tt) => {
+      const a = accel(st, tt, phase);
+      const v = Math.hypot(st.vx, st.vy);
+      const acc = phase === 'pad' ? 0 : Math.hypot(a.ax, a.ay + (phase === 'rod' ? 0 : 0));
+      series.t.push(tt); series.y.push(st.y); series.x.push(st.x); series.v.push(v); series.vy.push(st.vy);
+      series.a.push(acc); series.F.push(a.F); series.m.push(a.m * 1000); series.mach.push(a.mach); series.cd.push(a.cd);
+      const sb = A.stability(M, k, proj.stages.map((_, i) => (i <= k ? tm(i, tt) : null)), Math.min(0.8, a.mach));
+      series.stab.push(sb.cal); series.cfg.push(k);
+      maxV = Math.max(maxV, v); maxMach = Math.max(maxMach, a.mach);
+      if (phase !== 'pad') maxA = Math.max(maxA, Math.hypot(a.ax, a.ay + g));
+    };
+
+    // -------- laço principal --------
+    const m0 = massNow(0);
+    const T0 = Mo.avgThrust(motorOf(k));
+    addEv(0, 'ignicao', `Ignição do motor do ${proj.stages[n - 1].name.toLowerCase()}`);
+    let lastRec = -1;
+    const tMax = opt.tMax || 600;
+    let liftoff = false;
+
+    while (t < tMax) {
+      const F = thrustNow(t);
+      let dt = 0.01;
+      if (F > 0 || phase === 'rod' || phase === 'pad') dt = 0.004;
+      else if (phase === 'chute') dt = 0.05;
+      else if (st.vy < 3 && st.vy > -3 && apogee === null) dt = 0.005;
+
+      // decolagem
+      if (phase === 'pad') {
+        const m = massNow(t);
+        if (F > m * g * Math.cos(ang) * 1.0001) { phase = rodLen > 0 ? 'rod' : 'flight'; liftoff = true; addEv(t, 'decolagem', 'Decolagem'); }
+        else {
+          const tb = Mo.burnTime(motorOf(k) || { curve: [] });
+          if (t > tb + 0.5) { addEv(t, 'erro', 'O empuxo não vence o peso: o foguete não decola.'); break; }
+          record(t); t += dt; continue;
+        }
+      }
+
+      const prev = st;
+      st = rk4(st, t, dt, phase);
+      t += dt;
+
+      // vareta
+      if (phase === 'rod') {
+        const s = st.x * Math.sin(ang) + st.y * Math.cos(ang);
+        if (st.y < 0) { st = { x: 0, y: 0, vx: 0, vy: 0 }; }
+        if (s >= rodLen) {
+          phase = 'flight'; rodV = Math.hypot(st.vx, st.vy);
+          addEv(t, 'vareta', `Saída da vareta a ${U.fmt(rodV, 1)} m/s`);
+        }
+      }
+
+      // fim de queima e separação de estágios
+      const mk = motorOf(k);
+      if (mk && ign[k] !== null) {
+        const tb = Mo.burnTime(mk);
+        if (t - ign[k] >= tb && !stageEvt.includes('burn' + k)) {
+          stageEvt.push('burn' + k);
+          addEv(ign[k] + tb, 'queima', `Fim da queima do ${proj.stages[k].name.toLowerCase()}`);
+          if (k > 0) pendingSep = ign[k] + tb + Math.max(0, +proj.stages[k - 1].ignitionDelay || 0);
+        }
+      }
+      if (pendingSep !== null && t >= pendingSep && k > 0) {
+        // separa o estágio k
+        const sm = M.stageMass[k];
+        const mb = (sm.m + (motorOf(k) ? Mo.massAt(motorOf(k), t - ign[k]) : 0)) / 1000;
+        boosters.push(S.ballistic(M, k, { ...st }, t, mb, proj, windAt, dT));
+        addEv(t, 'separacao', `Separação do ${proj.stages[k].name.toLowerCase()} a ${U.fmt(st.y, 0)} m`);
+        k -= 1; pendingSep = null;
+        if (motorOf(k)) { ign[k] = t; addEv(t, 'ignicao', `Ignição do motor do ${proj.stages[k].name.toLowerCase()}`); }
+      }
+
+      // apogeu
+      if (apogee === null && phase !== 'rod' && prev.vy > 0 && st.vy <= 0 && t > 0.3) {
+        const fr = prev.vy / (prev.vy - st.vy);
+        apogee = { t: t - dt + fr * dt, y: prev.y + (st.y - prev.y) * fr, x: prev.x + (st.x - prev.x) * fr };
+        addEv(apogee.t, 'apogeu', `Apogeu: ${U.fmt(apogee.y, 0)} m`);
+        if (chuteArea > 0) {
+          if (chute.deploy === 'apogeu') deployAt = apogee.t + Math.max(0, +chute.delay || 0);
+        }
+      }
+      if (chuteArea > 0 && !chuteOpen) {
+        if (deployAt !== null && t >= deployAt) { chuteOpen = true; }
+        if (chute.deploy === 'altitude' && apogee !== null && st.y <= (+chute.alt || 100)) chuteOpen = true;
+        if (chuteOpen) {
+          phase = 'chute'; deployV = Math.hypot(st.vx, st.vy);
+          addEv(t, 'paraquedas', `Paraquedas abre a ${U.fmt(st.y, 0)} m e ${U.fmt(deployV, 1)} m/s`);
+        }
+      }
+
+      if (t - lastRec >= (phase === 'chute' ? 0.1 : 0.02) - 1e-9) { record(t); lastRec = t; }
+
+      // chão
+      if (liftoff && st.y <= 0 && t > 0.2 && phase !== 'rod') {
+        const fr = prev.y / (prev.y - st.y || 1);
+        const vImp = Math.hypot(prev.vx + (st.vx - prev.vx) * fr, prev.vy + (st.vy - prev.vy) * fr);
+        st = { x: prev.x + (st.x - prev.x) * fr, y: 0, vx: 0, vy: 0 };
+        record(t);
+        addEv(t, 'pouso', `Pouso a ${U.fmt(vImp, 1)} m/s, ${U.fmt(Math.abs(st.x), 0)} m da base`);
+        phase = 'landed';
+        series.landV = vImp;
+        break;
+      }
+    }
+
+    const res = {
+      ok: liftoff, events: ev.sort((a, b) => a.t - b.t), series, boosters,
+      apogee: apogee ? apogee.y : Math.max(0, ...series.y), tApogee: apogee ? apogee.t : null,
+      maxV, maxMach, maxA, rodV, deployV, landV: series.landV ?? null, landX: st.x, flightTime: t,
+      liftoffMass: m0 * 1000, T0
+    };
+    // descida estável (média dos últimos segundos sob paraquedas)
+    if (chuteOpen) {
+      const idx = series.t.map((tt, i) => i).filter((i) => series.t[i] > t - 3 && series.y[i] > 0);
+      res.descentV = idx.length ? U.sum(idx, (i) => -series.vy[i]) / idx.length : null;
+    }
+    res.stabilityMin = (() => {
+      let mn = Infinity;
+      for (let i = 0; i < series.t.length; i++) if (series.v[i] > 10 && (apogee === null || series.t[i] < apogee.t)) mn = Math.min(mn, series.stab[i]);
+      return isFinite(mn) ? mn : null;
+    })();
+    return res;
+  };
+
+  /* trajetória do estágio separado (sem paraquedas: cai tombando) */
+  S.ballistic = (M, k, s0, t0, mass, proj, windAt, dT) => {
+    const g = U.G0, out = { name: proj.stages[k].name, stage: k, t: [], x: [], y: [], v: [] };
+    const R = M.dims.R / 1000, Aref = Math.PI * R * R;
+    const st = proj.stages[k];
+    const hasChute = st.chute && st.chute.on;
+    const cArea = hasChute ? Math.PI * (st.chute.D / 2000) ** 2 : 0;
+    let s = { ...s0 }, t = t0, apo = null, open = false;
+    // tombando: arrasto lateral do corpo + aletas (área projetada média)
+    const side = (st.L / 1000) * 2 * R * 0.6 + st.fins.n * (st.fins.root + st.fins.tip) / 2 * st.fins.span * 1e-6 * 0.5;
+    const CdA_tumble = 1.0 * side;
+    for (let i = 0; i < 20000 && t < t0 + 400; i++) {
+      const atm = U.atmos((proj.launch.alt || 0) + Math.max(0, s.y), dT);
+      const w = windAt(s.y);
+      const rx = s.vx - w, ry = s.vy, vr = Math.hypot(rx, ry) || 1e-6;
+      const tAfter = t - t0;
+      const CdA = tAfter < 0.4 ? 0.9 * Aref : CdA_tumble + (open ? (st.chute.cd || 0.8) * cArea : 0);
+      const D = 0.5 * atm.rho * vr * vr * CdA;
+      const ax = -D * rx / vr / mass, ay = -D * ry / vr / mass - g;
+      const dt = 0.02;
+      const prevVy = s.vy;
+      s = { x: s.x + s.vx * dt + 0.5 * ax * dt * dt, y: s.y + s.vy * dt + 0.5 * ay * dt * dt, vx: s.vx + ax * dt, vy: s.vy + ay * dt };
+      t += dt;
+      if (apo === null && prevVy > 0 && s.vy <= 0) { apo = s.y; if (hasChute) open = true; }
+      if (i % 3 === 0) { out.t.push(t); out.x.push(s.x); out.y.push(Math.max(0, s.y)); out.v.push(Math.hypot(s.vx, s.vy)); }
+      if (s.y <= 0) { out.landV = Math.hypot(s.vx, s.vy); out.landX = s.x; out.landT = t; break; }
+    }
+    out.apogee = apo ?? Math.max(...out.y);
+    return out;
+  };
+
+  DR.Sim = S;
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/core/checks.js ===== */
+/* Duck Rocket — verificações de projeto ("semáforo"): estabilidade, voo, motor e impressão */
+(function (DR) {
+  'use strict';
+  const U = DR.U, A = DR.Aero, G = DR.Geo, Mo = DR.Motors;
+  const C = {};
+
+  /* nível: 'perigo' (vermelho), 'atencao' (amarelo), 'ok' (verde), 'info' */
+  C.stabilityLevel = (cal) => (cal < 1 ? 'perigo' : cal < 1.3 ? 'atencao' : cal <= 3 ? 'ok' : 'atencao');
+
+  C.design = (M) => {
+    const p = M.proj, out = [];
+    const add = (lvl, area, msg, fix) => out.push({ lvl, area, msg, fix });
+    const n = p.stages.length, D = M.dims;
+
+    // estabilidade em cada configuração, com o motor cheio daquele estágio
+    for (let k = n - 1; k >= 0; k--) {
+      const tm = p.stages.map((_, i) => (i < k ? null : i === k ? null : null));
+      const st = A.stability(M, k, tm);
+      const nm = k === n - 1 ? (n > 1 ? 'Foguete completo' : 'Foguete') : `Depois da separação (${p.stages[k].name})`;
+      const lvl = C.stabilityLevel(st.cal);
+      if (lvl === 'perigo') add('perigo', 'Estabilidade', `${nm}: ${U.fmt(st.cal, 2)} cal. Instável: o foguete pode girar e voar em direção imprevisível.`,
+        'Aumente as aletas (envergadura), ponha lastro na coifa ou alongue o corpo.');
+      else if (st.cal < 1.3) add('atencao', 'Estabilidade', `${nm}: ${U.fmt(st.cal, 2)} cal, margem pequena.`, 'Tente chegar a 1,3–2 cal: aletas um pouco maiores ou 5–10 g de lastro na coifa.');
+      else if (st.cal > 3) add('atencao', 'Estabilidade', `${nm}: ${U.fmt(st.cal, 2)} cal (sobre-estável): com vento, ele vira contra o vento.`, 'Aletas menores ou menos lastro.');
+    }
+
+    // motores
+    p.stages.forEach((s, i) => {
+      const mi = A.motorInfo(M, i);
+      if (!mi.m) { add('perigo', 'Motor', `${s.name}: nenhum motor escolhido.`, 'Escolha um motor na aba Motor ou no estágio.'); return; }
+      const d = D.st[i];
+      if (d.mo > D.Ri - 1.5) add('perigo', 'Motor', `${s.name}: o motor de ${mi.m.D} mm é largo demais para um corpo de ${p.body.D} mm.`, 'Aumente o diâmetro do corpo.');
+      if (i === 0 && s.avbay.on) {
+        const bandBot = s.L - s.avbay.pos - s.avbay.band;
+        const cplBot = bandBot - (s.avbay.L - s.avbay.band) / 2;
+        if (cplBot < d.mount1 - 0.01) add('perigo', 'Montagem', `A baia eletrônica bate no anel do porta-motor (faltam ${U.fmt(d.mount1 - cplBot, 0)} mm).`,
+          `Aumente o comprimento do ${s.name.toLowerCase()} ou suba a baia.`);
+        if (s.avbay.pos < p.nose.shoulder + 40) add('atencao', 'Montagem', 'Pouco espaço para o paraquedas entre a coifa e a baia.', 'Aumente a posição da baia (mais tubo acima dela).');
+      }
+      if (i > 0 && d.mount1 > s.L + D.st[i - 1].cav - 3) add('perigo', 'Montagem', `${s.name}: o motor é comprido demais para o estágio (o porta-motor invade o estágio de cima).`, 'Aumente o comprimento do estágio.');
+      if (i === 0 && !s.avbay.on && d.mount1 + 5 > s.L - p.nose.shoulder - 60) add('atencao', 'Montagem', 'Pouco espaço livre para paraquedas acima do motor.', 'Aumente o comprimento do estágio.');
+    });
+
+    // recuperação
+    const ch = p.stages[0].chute;
+    if (!ch || !ch.on) add('perigo', 'Recuperação', 'O estágio de cima não tem paraquedas: ele cai como um projétil.', 'Ative o paraquedas do estágio de cima.');
+    for (let i = 1; i < n; i++) if (!(p.stages[i].chute && p.stages[i].chute.on)) {
+      add('info', 'Recuperação', `${p.stages[i].name} cai sem paraquedas, tombando.`, 'Uma fita (streamer) de 1 m reduz a velocidade de queda.');
+    }
+
+    // aletas e impressão
+    p.stages.forEach((s, i) => {
+      const f = s.fins;
+      if (f.t < 2.4) add('atencao', 'Impressão', `${s.name}: aletas de ${U.fmt(f.t, 1)} mm ficam frágeis em PLA.`, 'Use 3 mm ou mais.');
+      const rise = f.root - f.sweep - f.tip;            // quanto a ponta do bordo de fuga sobe em relação à raiz
+      if (f.offset <= 0.01 && rise < -0.5) add('atencao', 'Impressão', `${s.name}: a ponta da aleta passa da traseira do tubo (${U.fmt(-rise, 0)} mm) e precisaria de suporte.`,
+        `Ajuste a varredura para ${U.fmt(f.root - f.tip, 0)} mm (raiz − ponta) para a aleta apoiar na mesa.`);
+      if (f.offset <= 0.01 && rise > 0.5 && rise < f.span * 0.9) add('atencao', 'Impressão', `${s.name}: o bordo de fuga da aleta fica inclinado e pendurado na impressão.`,
+        `Varredura de ${U.fmt(f.root - f.tip, 0)} mm deixa o bordo de fuga reto na mesa.`);
+      if (f.offset > 0.01) add('atencao', 'Impressão', `${s.name}: aletas recuadas da traseira (${U.fmt(f.offset, 0)} mm) precisam de suporte na impressão.`, 'Use deslocamento 0 mm.');
+      if (f.span > p.body.D * 1.6) add('info', 'Estrutura', `${s.name}: aletas muito longas em relação ao corpo podem quebrar no pouso.`, 'Considere mais aletas menores.');
+    });
+    return out;
+  };
+
+  C.flight = (M, r) => {
+    const out = [], p = M.proj;
+    const add = (lvl, area, msg, fix) => out.push({ lvl, area, msg, fix });
+    if (!r.ok) { add('perigo', 'Voo', 'O foguete não decola: o empuxo é menor que o peso.', 'Use um motor mais forte ou reduza a massa.'); return out; }
+    if (r.rodV !== null) {
+      if (r.rodV < 10) add('perigo', 'Voo', `Sai da vareta a só ${U.fmt(r.rodV, 1)} m/s: as aletas ainda não seguram o foguete.`, 'Vareta mais longa, motor com mais empuxo inicial ou menos massa (ideal ≥ 15 m/s).');
+      else if (r.rodV < 14) add('atencao', 'Voo', `Saída da vareta a ${U.fmt(r.rodV, 1)} m/s (ideal ≥ 15 m/s).`, 'Use vareta mais longa e só lance com pouco vento.');
+    }
+    const tw = r.T0 / (r.liftoffMass / 1000 * U.G0);   // empuxo médio do primeiro motor / peso
+    if (tw < 3) add('perigo', 'Voo', `Empuxo inicial só ${U.fmt(tw, 1)}× o peso.`, 'Motor mais forte ou foguete mais leve (ideal ≥ 5×).');
+    else if (tw < 5) add('atencao', 'Voo', `Empuxo inicial ${U.fmt(tw, 1)}× o peso (ideal ≥ 5×).`, 'Motor mais forte no início da queima.');
+    if (r.descentV) {
+      if (r.descentV > 9) add('perigo', 'Recuperação', `Desce a ${U.fmt(r.descentV, 1)} m/s: vai quebrar no pouso.`, 'Paraquedas maior.');
+      else if (r.descentV > 7) add('atencao', 'Recuperação', `Desce a ${U.fmt(r.descentV, 1)} m/s: pouso duro para PLA.`, 'Paraquedas um pouco maior (alvo 4–6 m/s).');
+      else if (r.descentV < 3) add('info', 'Recuperação', `Desce bem devagar (${U.fmt(r.descentV, 1)} m/s): vai derivar longe com vento.`, 'Paraquedas menor se o campo for pequeno.');
+    }
+    if (r.deployV && r.deployV > 25) add('atencao', 'Recuperação', `O paraquedas abre a ${U.fmt(r.deployV, 0)} m/s: tranco forte.`, 'Abra mais perto do apogeu.');
+    if (r.maxMach > 0.8) add('atencao', 'Voo', `Velocidade máxima Mach ${U.fmt(r.maxMach, 2)}: fora da faixa deste simulador.`, 'Os resultados perdem precisão perto do som.');
+    if (Math.abs(r.landX) > 400) add('atencao', 'Campo', `Pousa a ${U.fmt(Math.abs(r.landX), 0)} m da base.`, 'Precisa de um campo grande ou paraquedas menor.');
+    r.boosters.forEach((b) => {
+      if (b.landV > 25) add('atencao', 'Recuperação', `${b.name} cai a ${U.fmt(b.landV, 0)} m/s.`, 'Adicione uma fita (streamer) ou paraquedas.');
+    });
+    if (r.stabilityMin !== null && r.stabilityMin < 1) add('perigo', 'Estabilidade', `Durante o voo a estabilidade cai para ${U.fmt(r.stabilityMin, 2)} cal.`, 'Aletas maiores ou lastro na coifa.');
+    for (let i = 0; i < p.stages.length - 1; i++) {
+      if ((+p.stages[i].ignitionDelay || 0) > 1) add('atencao', 'Estágios', `O ${p.stages[i].name.toLowerCase()} acende ${U.fmt(p.stages[i].ignitionDelay, 1)} s depois da queima anterior: perde velocidade e estabilidade.`, 'Use atraso de 0 a 0,5 s.');
+    }
+    return out;
+  };
+
+  C.print = (M) => {
+    const p = M.proj, out = [];
+    for (const part of M.parts) {
+      const e = G.partEnvelope(part);
+      const fitsXY = (e.w <= p.print.w && e.d <= p.print.d) || (e.w <= p.print.d && e.d <= p.print.w);
+      if (e.h > p.print.h) out.push({ lvl: 'perigo', area: 'Impressão', msg: `${part.name}: ${U.fmt(e.h, 0)} mm de altura, maior que a impressora (${p.print.h} mm).`, fix: 'Diminua o comprimento do estágio ou do motor.' });
+      if (!fitsXY) out.push({ lvl: 'perigo', area: 'Impressão', msg: `${part.name}: ${U.fmt(e.w, 0)} × ${U.fmt(e.d, 0)} mm não cabe na mesa.`, fix: 'Aletas mais curtas (envergadura) ou impressora maior.' });
+    }
+    return out;
+  };
+
+  C.all = (M, simRes) => {
+    const list = C.design(M).concat(C.print(M), simRes ? C.flight(M, simRes) : []);
+    const rank = { perigo: 0, atencao: 1, info: 2, ok: 3 };
+    return list.sort((a, b) => rank[a.lvl] - rank[b.lvl]);
+  };
+
+  DR.Checks = C;
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/ui/base.js ===== */
+/* Duck Rocket — utilidades de interface */
+(function (DR) {
+  'use strict';
+  const B = {};
+  B.$ = (s, r = document) => r.querySelector(s);
+  B.$$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  B.esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  B.getPath = (o, path) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+  B.setPath = (o, path, v) => {
+    const ks = path.split('.');
+    let a = o;
+    for (let i = 0; i < ks.length - 1; i++) a = a[ks[i]];
+    a[ks[ks.length - 1]] = v;
+  };
+
+  let tt = null;
+  B.toast = (msg, ms = 2600) => {
+    const t = B.$('#toast');
+    if (!t) return;
+    t.textContent = msg; t.style.display = 'block';
+    clearTimeout(tt); tt = setTimeout(() => { t.style.display = 'none'; }, ms);
+  };
+
+  B.download = (name, data, type = 'application/octet-stream') => {
+    try {
+      const blob = data instanceof Blob ? data : new Blob([data], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      B.toast('Arquivo gerado: ' + name);
+    } catch (e) {
+      B.toast('Este visualizador bloqueia downloads. Abra o Duck Rocket direto no navegador.', 5000);
+    }
+  };
+
+  B.readFile = (file, asText = true) => new Promise((ok, bad) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result); r.onerror = () => bad(r.error);
+    if (asText) r.readAsText(file); else r.readAsArrayBuffer(file);
+  });
+
+  /* ---------- ZIP (sem compressão) ---------- */
+  const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (u8) => { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = crcT[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  B.zip = (files) => {   // files: [{name, data: Uint8Array|string}]
+    const enc = new TextEncoder();
+    const chunks = [], central = [];
+    let off = 0;
+    const d = new Date();
+    const dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    for (const f of files) {
+      const data = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+      const nm = enc.encode(f.name);
+      const crc = crc32(data);
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+      lh.setUint16(10, dosT, true); lh.setUint16(12, dosD, true); lh.setUint32(14, crc, true);
+      lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+      chunks.push(new Uint8Array(lh.buffer), nm, data);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+      ch.setUint16(12, dosT, true); ch.setUint16(14, dosD, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+      ch.setUint16(28, nm.length, true); ch.setUint16(30, 0, true); ch.setUint16(32, 0, true); ch.setUint16(34, 0, true); ch.setUint16(36, 0, true);
+      ch.setUint32(38, 0, true); ch.setUint32(42, off, true);
+      central.push(new Uint8Array(ch.buffer), nm);
+      off += 30 + nm.length + data.length;
+    }
+    const cenSize = central.reduce((s, c) => s + c.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, cenSize, true); end.setUint32(16, off, true);
+    return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+  };
+  B._crc32 = crc32;
+
+  /* ---------- armazenamento local (pode não existir) ---------- */
+  B.store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  };
+
+  B.debounce = (fn, ms) => { let t = null; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+  B.slug = (s) => String(s || 'projeto').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'projeto';
+
+  DR.UI = B;
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/ui/chart.js ===== */
+/* Duck Rocket — gráfico de linhas em SVG, redesenhado pelo tamanho real, com cursor e dica */
+(function (DR) {
+  'use strict';
+  const U = DR.U, B = DR.UI;
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const niceStep = (span, n) => {
+    const raw = span / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  };
+  const ticks = (a, b, n) => {
+    if (!(b > a)) { b = a + 1; }
+    const s = niceStep(b - a, n), out = [];
+    for (let v = Math.ceil(a / s) * s; v <= b + s * 1e-6; v += s) out.push(+v.toFixed(10));
+    return { list: out, step: s };
+  };
+  const dec = (step) => Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+
+  /* opts: { series:[{name,color,pts,unit,dash}], xLabel, xUnit, markers:[{x,label}], yMin, equal(bool), area } */
+  DR.Chart = (svg, tip) => {
+    let opts = null;
+    const draw = () => {
+      if (!opts || !svg.isConnected) return;
+      const W = svg.clientWidth || 600, H = svg.clientHeight || 300;
+      if (W < 20) return;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const series = opts.series.filter((s) => s.pts && s.pts.length);
+      let xs = [], ys = [];
+      for (const s of series) for (const [x, y] of s.pts) { if (isFinite(x) && isFinite(y)) { xs.push(x); ys.push(y); } }
+      if (!xs.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Sem dados</text>`; return; }
+      let x0 = opts.xMin ?? Math.min(...xs), x1 = opts.xMax ?? Math.max(...xs);
+      let y0 = opts.yMin ?? Math.min(0, ...ys), y1 = Math.max(...ys);
+      if (y1 - y0 < 1e-9) y1 = y0 + 1;
+      y1 += (y1 - y0) * 0.06;
+      const padL = 52, padR = 14, padT = 14, padB = 34;
+      let pw = W - padL - padR, ph = H - padT - padB;
+      if (opts.equal) {   // escala igual nos dois eixos (trajetória)
+        const sx = pw / (x1 - x0 || 1), sy = ph / (y1 - y0 || 1), s = Math.min(sx, sy);
+        const cx = (x0 + x1) / 2; const half = pw / s / 2; x0 = cx - half; x1 = cx + half;
+        const cy0 = y0; y1 = cy0 + ph / s;
+      }
+      const X = (x) => padL + (x - x0) / (x1 - x0 || 1) * pw;
+      const Y = (y) => padT + ph - (y - y0) / (y1 - y0 || 1) * ph;
+      const tx = ticks(x0, x1, Math.max(3, Math.floor(pw / 90))), ty = ticks(y0, y1, Math.max(3, Math.floor(ph / 50)));
+      let g = '<g class="grid">';
+      for (const v of ty.list) g += `<line x1="${padL}" x2="${W - padR}" y1="${Y(v)}" y2="${Y(v)}"/>`;
+      g += '</g>';
+      let lab = '';
+      for (const v of ty.list) lab += `<text x="${padL - 6}" y="${Y(v) + 4}" text-anchor="end">${U.fmt(v, dec(ty.step))}</text>`;
+      for (const v of tx.list) lab += `<text x="${X(v)}" y="${H - padB + 18}" text-anchor="middle">${U.fmt(v, dec(tx.step))}</text>`;
+      lab += `<text x="${W - padR}" y="${H - 4}" text-anchor="end">${B.esc(opts.xLabel || '')}</text>`;
+      let mk = '';
+      for (const m of opts.markers || []) {
+        if (m.x < x0 || m.x > x1) continue;
+        mk += `<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${padT}" y2="${padT + ph}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="3 4"/>`;
+      }
+      let lines = '';
+      for (const s of series) {
+        let d = '';
+        const step = Math.max(1, Math.floor(s.pts.length / (pw * 1.5)));
+        for (let i = 0; i < s.pts.length; i += step) {
+          const [x, y] = s.pts[i];
+          if (!isFinite(y)) continue;
+          d += (d ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(y).toFixed(1);
+        }
+        const last = s.pts[s.pts.length - 1];
+        if (last) d += 'L' + X(last[0]).toFixed(1) + ' ' + Y(last[1]).toFixed(1);
+        lines += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2.4}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round"/>`;
+      }
+      // rótulos das séries na ponta da linha (sem legenda separada)
+      let tags = '';
+      const boxes = [];   // [x, y(linha de base), largura] de cada rótulo já colocado
+      if (series.length > 1 || opts.tagSingle) {
+        const used = [];
+        for (const s of series) {
+          if (s.tag === false) continue;
+          // rótulo no fim visível da linha, acima dela
+          let last = s.pts[s.pts.length - 1];
+          for (let i = s.pts.length - 1; i >= 0; i--) if (s.pts[i][0] <= x1) { last = s.pts[i]; break; }
+          let ty2 = U.clamp(Y(last[1]) - 8, padT + 12, padT + ph - 4);
+          const tx2 = Math.min(X(last[0]), W - padR);
+          while (used.some((u) => Math.abs(u - ty2) < 15)) ty2 = ty2 + 15 > padT + ph ? ty2 - 30 : ty2 + 15;
+          used.push(ty2);
+          boxes.push([tx2 - s.name.length * 7.5 - 4, ty2, s.name.length * 7.5 + 8]);
+          tags += `<text x="${tx2}" y="${ty2}" text-anchor="end" style="fill:${s.color};font-weight:700;font-size:13px;paint-order:stroke;stroke:var(--card);stroke-width:4px">${B.esc(s.name)}</text>`;
+        }
+      }
+      let mlab = '';
+      for (const m of opts.markers || []) {
+        if (!m.label || m.x < x0 || m.x > x1) continue;
+        const wl = m.label.length * 6.4 + 8;
+        let xl = X(m.x) + 4;
+        if (xl + wl > W - padR) xl = X(m.x) - 4 - wl;          // perto da borda: escreve à esquerda da linha
+        let yy = padT + 12;
+        while (boxes.some((u) => xl < u[0] + u[2] && u[0] < xl + wl && Math.abs(u[1] - yy) < 13) && yy < padT + ph) yy += 14;
+        boxes.push([xl, yy, wl]);
+        mlab += `<text x="${xl}" y="${yy}" style="font-size:11.5px;paint-order:stroke;stroke:var(--card);stroke-width:4px">${B.esc(m.label)}</text>`;
+      }
+      const extra = opts.extra ? opts.extra({ X, Y, W, H, padL, padT, pw, ph }) : '';
+      svg.innerHTML = g + `<line class="axis" x1="${padL}" x2="${padL}" y1="${padT}" y2="${padT + ph}"/>` + mk + lines + extra + tags + mlab + lab +
+        `<line id="cur" x1="0" x2="0" y1="${padT}" y2="${padT + ph}" stroke="currentColor" stroke-opacity=".5" style="display:none"/>` +
+        `<rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="transparent" class="hit"/>`;
+      svg._map = { X, Y, x0, x1, padL, pw };
+    };
+    const ro = new ResizeObserver(draw);
+    ro.observe(svg);
+    if (tip) {
+      svg.addEventListener('pointermove', (e) => {
+        if (!opts || !svg._map || opts.noTip) return;
+        const r = svg.getBoundingClientRect(), m = svg._map;
+        const sx = (e.clientX - r.left) * ((svg.viewBox.baseVal.width || r.width) / r.width);
+        const x = m.x0 + (sx - m.padL) / m.pw * (m.x1 - m.x0);
+        if (x < m.x0 || x > m.x1) { tip.style.display = 'none'; return; }
+        const rows = opts.series.filter((s) => s.pts && s.pts.length).map((s) => {
+          let lo = 0, hi = s.pts.length - 1;
+          while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (s.pts[mid][0] < x) lo = mid; else hi = mid; }
+          const p = Math.abs(s.pts[lo][0] - x) < Math.abs(s.pts[hi][0] - x) ? s.pts[lo] : s.pts[hi];
+          return `${B.esc(s.name)}: <b>${U.fmt(p[1], s.dec ?? 1)}</b> ${B.esc(s.unit || '')}`;
+        });
+        tip.innerHTML = `${B.esc(opts.xLabel || '')} ${U.fmt(x, 2)}<br>` + rows.join('<br>');
+        tip.style.display = 'block';
+        tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top) + 'px';
+        const cur = svg.querySelector('#cur');
+        if (cur) { cur.style.display = ''; cur.setAttribute('x1', m.X(x)); cur.setAttribute('x2', m.X(x)); }
+      });
+      svg.addEventListener('pointerleave', () => { tip.style.display = 'none'; const cur = svg.querySelector('#cur'); if (cur) cur.style.display = 'none'; });
+    }
+    return { set(o) { opts = o; draw(); }, draw };
+  };
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/ui/draw.js ===== */
+/* Duck Rocket — desenho lateral do foguete (SVG), com modo "ver por dentro" */
+(function (DR) {
+  'use strict';
+  const U = DR.U, G = DR.Geo, A = DR.Aero, B = DR.UI;
+
+  const cache = new WeakMap();   // modelo → contornos das peças
+
+  DR.Draw = (svg) => {
+    let M = null, cut = false, onPick = null;
+    const draw = () => {
+      if (!M || !svg.isConnected) return;
+      const p = M.proj, D = M.dims, R = D.R;
+      const L = D.length;
+      const maxSpan = Math.max(...p.stages.map((s) => s.fins.span));
+      const pxW = svg.clientWidth || 900;
+      const padX = L * 0.04;
+      const vbW = L + 2 * padX;
+      const k = pxW / vbW;                       // px por mm
+      const fs = 13 / k;                         // fonte de 13 px
+      const top = -(R + maxSpan) - fs * 3.4, bot = R + maxSpan + fs * 6.6;
+      svg.setAttribute('viewBox', `${-padX} ${top} ${vbW} ${bot - top}`);
+      const ink = 'currentColor';
+      const sw = 1.2 / k;
+      let s = '';
+
+      // aletas (atrás do corpo)
+      p.stages.forEach((st, i) => {
+        const f = st.fins, P = D.pos[i];
+        const te = P.xBot - f.offset, le = te - f.root, tle = le + f.sweep, tte = tle + f.tip;
+        for (let q = 0; q < f.n; q++) {
+          const c = Math.cos(2 * Math.PI * q / f.n);
+          if (Math.abs(c) < 0.12) continue;
+          const sg = c > 0 ? -1 : 1, h = f.span * Math.abs(c);
+          const y0 = sg * R, y1 = sg * (R + h);
+          const op = Math.abs(c) > 0.9 ? 1 : 0.78;
+          s += `<path data-go="fins-${i}" d="M${te} ${y0}L${le} ${y0}L${tle} ${y1}L${tte} ${y1}Z" fill="${p.nose.color}" fill-opacity="${op}" stroke="${ink}" stroke-width="${sw}"/>`;
+        }
+      });
+      // coifa
+      const N = 48;
+      let up = '', dn = '';
+      for (let j = 0; j <= N; j++) {
+        const x = p.nose.L * j / N, r = G.noseRadius(p.nose.shape, p.nose.L, R, x);
+        up += (j ? 'L' : 'M') + x.toFixed(2) + ' ' + (-r).toFixed(2);
+        dn = 'L' + x.toFixed(2) + ' ' + r.toFixed(2) + dn;
+      }
+      const bodyOp = cut ? 0.18 : 1;
+      s += `<path data-go="nose" d="${up}${dn}Z" fill="${p.nose.color}" fill-opacity="${bodyOp}" stroke="${ink}" stroke-width="${sw}"/>`;
+      // corpos
+      p.stages.forEach((st, i) => {
+        const P = D.pos[i];
+        s += `<rect data-go="stage-${i}" x="${P.xTop}" y="${-R}" width="${st.L}" height="${2 * R}" fill="${st.color || '#f4f4f2'}" fill-opacity="${bodyOp}" stroke="${ink}" stroke-width="${sw}"/>`;
+        if (st.avbay && st.avbay.on && i === 0) {
+          s += `<rect data-go="avbay-${i}" x="${P.xTop + st.avbay.pos}" y="${-R}" width="${st.avbay.band}" height="${2 * R}" fill="#2b2b2b" fill-opacity="${cut ? 0.35 : 1}"/>`;
+        }
+      });
+
+      if (cut) s += cutaway();
+
+      // separação entre estágios
+      p.stages.forEach((st, i) => {
+        if (i === 0) return;
+        const x = D.pos[i].xTop;
+        s += `<line x1="${x}" x2="${x}" y1="${-R - 4 / k}" y2="${R + 4 / k}" stroke="${ink}" stroke-width="${2 / k}" stroke-dasharray="${4 / k} ${3 / k}"/>`;
+      });
+
+      // CG e CP do foguete completo
+      const kk = p.stages.length - 1;
+      const st = A.stability(M, kk, null);
+      const rr = Math.max(R * 0.42, 7 / k);
+      const cgx = st.cg, cpx = st.cp;
+      s += `<g><circle cx="${cgx}" cy="0" r="${rr}" fill="#fff" stroke="var(--cg)" stroke-width="${2 / k}"/>` +
+        `<path d="M${cgx} 0L${cgx} ${-rr}A${rr} ${rr} 0 0 1 ${cgx + rr} 0Z" fill="var(--cg)"/><path d="M${cgx} 0L${cgx} ${rr}A${rr} ${rr} 0 0 1 ${cgx - rr} 0Z" fill="var(--cg)"/></g>`;
+      s += `<circle cx="${cpx}" cy="0" r="${rr}" fill="none" stroke="var(--cp)" stroke-width="${2.4 / k}"/><circle cx="${cpx}" cy="0" r="${rr * 0.38}" fill="var(--cp)"/>`;
+      // rótulos acima
+      const ly = -(R + maxSpan) - fs * 0.9;
+      const close = Math.abs(cpx - cgx) * k < 120;
+      s += `<line x1="${cgx}" x2="${cgx}" y1="${-rr}" y2="${ly + fs * 0.3}" stroke="var(--cg)" stroke-width="${1 / k}"/>`;
+      s += `<line x1="${cpx}" x2="${cpx}" y1="${-rr}" y2="${ly + fs * 0.3 - (close ? fs * 1.3 : 0)}" stroke="var(--cp)" stroke-width="${1 / k}"/>`;
+      s += `<text x="${cgx - 4 / k}" y="${ly}" text-anchor="end" style="font-size:${fs}px;font-weight:700;fill:var(--cg)">CG ${U.fmt(cgx, 0)} mm</text>`;
+      s += `<text x="${cpx + 4 / k}" y="${ly - (close ? fs * 1.3 : 0)}" style="font-size:${fs}px;font-weight:700;fill:var(--cp)">CP ${U.fmt(cpx, 0)} mm · ${U.fmt(st.cal, 2)} cal</text>`;
+
+      // nomes dos estágios e cotas
+      const yb = R + maxSpan + fs * 1.4;
+      p.stages.forEach((stg, i) => {
+        const P = D.pos[i];
+        const cx = (P.xTop + P.xBot) / 2;
+        s += `<text data-go="stage-${i}" x="${cx}" y="${yb}" text-anchor="middle" style="font-size:${fs}px;font-weight:700;fill:var(--ink);cursor:pointer">${B.esc(stg.name)}</text>`;
+        s += `<text x="${cx}" y="${yb + fs * 1.15}" text-anchor="middle" style="font-size:${fs * 0.9}px;fill:var(--muted)">${U.fmt(stg.L, 0)} mm · ${B.esc(M.motorOf(stg.motorId)?.name || 'sem motor')}</text>`;
+      });
+      s += `<text data-go="nose" x="${p.nose.L / 2}" y="${yb}" text-anchor="middle" style="font-size:${fs}px;font-weight:700;fill:var(--ink);cursor:pointer">Coifa</text>`;
+      const yd = yb + fs * 3.3;
+      s += `<path d="M0 ${yd}H${L}M0 ${yd - fs * 0.4}V${yd + fs * 0.4}M${L} ${yd - fs * 0.4}V${yd + fs * 0.4}" stroke="var(--muted)" stroke-width="${1 / k}"/>`;
+      s += `<text x="${L / 2}" y="${yd + fs * 1.25}" text-anchor="middle" style="font-size:${fs * 0.95}px;fill:var(--muted)">Comprimento total ${U.fmt(L, 0)} mm · Ø ${U.fmt(p.body.D, 0)} mm</text>`;
+      svg.innerHTML = s;
+    };
+
+    const cutaway = () => {
+      const p = M.proj, D = M.dims, R = D.R;
+      let c = cache.get(M);
+      if (!c) {
+        c = M.parts.map((pt) => ({ pt, loops: G.contours(pt.polys, 0.35).map((l) => l.map(([r, u]) => [r, pt.xAt(u)])) }));
+        cache.set(M, c);
+      }
+      let s = '';
+      for (const { pt, loops } of c) {
+        // furos ficam corretos com fill-rule evenodd
+        let d = '';
+        for (const l of loops) {
+          d += 'M' + l.map(([r, x]) => `${x.toFixed(1)} ${(-r).toFixed(1)}`).join('L') + 'Z';
+          d += 'M' + l.map(([r, x]) => `${x.toFixed(1)} ${r.toFixed(1)}`).join('L') + 'Z';
+        }
+        s += `<path d="${d}" fill="${pt.id.startsWith('aletas') || pt.id.startsWith('tubo') ? '#9aa0a6' : '#7b8087'}" fill-opacity=".85" fill-rule="evenodd"/>`;
+      }
+      const fs = 11 / ((svg.clientWidth || 900) / (D.length * 1.08));
+      p.stages.forEach((st, i) => {
+        const mi = A.motorInfo(M, i);
+        if (mi.m) {
+          const P = D.pos[i], r = mi.m.D / 2;
+          s += `<rect data-go="stage-${i}" x="${P.motorFwd}" y="${-r}" width="${mi.m.L}" height="${2 * r}" rx="${r * 0.15}" fill="#c8ccd2" stroke="#6b7280" stroke-width=".6"/>`;
+          s += `<text x="${(P.motorFwd + P.motorAft) / 2}" y="${fs * 0.35}" text-anchor="middle" style="font-size:${fs}px;font-weight:700;fill:#333">${B.esc(mi.m.name)}</text>`;
+        }
+        const P = D.pos[i];
+        if (st.chute && st.chute.on) {
+          const x = P.xTop + st.chute.pos, rr = R * 0.55;
+          s += `<g data-go="chute-${i}"><path d="M${x - rr} 0A${rr} ${rr} 0 0 1 ${x + rr} 0Z" fill="#ff4a1c" fill-opacity=".85"/><path d="M${x - rr} 0L${x} ${rr * 0.9}L${x + rr} 0" fill="none" stroke="#ff4a1c" stroke-width=".8"/></g>`;
+        }
+        for (const m of st.masses) {
+          const x = P.xTop + (+m.pos || 0);
+          s += `<circle cx="${x}" cy="0" r="${Math.max(2, Math.sqrt(m.g) * 0.9)}" fill="#ffc21a" stroke="#333" stroke-width=".5"><title>${B.esc(m.name)}: ${U.fmt(m.g, 0)} g</title></circle>`;
+        }
+      });
+      if (p.nose.ballast > 0) s += `<circle cx="${p.nose.L * 0.42}" cy="0" r="${Math.max(2, Math.sqrt(p.nose.ballast) * 0.9)}" fill="#555"><title>Lastro ${p.nose.ballast} g</title></circle>`;
+      return s;
+    };
+
+    svg.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-go]');
+      if (t && onPick) onPick(t.getAttribute('data-go'));
+    });
+    const ro = new ResizeObserver(draw);
+    ro.observe(svg);
+    return { set(model, cutaway) { M = model; cut = !!cutaway; draw(); }, onPick(f) { onPick = f; } };
+  };
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/ui/viewer3d.js ===== */
+/* Duck Rocket — visualizador 3D simples (canvas 2D, ordenação por profundidade, luz difusa) */
+(function (DR) {
+  'use strict';
+  DR.Viewer3D = (canvas, overlay) => {
+    const ctx = canvas.getContext('2d');
+    let mesh = null, plate = { w: 180, d: 180 }, color = [236, 236, 232], label = '';
+    let yaw = -0.7, pitch = 0.55, zoom = 1, auto = true, raf = 0, dragging = null;
+    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const hex = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return [236, 236, 232]; const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+
+    const prep = (tris) => {
+      // centraliza no meio da mesa
+      let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+      for (const t of tris) for (const v of t) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], v[k]); mx[k] = Math.max(mx[k], v[k]); }
+      const cx = (mn[0] + mx[0]) / 2, cy = (mn[1] + mx[1]) / 2;
+      const n = tris.length, P = new Float32Array(n * 9), Nn = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const [a, b, c] = tris[i];
+        const q = [a, b, c].map((v) => [v[0] - cx, v[1] - cy, v[2]]);
+        for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) P[i * 9 + j * 3 + k] = q[j][k];
+        const ux = q[1][0] - q[0][0], uy = q[1][1] - q[0][1], uz = q[1][2] - q[0][2];
+        const vx = q[2][0] - q[0][0], vy = q[2][1] - q[0][1], vz = q[2][2] - q[0][2];
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const l = Math.hypot(nx, ny, nz) || 1;
+        Nn[i * 3] = nx / l; Nn[i * 3 + 1] = ny / l; Nn[i * 3 + 2] = nz / l;
+      }
+      return { P, N: Nn, n, h: mx[2] - mn[2], size: Math.max(mx[0] - mn[0], mx[1] - mn[1]) };
+    };
+
+    const render = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = canvas.clientWidth, H = canvas.clientHeight;
+      if (!W || !H) return;
+      if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      if (!mesh) return;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const ext = Math.max(plate.w, plate.d, mesh.h * 1.2);
+      const sc = Math.min(W / (ext * 1.15), H / (ext * 1.25)) * zoom;
+      const zc = mesh.h / 2;
+      // rotação: yaw em torno de z, depois pitch em torno de x (câmera)
+      const proj = (x, y, z) => {
+        const x1 = x * cy - y * sy, y1 = x * sy + y * cy, z1 = z - zc;
+        const y2 = y1 * cp - z1 * sp, z2 = y1 * sp + z1 * cp;
+        return [W / 2 + x1 * sc, H / 2 - z2 * sc, y2];
+      };
+      // mesa da impressora
+      ctx.lineWidth = 1;
+      const pw = plate.w / 2, pd = plate.d / 2;
+      ctx.strokeStyle = 'rgba(128,128,128,.35)';
+      for (let g = -pw; g <= pw + 0.1; g += 20) { const a = proj(g, -pd, 0), b = proj(g, pd, 0); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+      for (let g = -pd; g <= pd + 0.1; g += 20) { const a = proj(-pw, g, 0), b = proj(pw, g, 0); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(255,74,28,.8)'; ctx.lineWidth = 2;
+      const c4 = [proj(-pw, -pd, 0), proj(pw, -pd, 0), proj(pw, pd, 0), proj(-pw, pd, 0)];
+      ctx.beginPath(); c4.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath(); ctx.stroke();
+
+      const { P, N, n } = mesh;
+      const sx = new Float32Array(n * 6), depth = new Float32Array(n), order = new Uint32Array(n);
+      const lx = 0.35, ly = -0.55, lz = 0.76;
+      for (let i = 0; i < n; i++) {
+        let d = 0;
+        for (let j = 0; j < 3; j++) {
+          const o = i * 9 + j * 3;
+          const q = proj(P[o], P[o + 1], P[o + 2]);
+          sx[i * 6 + j * 2] = q[0]; sx[i * 6 + j * 2 + 1] = q[1]; d += q[2];
+        }
+        depth[i] = d; order[i] = i;
+      }
+      order.sort((a, b) => depth[b] - depth[a]);
+      for (let t = 0; t < n; t++) {
+        const i = order[t];
+        const ax = sx[i * 6], ay = sx[i * 6 + 1], bx = sx[i * 6 + 2], by = sx[i * 6 + 3], qx = sx[i * 6 + 4], qy = sx[i * 6 + 5];
+        // descarta faces de costas (área com sinal na tela)
+        const area = (bx - ax) * (qy - ay) - (by - ay) * (qx - ax);
+        if (area > 0) continue;
+        // normal em coordenadas de câmera
+        const nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2];
+        const nx1 = nx * cy - ny * sy, ny1 = nx * sy + ny * cy;
+        const ny2 = ny1 * cp - nz * sp, nz2 = ny1 * sp + nz * cp;
+        const lam = Math.max(0, nx1 * lx + ny2 * ly + nz2 * lz);
+        const sh = 0.38 + 0.62 * lam;
+        ctx.fillStyle = `rgb(${color[0] * sh | 0},${color[1] * sh | 0},${color[2] * sh | 0})`;
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(qx, qy); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6; ctx.stroke();
+      }
+      if (overlay) overlay.textContent = label;
+    };
+
+    const loop = () => {
+      raf = 0;
+      if (auto && !reduce) { yaw += 0.006; render(); raf = requestAnimationFrame(loop); }
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+
+    canvas.addEventListener('pointerdown', (e) => { dragging = [e.clientX, e.clientY]; auto = false; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      yaw += (e.clientX - dragging[0]) * 0.01; pitch = Math.max(-0.2, Math.min(1.45, pitch + (e.clientY - dragging[1]) * 0.01));
+      dragging = [e.clientX, e.clientY]; render();
+    });
+    canvas.addEventListener('pointerup', () => { dragging = null; });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.max(0.4, Math.min(4, zoom * (e.deltaY > 0 ? 0.9 : 1.1))); render(); }, { passive: false });
+    canvas.addEventListener('dblclick', () => { auto = true; kick(); });
+    new ResizeObserver(render).observe(canvas);
+
+    return {
+      show(tris, opts = {}) {
+        mesh = prep(tris); plate = opts.plate || plate; color = hex(opts.color); label = opts.label || '';
+        if ((color[0] + color[1] + color[2]) / 3 < 70) color = color.map((c) => c + 60);
+        render(); kick();
+      },
+      render
+    };
+  };
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/ui/editor.js ===== */
+/* Duck Rocket — editor do projeto (formulários) */
+(function (DR) {
+  'use strict';
+  const U = DR.U, B = DR.UI, P = DR.Project;
+  const E = {};
+
+  const help = (t) => (t ? ` <span class="help" title="${B.esc(t)}" aria-label="${B.esc(t)}">?</span>` : '');
+  E.num = (label, path, val, unit, o = {}) => `<div class="f"><label for="f-${path}">${label}${help(o.help)}</label>
+    <div class="in"><input id="f-${path}" type="number" inputmode="decimal" data-path="${path}" data-kind="num" value="${B.esc(val)}" step="${o.step ?? 'any'}" ${o.min !== undefined ? `min="${o.min}"` : ''} ${o.max !== undefined ? `max="${o.max}"` : ''}>${unit ? `<span class="u">${unit}</span>` : ''}</div></div>`;
+  E.txt = (label, path, val, o = {}) => `<div class="f"><label for="f-${path}">${label}${help(o.help)}</label>
+    <div class="in"><input id="f-${path}" type="text" data-path="${path}" data-kind="txt" value="${B.esc(val)}" maxlength="60"></div></div>`;
+  E.sel = (label, path, val, opts, o = {}) => `<div class="f"><label for="f-${path}">${label}${help(o.help)}</label>
+    <div class="in"><select id="f-${path}" data-path="${path}" data-kind="${o.kind || 'txt'}" ${o.struct ? 'data-struct="1"' : ''}>${opts.map(([v, t]) => `<option value="${B.esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${B.esc(t)}</option>`).join('')}</select></div></div>`;
+  E.chk = (label, path, val, o = {}) => `<label class="check"><input type="checkbox" data-path="${path}" data-kind="bool" ${val ? 'checked' : ''} ${o.struct ? 'data-struct="1"' : ''}> ${label}${help(o.help)}</label>`;
+  E.col = (label, path, val) => `<div class="f"><label for="f-${path}">${label}</label><div class="in"><input id="f-${path}" type="color" data-path="${path}" data-kind="txt" value="${B.esc(val)}"></div></div>`;
+
+  const sec = (id, title, body, open, extra = '') => `<details class="sec" id="${id}" ${open ? 'open' : ''}><summary>${title}${extra}</summary><div class="body">${body}</div></details>`;
+
+  E.render = (root, proj, openSet) => {
+    const n = proj.stages.length;
+    const motorOpts = [['', '— escolha —']].concat(proj.motors.map((m) => [m.id, `${m.name} · ${DR.Motors.designation(m)} · ${m.D}×${m.L} mm`]));
+    let h = '';
+    const b = proj.body;
+    h += sec('sec-body', 'Corpo e acabamento', `<div class="fields">
+      ${E.num('Diâmetro externo', 'body.D', b.D, 'mm', { min: 20, max: 160, help: 'Diâmetro de fora do tubo do foguete.' })}
+      ${E.num('Parede', 'body.wall', b.wall, 'mm', { min: 0.8, max: 5, help: 'Espessura das paredes impressas. 1,6 mm = 4 perímetros de 0,4 mm.' })}
+      ${E.sel('Acabamento', 'body.finish', b.finish, Object.entries(P.FINISH).map(([k, v]) => [k, v.name]), { help: 'Superfícies mais lisas têm menos atrito com o ar.' })}
+      ${E.num('Folga dos encaixes', 'body.fit', b.fit, 'mm', { min: 0, max: 1.5, help: 'Folga no diâmetro entre ombro e tubo. 0,4 mm dá encaixe firme na maioria das impressoras.' })}
+      ${E.num('Folga do interestágio', 'body.stageFit', b.stageFit, 'mm', { min: 0.2, max: 2, help: 'O booster precisa soltar sozinho: use folga maior (0,8 mm).' })}
+      ${E.num('Densidade do material', 'body.density', b.density, 'g/cm³', { min: 0.5, max: 3, help: 'PLA ≈ 1,24, PETG ≈ 1,27, ABS ≈ 1,04.' })}
+      ${E.num('Massa real impressa', 'body.fill', b.fill, '%', { min: 30, max: 120, help: 'Peças de parede fina saem praticamente maciças (100%). Pese uma peça impressa e ajuste.' })}
+    </div>`, openSet.has('sec-body'));
+
+    const nn = proj.nose;
+    h += sec('sec-nose', 'Coifa', `<div class="fields">
+      ${E.sel('Formato', 'nose.shape', nn.shape, Object.entries(DR.Geo.NOSE_SHAPES))}
+      ${E.num('Comprimento', 'nose.L', nn.L, 'mm', { min: 20, help: 'De 2,5 a 4 vezes o diâmetro é um bom valor.' })}
+      ${E.num('Ombro', 'nose.shoulder', nn.shoulder, 'mm', { min: 10, help: 'Parte que entra no tubo. Use pelo menos 0,6 × o diâmetro.' })}
+      ${E.num('Lastro na ponta', 'nose.ballast', nn.ballast, 'g', { min: 0, help: 'Peso colado na ponta da coifa: puxa o CG para a frente e aumenta a estabilidade.' })}
+      ${E.col('Cor', 'nose.color', nn.color)}
+    </div>`, openSet.has('sec-nose'), `<span class="swatch" style="background:${B.esc(nn.color)}"></span>`);
+
+    proj.stages.forEach((s, i) => {
+      const pre = `stages.${i}`;
+      const f = s.fins;
+      const m = proj.motors.find((q) => q.id === s.motorId);
+      let body = `<div class="sub">Geral</div><div class="fields">
+        ${E.txt('Nome', pre + '.name', s.name)}
+        ${E.num('Comprimento do corpo', pre + '.L', s.L, 'mm', { min: 40, help: i === 0 ? 'Tubo do estágio de cima, sem contar a coifa (inclui a faixa da baia).' : 'Corpo do estágio, sem contar o ombro que entra no estágio de cima.' })}
+        ${E.col('Cor', pre + '.color', s.color || '#f4f4f2')}
+        ${i > 0 ? E.num('Ombro do interestágio', pre + '.shoulder', s.shoulder, 'mm', { min: 10, help: 'Parte que entra na traseira do estágio de cima. 20–30 mm.' }) : ''}
+      </div>
+      <div class="sub">Motor</div><div class="fields">
+        ${E.sel('Motor', pre + '.motorId', s.motorId || '', motorOpts, { struct: true })}
+        ${i < n - 1 ? E.num('Atraso da ignição', pre + '.ignitionDelay', s.ignitionDelay, 's', { min: 0, max: 5, help: 'Tempo entre o fim da queima do estágio de baixo e a ignição deste.' }) : ''}
+      </div>
+      <p class="hint">${m ? `${B.esc(m.name)}: ${U.fmt(DR.Motors.totalImpulse(m), 1)} N·s em ${U.fmt(DR.Motors.burnTime(m), 2)} s, ${U.fmt(m.total, 0)} g.` : 'Escolha um motor.'} <a href="#motor">Projetar ou importar motor</a></p>
+      <div class="sub">Aletas</div><div class="fields">
+        ${E.num('Quantidade', pre + '.fins.n', f.n, '', { min: 2, max: 8, step: 1 })}
+        ${E.num('Raiz', pre + '.fins.root', f.root, 'mm', { min: 10, help: 'Comprimento da aleta junto ao corpo.' })}
+        ${E.num('Ponta', pre + '.fins.tip', f.tip, 'mm', { min: 0, help: 'Comprimento da aleta na ponta.' })}
+        ${E.num('Envergadura', pre + '.fins.span', f.span, 'mm', { min: 5, help: 'Altura da aleta, do corpo até a ponta.' })}
+        ${E.num('Varredura', pre + '.fins.sweep', f.sweep, 'mm', { min: -50, help: 'Quanto o bordo de ataque da ponta fica para trás do da raiz. Raiz − ponta deixa o bordo de fuga reto na mesa da impressora.' })}
+        ${E.num('Espessura', pre + '.fins.t', f.t, 'mm', { min: 1, max: 8 })}
+        ${E.sel('Perfil', pre + '.fins.profile', f.profile, Object.entries(P.FIN_PROFILES), { help: 'Lixar as bordas reduz o arrasto.' })}
+        ${E.num('Distância da traseira', pre + '.fins.offset', f.offset, 'mm', { min: 0, help: '0 mm: aletas rentes à traseira (imprime sem suporte).' })}
+      </div>
+      ${E.chk('Guia de lançamento (para vareta de ' + U.fmt(proj.launch.rodD, 0) + ' mm)', pre + '.lug', s.lug)}`;
+      if (i === 0) {
+        const av = s.avbay;
+        body += `<div class="sub">Baia eletrônica</div>${E.chk('Usar baia eletrônica (altímetro / timer)', pre + '.avbay.on', av.on, { struct: true })}`;
+        if (av.on) body += `<div class="fields">
+          ${E.num('Posição da faixa', pre + '.avbay.pos', av.pos, 'mm', { min: 20, help: 'Distância do topo do tubo até a faixa da baia. Acima dela fica o paraquedas.' })}
+          ${E.num('Comprimento', pre + '.avbay.L', av.L, 'mm', { min: 30 })}
+          ${E.num('Faixa visível', pre + '.avbay.band', av.band, 'mm', { min: 4 })}
+        </div>`;
+      }
+      const ch = s.chute;
+      body += `<div class="sub">Paraquedas</div>${E.chk(i === 0 ? 'Paraquedas neste estágio' : 'Paraquedas ou fita (streamer)', pre + '.chute.on', ch.on, { struct: true })}`;
+      if (ch.on) {
+        body += `<div class="fields">
+          ${E.num('Diâmetro', pre + '.chute.D', ch.D, 'mm', { min: 100 })}
+          ${E.num('Coeficiente (Cd)', pre + '.chute.cd', ch.cd, '', { min: 0.2, max: 2, help: 'Paraquedas comum: 0,75–0,8. Fita (streamer): 0,3.' })}
+          ${E.num('Massa', pre + '.chute.mass', ch.mass, 'g', { min: 0 })}
+          ${E.num('Posição', pre + '.chute.pos', ch.pos, 'mm', { min: 0, help: 'Distância do topo do estágio.' })}
+          ${E.sel('Abertura', pre + '.chute.deploy', ch.deploy, [['apogeu', 'No apogeu (+ atraso)'], ['altitude', 'Numa altura na descida']], { struct: true })}
+          ${ch.deploy === 'altitude' ? E.num('Altura de abertura', pre + '.chute.alt', ch.alt, 'm', { min: 10 }) : E.num('Atraso após o apogeu', pre + '.chute.delay', ch.delay, 's', { min: 0, max: 10 })}
+        </div>`;
+      }
+      body += `<div class="sub">Massas internas <span class="chip">eletrônica, ferragens, cordão</span></div><div class="masses">`;
+      s.masses.forEach((mm, j) => {
+        body += `<div class="mrow">
+          ${E.txt('Item', `${pre}.masses.${j}.name`, mm.name)}
+          ${E.num('Massa', `${pre}.masses.${j}.g`, mm.g, 'g', { min: 0 })}
+          ${E.num('Posição', `${pre}.masses.${j}.pos`, mm.pos, 'mm', { min: 0, help: 'Distância do topo do estágio.' })}
+          <button class="btn small ghost" data-act="del-mass" data-i="${i}" data-j="${j}" aria-label="Remover ${B.esc(mm.name)}" title="Remover">✕</button>
+        </div>`;
+      });
+      body += `<button class="btn small" data-act="add-mass" data-i="${i}">+ Adicionar massa</button></div>`;
+      if (i > 0) body += `<div style="margin-top:14px"><button class="btn small" data-act="del-stage" data-i="${i}">Remover este estágio</button></div>`;
+      const title = `<span class="swatch" style="background:${B.esc(s.color || '#f4f4f2')}"></span>${B.esc(s.name)}`;
+      h += sec(`sec-stage-${i}`, title, body, openSet.has(`sec-stage-${i}`), ` <span class="chip">${B.esc(m ? m.name : 'sem motor')}</span>`);
+    });
+    if (n < 3) h += `<button class="btn" data-act="add-stage" style="width:100%">+ Adicionar estágio (booster embaixo)</button>`;
+    root.innerHTML = h;
+  };
+
+  E.openSet = (root) => new Set(B.$$('details.sec[open]', root).map((d) => d.id));
+
+  DR.Editor = E;
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/ui/views.js ===== */
+/* Duck Rocket — telas (renderização a partir do estado calculado) */
+(function (DR) {
+  'use strict';
+  const U = DR.U, B = DR.UI, A = DR.Aero, Mo = DR.Motors, C = DR.Checks, G = DR.Geo, E = DR.Editor;
+  const V = {};
+  const lvlName = { perigo: 'Perigo', atencao: 'Atenção', ok: 'OK', info: 'Info' };
+
+  V.alerts = (list, emptyMsg) => {
+    if (!list.length) return `<div class="al ok"><p><b>Tudo certo.</b> <small>${B.esc(emptyMsg || 'Nenhum problema encontrado.')}</small></p></div>`;
+    return list.map((a) => `<div class="al ${a.lvl}"><p><span class="tag">${lvlName[a.lvl]} · ${B.esc(a.area)}</span><br>${B.esc(a.msg)}${a.fix ? `<small>${B.esc(a.fix)}</small>` : ''}</p></div>`).join('');
+  };
+  const kpi = (label, val, unit, cls = '', d = 0, sub = '') => `<div class="kpi ${cls}"><span>${label}</span><b>${typeof val === 'string' ? B.esc(val) : U.fmt(val, d)}${unit ? `<span class="unit">${unit}</span>` : ''}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const gauge = (cal) => {
+    const pct = (c) => U.clamp(c / 4 * 100, 0, 100);
+    return `<div class="gauge" aria-hidden="true"><i style="left:${pct(cal)}%"></i>${[0, 1, 2, 3, 4].map((v) => `<em style="left:${pct(v)}%">${v}</em>`).join('')}</div>`;
+  };
+
+  /* ================= PROJETO ================= */
+  V.project = (S) => {
+    const { M, sim, checks } = S, p = M.proj, n = p.stages.length;
+    const st = A.stability(M, n - 1, null);
+    const lvl = C.stabilityLevel(st.cal);
+    B.$('#kpis').innerHTML =
+      kpi('Estabilidade na decolagem', st.cal, 'cal', lvl, 2) +
+      kpi('Apogeu previsto', sim && sim.ok ? sim.apogee : '—', sim && sim.ok ? 'm' : '') +
+      kpi('Massa na decolagem', st.m, 'g') +
+      kpi('Saída da vareta', sim && sim.rodV ? sim.rodV : '—', sim && sim.rodV ? 'm/s' : '', sim && sim.rodV ? (sim.rodV < 10 ? 'perigo' : sim.rodV < 14 ? 'atencao' : 'ok') : '', 1);
+    // tabela de estabilidade
+    let rows = '';
+    for (let k = n - 1; k >= 0; k--) {
+      const full = A.stability(M, k, null);
+      const tmEmpty = p.stages.map((_, i) => (i === k ? 99 : null));
+      const empty = A.stability(M, k, tmEmpty);
+      const nm = k === n - 1 ? (n > 1 ? 'Completo' : 'Foguete') : `Só ${p.stages.slice(0, k + 1).map((s) => s.name).join(' + ')}`;
+      rows += `<tr><td>${B.esc(nm)}<br><small>motor cheio</small></td><td class="n">${U.fmt(full.cg, 0)}</td><td class="n">${U.fmt(full.cp, 0)}</td><td class="n"><b style="color:var(--${C.stabilityLevel(full.cal) === 'ok' ? 'ok' : C.stabilityLevel(full.cal) === 'perigo' ? 'bad' : 'warn'})">${U.fmt(full.cal, 2)}</b></td></tr>`;
+      rows += `<tr><td><small>${B.esc(nm)}, motor queimado</small></td><td class="n">${U.fmt(empty.cg, 0)}</td><td class="n">${U.fmt(empty.cp, 0)}</td><td class="n">${U.fmt(empty.cal, 2)}</td></tr>`;
+    }
+    B.$('#stabTable').innerHTML = gauge(st.cal) + `<div class="scroll"><table><thead><tr><th>Configuração</th><th class="n">CG (mm)</th><th class="n">CP (mm)</th><th class="n">cal</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="hint">Medido a partir da ponta da coifa. Confira o CG real equilibrando o foguete pronto, com motores.</p>`;
+    B.$('#alerts').innerHTML = V.alerts(checks.filter((c) => c.area !== 'Impressão' || true));
+    // massas
+    let mr = '';
+    p.stages.forEach((s, i) => {
+      const sm = M.stageMass[i];
+      const list = sm.list.slice().sort((a, b) => a.x - b.x);
+      const mi = A.motorInfo(M, i);
+      mr += `<tr><th colspan="3" style="padding-top:12px">${B.esc(s.name)}</th></tr>`;
+      for (const it of list) mr += `<tr><td>${B.esc(it.name)}</td><td class="n">${U.fmt(it.m, 1)}</td><td class="n">${U.fmt(it.x, 0)}</td></tr>`;
+      if (mi.m) mr += `<tr><td>Motor ${B.esc(mi.m.name)}</td><td class="n">${U.fmt(mi.m.total, 1)}</td><td class="n">${U.fmt(mi.xc, 0)}</td></tr>`;
+    });
+    B.$('#massTable').innerHTML = `<table class="stack"><thead><tr><th>Item</th><th class="n">Massa (g)</th><th class="n">Posição (mm)</th></tr></thead><tbody>${mr}
+      <tr><th>Total na decolagem</th><th class="n">${U.fmt(st.m, 1)}</th><th class="n">${U.fmt(st.cg, 0)}</th></tr></tbody></table>`;
+  };
+
+  /* ================= MOTOR ================= */
+  V.motorList = (S) => {
+    const p = S.proj;
+    if (!p.motors.some((m) => m.id === S.selMotor)) S.selMotor = (p.motors.find((m) => m.id === p.stages[0].motorId) || p.motors[0] || {}).id;
+    const used = (id) => p.stages.filter((s) => s.motorId === id).map((s) => s.name);
+    B.$('#mlist').innerHTML = p.motors.map((m) => {
+      const u = used(m.id);
+      return `<button class="mcard" data-motor="${B.esc(m.id)}" aria-pressed="${S.selMotor === m.id}">
+        <span><b>${B.esc(m.name)}</b><br><small>${B.esc(m.maker)} · ${m.D} × ${m.L} mm · ${U.fmt(m.total, 0)} g</small></span>
+        <span style="text-align:right"><span class="chip">${B.esc(Mo.designation(m))}</span><br><small>${U.fmt(Mo.totalImpulse(m), 1)} N·s · ${U.fmt(Mo.burnTime(m), 2)} s</small></span>
+        <small style="grid-column:1/-1">${u.length ? 'Em uso: ' + B.esc(u.join(', ')) : B.esc(m.source || '')}</small>
+      </button>`;
+    }).join('') || '<p class="muted">Nenhum motor. Importe um .eng ou projete um.</p>';
+  };
+
+  V.motorSel = (S, chart) => {
+    const p = S.proj, m = p.motors.find((q) => q.id === S.selMotor) || p.motors[0];
+    const box = B.$('#mSel');
+    if (!m) { box.innerHTML = '<p class="muted">Selecione um motor.</p>'; return; }
+    S.selMotor = m.id;
+    const inUse = p.stages.some((s) => s.motorId === m.id);
+    box.innerHTML = `<div class="spread"><div><h3>${B.esc(m.name)}</h3><small class="muted">${B.esc(m.note || '')}</small></div><div class="cls">${B.esc(Mo.designation(m))}</div></div>
+      <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">
+        ${kpi('Impulso total', Mo.totalImpulse(m), 'N·s', '', 1)}${kpi('Empuxo médio', Mo.avgThrust(m), 'N', '', 1)}${kpi('Empuxo máximo', Mo.maxThrust(m), 'N', '', 1)}${kpi('Queima', Mo.burnTime(m), 's', '', 2)}
+      </div>
+      <div class="chartbox"><svg class="chart" id="mChart" style="height:240px"></svg><div class="tip" id="mTip"></div></div>
+      <div class="row" style="margin-top:10px">
+        <select id="useStage" class="btn small" aria-label="Estágio">${p.stages.map((s, i) => `<option value="${i}">${B.esc(s.name)}</option>`).join('')}</select>
+        <button class="btn small primary" data-mact="use">Usar neste estágio</button>
+        <button class="btn small" data-mact="eng">Exportar .eng</button>
+        ${m.design ? '<button class="btn small" data-mact="edit">Abrir no projetista</button>' : ''}
+        <button class="btn small" data-mact="dup">Duplicar</button>
+        <button class="btn small ghost" data-mact="del" ${inUse ? 'disabled title="Em uso num estágio"' : ''}>Excluir</button>
+      </div>`;
+    const c = DR.Chart(B.$('#mChart'), B.$('#mTip'));
+    c.set({ xLabel: 'tempo (s)', series: [{ name: 'Empuxo', unit: 'N', color: 'var(--accent)', pts: [[0, 0], ...m.curve] }] });
+  };
+
+  const KF = [
+    ['Nome', 'name', 'txt'], ['Propelente', 'propellant', 'sel'],
+    ['Tubo: diâmetro externo', 'caseOD', 'mm', 'Diâmetro de fora do tubo de papelão (define o porta-motor).'],
+    ['Tubo: diâmetro interno', 'caseID', 'mm'], ['Tubo: comprimento', 'caseL', 'mm'],
+    ['Massa do tubo + bocal + tampa', 'caseMass', 'g', 'Pese o motor vazio montado.'],
+    ['Quantidade de grãos', 'grains', ''], ['Diâmetro do grão', 'grainOD', 'mm'], ['Comprimento do grão', 'grainL', 'mm'],
+    ['Furo central', 'core', 'mm', 'Furo do grão. Maior = mais área inicial e menos erosão.'],
+    ['Garganta do bocal', 'throat', 'mm', 'Diâmetro mais estreito do bocal. Menor = mais pressão.'],
+    ['Saída do bocal', 'exit', 'mm'],
+    ['Densidade real', 'densityRatio', '%', 'Fração da densidade teórica que você consegue (prensado: 90–95%).'],
+    ['Eficiência de combustão', 'effCstar', '%'], ['Eficiência do bocal', 'effNozzle', '%']
+  ];
+  V.knsuForm = (S) => {
+    const d = S.kd;
+    let h = '<div class="fields">';
+    for (const [lab, key, unit, hp] of KF) {
+      if (unit === 'txt') h += E.txt(lab, 'kd.' + key, d[key]);
+      else if (unit === 'sel') h += E.sel(lab, 'kd.' + key, d[key], Object.entries(DR.KNSU.PROPELLANTS).map(([k, v]) => [k, v.name]));
+      else if (unit === '%') h += E.num(lab, 'kd.' + key, Math.round(d[key] * 1000) / 10, '%', { help: hp, min: 30, max: 100 }).replace('data-kind="num"', 'data-kind="pct"');
+      else h += E.num(lab, 'kd.' + key, d[key], unit, { help: hp, min: 0 });
+    }
+    h += '</div>' + E.chk('Inibir as pontas dos grãos (queima só pelo furo)', 'kd.inhibitEnds', d.inhibitEnds);
+    B.$('#kForm').innerHTML = h;
+  };
+
+  V.knsuResult = (S) => {
+    const r = DR.KNSU.simulate(S.kd);
+    S.kres = r;
+    const box = B.$('#kRes');
+    if (!r.ok) { box.innerHTML = V.alerts(r.errors.map((e) => ({ lvl: 'perigo', area: 'Motor', msg: e }))); return; }
+    box.innerHTML = `<div class="spread"><div><span class="muted">Classe estimada</span><div class="cls">${B.esc(r.cls + Math.round(r.Favg))}</div></div>
+        <div class="row"><button class="btn primary" id="kSave">Salvar na biblioteca</button><button class="btn" id="kEng">Exportar .eng</button></div></div>
+      <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(118px,1fr))">
+        ${kpi('Impulso total', r.impulse, 'N·s', '', 1)}${kpi('Empuxo médio', r.Favg, 'N', '', 1)}${kpi('Empuxo máximo', r.Fmax, 'N', '', 1)}
+        ${kpi('Queima', r.burnTime, 's', '', 2)}${kpi('Pressão máxima', r.Pmax, 'MPa', r.Pmax > 4 ? 'perigo' : r.Pmax > 2 ? 'atencao' : 'ok', 2)}${kpi('Kn inicial', r.Kn0, '', '', 0)}
+        ${kpi('Propelente', r.propMass, 'g', '', 1)}${kpi('Isp', r.isp, 's', '', 0)}
+      </div>
+      <div class="chartbox"><svg class="chart" id="kChart" style="height:220px"></svg><div class="tip" id="kTip"></div></div>
+      <div class="chartbox"><svg class="chart" id="kChartP" style="height:170px"></svg><div class="tip" id="kTipP"></div></div>
+      <div class="alerts" style="margin-top:10px">${V.alerts(r.warnings, 'Pressão e Kn dentro do esperado.')}</div>
+      <p class="note" style="margin-top:12px">Estimativa para planejamento. A curva real depende da mistura, da prensagem e do bocal: faça teste estático atrás de proteção e importe a curva medida.</p>`;
+    const s = r.series;
+    DR.Chart(B.$('#kChart'), B.$('#kTip')).set({ xLabel: 'tempo (s)', series: [{ name: 'Empuxo', unit: 'N', color: 'var(--accent)', pts: s.t.map((t, i) => [t, s.F[i]]) }] });
+    DR.Chart(B.$('#kChartP'), B.$('#kTipP')).set({ xLabel: 'tempo (s)', series: [{ name: 'Pressão na câmara', unit: 'MPa', dec: 2, color: 'var(--cg)', pts: s.t.map((t, i) => [t, s.P[i]]) }], tagSingle: true });
+  };
+
+  /* ================= SIMULAÇÃO ================= */
+  V.SERIES = {
+    y: ['Altitude', 'm', 'var(--accent)'], v: ['Velocidade', 'm/s', 'var(--cg)'], a: ['Aceleração', 'm/s²', '#8b5cf6'],
+    F: ['Empuxo', 'N', '#d99a00'], stab: ['Estabilidade', 'cal', 'var(--ok)'], m: ['Massa', 'g', '#6b7280'], mach: ['Mach', '', '#0ea5e9']
+  };
+  V.launchForm = (S) => {
+    const l = S.proj.launch;
+    B.$('#launchForm').innerHTML =
+      E.num('Vento médio', 'launch.wind', l.wind, 'm/s', { min: 0, max: 15, help: 'Vento medido a 10 m de altura.' }) +
+      E.num('Comprimento da vareta', 'launch.rod', l.rod, 'm', { min: 0, max: 6 }) +
+      E.num('Diâmetro da vareta', 'launch.rodD', l.rodD, 'mm', { min: 3, max: 20 }) +
+      E.num('Inclinação da vareta', 'launch.angle', l.angle, '°', { min: -20, max: 20, help: 'Positivo = inclinada a favor do vento.' }) +
+      E.num('Altitude do local', 'launch.alt', l.alt, 'm', { min: -100, max: 5000 }) +
+      E.num('Temperatura', 'launch.temp', l.temp, '°C', { min: -20, max: 50 });
+  };
+
+  V.sim = (S, ctx) => {
+    const r = S.sim, p = S.proj;
+    if (!r) return;
+    const kmh = r.maxV * 3.6;
+    B.$('#simKpis').innerHTML = !r.ok ? kpi('Resultado', 'Não decola', '', 'perigo') :
+      kpi('Apogeu', r.apogee, 'm') + kpi('Tempo até o apogeu', r.tApogee || 0, 's', '', 1) +
+      kpi('Velocidade máxima', r.maxV, 'm/s', '', 1, `${U.fmt(kmh, 0)} km/h · Mach ${U.fmt(r.maxMach, 2)}`) + kpi('Aceleração máxima', r.maxA / U.G0, 'g', '', 1) +
+      kpi('Saída da vareta', r.rodV || 0, 'm/s', r.rodV < 10 ? 'perigo' : r.rodV < 14 ? 'atencao' : 'ok', 1) +
+      kpi('Descida no paraquedas', r.descentV || 0, 'm/s', !r.descentV ? '' : r.descentV > 9 ? 'perigo' : r.descentV > 7 ? 'atencao' : 'ok', 1) +
+      kpi('Pouso a', Math.abs(r.landX), 'm') + kpi('Tempo de voo', r.flightTime, 's', '', 0);
+    // gráfico
+    const s = r.series;
+    const picks = S.picks;
+    B.$('#picks').innerHTML = Object.entries(V.SERIES).map(([k, [nm]]) => `<button class="pick" data-pick="${k}" aria-pressed="${picks.includes(k)}">${nm}</button>`).join('') +
+      `<button class="pick" data-zoom="1" aria-pressed="${!S.zoomAscent}" style="margin-left:auto">Voo inteiro</button>`;
+    const tEnd = S.zoomAscent && r.tApogee ? r.tApogee * 1.15 : null;
+    const ser = picks.map((k) => {
+      const [nm, unit, color] = V.SERIES[k];
+      const pts = [];
+      for (let i = 0; i < s.t.length; i++) { if (tEnd && s.t[i] > tEnd) break; if (k === 'stab' && s.v[i] < 8) continue; pts.push([s.t[i], s[k][i]]); }
+      return { name: nm, unit, color, pts, dec: k === 'stab' || k === 'mach' ? 2 : 1 };
+    });
+    const markers = r.events.filter((e) => ['vareta', 'separacao', 'apogeu', 'paraquedas', 'queima'].includes(e.type) && (!tEnd || e.t <= tEnd))
+      .map((e) => ({ x: e.t, label: { vareta: 'vareta', separacao: 'separação', apogeu: 'apogeu', paraquedas: 'paraquedas', queima: 'fim da queima' }[e.type] }));
+    ctx.simChart.set({ xLabel: 'tempo (s)', series: ser, markers, yMin: picks.length === 1 && picks[0] === 'stab' ? 0 : undefined, tagSingle: true });
+    // trajetória
+    const tr = [{ name: 'Foguete', tag: false, color: 'var(--accent)', unit: 'm', pts: s.x.map((x, i) => [x, s.y[i]]) }];
+    r.boosters.forEach((b) => tr.push({ name: b.name, color: '#6b7280', unit: 'm', dash: '5 4', pts: b.x.map((x, i) => [x, b.y[i]]) }));
+    ctx.traj.set({
+      xLabel: 'distância horizontal (m)', series: tr, equal: true, noTip: true, tagSingle: true,
+      extra: ({ X, Y }) => {
+        let e = '';
+        if (r.tApogee) {
+          const i = s.t.findIndex((t) => t >= r.tApogee);
+          if (i >= 0) e += `<circle cx="${X(s.x[i])}" cy="${Y(s.y[i])}" r="5" fill="var(--accent)"/><text x="${X(s.x[i]) + 8}" y="${Y(s.y[i]) - 6}" style="font-weight:700;fill:var(--ink)">apogeu ${U.fmt(r.apogee, 0)} m</text>`;
+        }
+        e += `<circle id="rk" r="6" fill="var(--duck)" stroke="var(--ink)" stroke-width="1.5" style="display:none"/>`;
+        return e;
+      }
+    });
+    // eventos
+    const evs = r.events.concat(r.boosters.filter((b) => b.landT).map((b) => ({ t: b.landT, text: `${b.name} toca o chão a ${U.fmt(b.landV, 0)} m/s (subiu até ${U.fmt(b.apogee, 0)} m)` })))
+      .sort((a, b) => a.t - b.t);
+    B.$('#events').innerHTML = `<table class="stack"><thead><tr><th class="n">Tempo (s)</th><th>Evento</th></tr></thead><tbody>${
+      evs.map((e) => `<tr><td class="n">${U.fmt(e.t, 2)}</td><td>${B.esc(e.text)}</td></tr>`).join('')}</tbody></table>`;
+    B.$('#simAlerts').innerHTML = V.alerts(C.flight(S.M, r), 'O voo simulado está dentro do recomendado.');
+    B.$('#simTime').textContent = `${U.fmt(r.series.t.length, 0)} pontos calculados`;
+  };
+
+  V.windCompare = (S) => {
+    const base = S.proj;
+    const rows = [0, 2, 4, 6].map((w) => {
+      const p = JSON.parse(JSON.stringify(base)); p.launch.wind = w;
+      const r = DR.Sim.run(p, { model: Object.assign({}, S.M, { proj: p }) });
+      return `<tr><td class="n">${w}</td><td class="n">${U.fmt(r.apogee, 0)}</td><td class="n">${U.fmt(Math.abs(r.landX), 0)}</td><td class="n">${U.fmt(r.rodV || 0, 1)}</td></tr>`;
+    }).join('');
+    B.$('#windCmp').innerHTML = `<table class="stack"><thead><tr><th class="n">Vento (m/s)</th><th class="n">Apogeu (m)</th><th class="n">Pouso a (m)</th><th class="n">Vareta (m/s)</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="hint">Lance com vento abaixo de 3–4 m/s. Com mais vento, o foguete se inclina contra o vento e o paraquedas deriva longe.</p>`;
+  };
+
+  /* ================= IMPRESSÃO ================= */
+  V.printForm = (S) => {
+    const pr = S.proj.print;
+    B.$('#printForm').innerHTML =
+      E.sel('Impressora', 'print.printer', pr.printer, Object.entries(DR.Project.PRINTERS).map(([k, v]) => [k, v.name]), { struct: true }) +
+      E.num('Largura da mesa', 'print.w', pr.w, 'mm', { min: 50 }) + E.num('Profundidade', 'print.d', pr.d, 'mm', { min: 50 }) + E.num('Altura máxima', 'print.h', pr.h, 'mm', { min: 50 }) +
+      E.num('Papel alumínio no motor', 'print.foil', pr.foil, 'mm', { min: 0, max: 2, help: 'Espessura total do alumínio enrolado no motor (3–5 voltas ≈ 0,2 mm).' }) +
+      E.num('Folga do porta-motor', 'print.motorClear', pr.motorClear, 'mm', { min: 0, max: 2, help: 'Folga no diâmetro entre motor (com alumínio) e porta-motor.' });
+  };
+
+  V.partStats = (S) => S.M.parts.map((pt) => {
+    const m = G.partMass(pt, S.proj.body);
+    const e = G.partEnvelope(pt);
+    const pr = S.proj.print;
+    const fits = e.h <= pr.h && ((e.w <= pr.w && e.d <= pr.d) || (e.w <= pr.d && e.d <= pr.w));
+    return { pt, m: m.m, e, fits, hours: m.m / pt.qty / 25 + 0.2 };
+  });
+
+  V.print = (S) => {
+    const st = V.partStats(S);
+    B.$('#partsTable').innerHTML = `<table class="stack"><thead><tr><th>Peça</th><th class="n">Qtd</th><th class="n">Tamanho (mm)</th><th class="n">Massa</th><th class="n">Tempo</th><th>Cabe?</th><th></th></tr></thead><tbody>${
+      st.map(({ pt, m, e, fits, hours }) => `<tr data-part="${pt.id}" class="${S.selPart === pt.id ? 'sel' : ''}">
+        <td><b>${B.esc(pt.name)}</b><br><small>${B.esc(pt.note || '')}</small></td><td class="n">${pt.qty}</td>
+        <td class="n">${U.fmt(e.w, 0)} × ${U.fmt(e.d, 0)} × ${U.fmt(e.h, 0)}</td><td class="n">${U.fmt(m, 0)} g</td>
+        <td class="n">${U.fmt(hours * pt.qty, 1)} h</td><td>${fits ? '<span class="yes">sim</span>' : '<span class="no">não</span>'}</td>
+        <td><button class="btn small" data-stl="${pt.id}">STL</button></td></tr>`).join('')}</tbody></table>`;
+    const tot = U.sum(st, (q) => q.m), h = U.sum(st, (q) => q.hours * q.pt.qty);
+    B.$('#partsTotal').textContent = `Total: ${U.fmt(tot, 0)} g de filamento, cerca de ${U.fmt(h, 0)} h de impressão (estimativa).`;
+    // ordem
+    const parts = S.M.parts;
+    const order = [];
+    const top = parts.find((q) => q.id === 'aletas-0');
+    if (top) order.push(`<b>${B.esc(top.name)}</b> primeiro: teste o motor (com papel alumínio) no porta-motor antes de imprimir o resto.`);
+    parts.filter((q) => q.id.startsWith('aletas-') && q.id !== 'aletas-0').forEach((q) => order.push(`<b>${B.esc(q.name)}</b>: o ombro deve entrar no estágio de cima e soltar com o próprio peso.`));
+    const tubes = parts.filter((q) => q.id.startsWith('tubo-'));
+    if (tubes.length) order.push(`<b>Tubos</b>: ${tubes.map((q) => B.esc(q.name)).join(', ')}.`);
+    const small = parts.filter((q) => /^(baia|tampa|retentor|acoplador)/.test(q.id) && q.id !== 'tampa-coifa');
+    if (small.length) order.push(`<b>Peças pequenas juntas numa placa</b>: ${small.map((q) => B.esc(q.name) + (q.qty > 1 ? ` (×${q.qty})` : '')).join(', ')}.`);
+    order.push('<b>Coifa e tampa da coifa</b> por último, com brim de 5 mm na coifa.');
+    B.$('#printOrder').innerHTML = order.map((o) => `<li><div>${o}</div></li>`).join('');
+    // ferragens
+    const p = S.proj, n = p.stages.length;
+    const hw = [];
+    p.stages.forEach((s) => { const m = S.M.motorOf(s.motorId); if (m) hw.push(`Motor ${B.esc(m.name)} (${m.D} × ${m.L} mm) para o ${B.esc(s.name.toLowerCase())}`); });
+    hw.push('Fita de alumínio (calha/HVAC) para forrar os porta-motores e papel alumínio para enrolar os motores');
+    hw.push('2 parafusos M3 × 8 de cabeça chata no retentor (broca 2,5 mm)');
+    if (p.stages[0].avbay.on) hw.push(`Barra roscada M4 de ${U.fmt(p.stages[0].avbay.L + 20, 0)} mm, 4 porcas e arruelas M4, 1 olhal M4 (baia)`);
+    hw.push('1 olhal M4 com porca (tampa da coifa)');
+    if (p.nose.ballast > 0) hw.push(`${U.fmt(p.nose.ballast, 0)} g de lastro (porcas ou chumbo) colado com epóxi na ponta da coifa`);
+    const ch = p.stages[0].chute;
+    if (ch.on) hw.push(`Paraquedas de ${U.fmt(ch.D / 10, 0)} cm, manta anti-chama e cordão de choque de ${U.fmt(S.M.dims.length * 2.5 / 1000, 1)} m (kevlar ou nylon)`);
+    if (p.stages[0].avbay.on) hw.push('Altímetro ou timer de recuperação, bateria e chave de arme');
+    if (n > 1) hw.push('Ignição do 2º estágio: timer eletrônico (recomendado) ou por gás quente (o poste do booster deixa o fogo passar)');
+    hw.push('Epóxi 30 min, lixas 220/400, fita crepe e vareta de lançamento de ' + U.fmt(p.launch.rodD, 0) + ' mm × ' + U.fmt(p.launch.rod, 1) + ' m');
+    B.$('#hardware').innerHTML = `<ul style="margin:0;padding-left:18px">${hw.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+    return st;
+  };
+
+  DR.Views = V;
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/ui/app.js ===== */
+/* Duck Rocket — aplicação: estado, histórico, cálculo e eventos */
+(function (DR) {
+  'use strict';
+  const U = DR.U, B = DR.UI, P = DR.Project, V = DR.Views, G = DR.Geo, E = DR.Editor;
+  const KEY = 'duckrocket.projeto.v1', KKEY = 'duckrocket.motor.v1';
+  const TABS = ['projeto', 'motor', 'simulacao', 'impressao', 'ajuda'];
+
+  const S = {
+    proj: null, M: null, sim: null, checks: [], kd: null, kres: null,
+    selMotor: null, selPart: null, picks: ['y', 'v'], zoomAscent: true,
+    hist: [], fut: [], tab: 'projeto', dirty: {}
+  };
+  const ctx = {};
+
+  /* ---------- histórico ---------- */
+  let lastSnap = '';
+  const snapshot = () => JSON.stringify(S.proj);
+  const pushHist = B.debounce(() => {
+    const s = snapshot();
+    if (s === lastSnap) return;
+    if (lastSnap) S.hist.push(lastSnap);
+    if (S.hist.length > 120) S.hist.shift();
+    lastSnap = s; S.fut = [];
+    B.store.set(KEY, S.proj);
+    updUndo();
+  }, 450);
+  const updUndo = () => { B.$('#bUndo').disabled = !S.hist.length; B.$('#bRedo').disabled = !S.fut.length; };
+  const undo = () => { if (!S.hist.length) return; S.fut.push(snapshot()); const s = S.hist.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
+  const redo = () => { if (!S.fut.length) return; S.hist.push(snapshot()); const s = S.fut.pop(); lastSnap = s; S.proj = P.normalize(JSON.parse(s)); afterLoad(); };
+
+  /* ---------- cálculo ---------- */
+  const compute = () => {
+    try {
+      S.M = DR.Aero.build(S.proj);
+      S.sim = DR.Sim.run(S.proj, { model: S.M });
+      S.checks = DR.Checks.all(S.M, S.sim);
+      S.err = null;
+    } catch (e) {
+      console.error(e);
+      S.err = e;
+      B.toast('Valor fora do esperado: confira o último campo alterado.');
+    }
+  };
+  const renderAll = () => {
+    if (!S.M) return;
+    B.$('#pname').value = S.proj.name || '';
+    if (S.tab === 'projeto') { ctx.draw.set(S.M, B.$('#cut').checked); V.project(S); }
+    if (S.tab === 'simulacao') { V.sim(S, ctx); scheduleWind(); }
+    if (S.tab === 'impressao') { V.print(S); showPart(); }
+    if (S.tab === 'motor') { V.motorList(S); V.motorSel(S); }
+    S.dirty = {};
+  };
+  const recalc = B.debounce(() => { compute(); renderAll(); }, 140);
+  const scheduleWind = B.debounce(() => { if (S.tab === 'simulacao') V.windCompare(S); }, 400);
+
+  const afterLoad = () => {
+    S.proj = P.normalize(S.proj);
+    E.render(B.$('#editor'), S.proj, E.openSet(B.$('#editor')));
+    V.launchForm(S); V.printForm(S);
+    compute(); renderAll(); updUndo();
+    B.store.set(KEY, S.proj);
+  };
+
+  /* ---------- edição de campos ---------- */
+  const readVal = (el) => {
+    const k = el.dataset.kind;
+    if (k === 'bool') return el.checked;
+    if (k === 'num' || k === 'pct') {
+      const v = parseFloat(String(el.value).replace(',', '.'));
+      if (!isFinite(v)) return undefined;
+      const mn = el.min !== '' ? parseFloat(el.min) : -Infinity, mx = el.max !== '' ? parseFloat(el.max) : Infinity;
+      const c = U.clamp(v, mn, mx);
+      return k === 'pct' ? c / 100 : c;
+    }
+    return el.value;
+  };
+  const onField = (e) => {
+    const el = e.target.closest('[data-path]');
+    if (!el) return;
+    const path = el.dataset.path;
+    const v = readVal(el);
+    if (v === undefined) return;
+    if (path.startsWith('kd.')) {
+      B.setPath(S, path, v);
+      B.store.set(KKEY, S.kd);
+      knsuRecalc();
+      return;
+    }
+    B.setPath(S.proj, path, path.endsWith('.n') ? Math.round(v) : v);
+    if (path === 'print.printer' && v !== 'custom') Object.assign(S.proj.print, { w: P.PRINTERS[v].w, d: P.PRINTERS[v].d, h: P.PRINTERS[v].h });
+    if (el.dataset.struct || path === 'print.printer' || path.endsWith('.color') || path.endsWith('.name') || path === 'launch.rodD') {
+      if (e.type === 'change') {
+        if (path === 'print.printer') V.printForm(S);
+        else E.render(B.$('#editor'), S.proj, E.openSet(B.$('#editor')));
+      }
+    }
+    pushHist(); recalc();
+  };
+  const knsuRecalc = B.debounce(() => V.knsuResult(S), 120);
+
+  /* ---------- ações ---------- */
+  const onEditorClick = (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const i = +b.dataset.i, act = b.dataset.act;
+    if (act === 'add-mass') S.proj.stages[i].masses.push({ id: U.uid(), name: 'Nova massa', g: 10, pos: 50 });
+    if (act === 'del-mass') S.proj.stages[i].masses.splice(+b.dataset.j, 1);
+    if (act === 'add-stage') { S.proj.stages.push(P.newStage(S.proj)); }
+    if (act === 'del-stage') { S.proj.stages.splice(i, 1); }
+    const open = E.openSet(B.$('#editor'));
+    if (act === 'add-stage') open.add(`sec-stage-${S.proj.stages.length - 1}`);
+    E.render(B.$('#editor'), S.proj, open);
+    pushHist(); recalc();
+  };
+
+  const pick = (target) => {
+    const map = { nose: 'sec-nose' };
+    let id = map[target];
+    const m = /^(stage|fins|avbay|chute)-(\d+)$/.exec(target || '');
+    if (m) id = `sec-stage-${m[2]}`;
+    const d = id && B.$('#' + id);
+    if (!d) return;
+    d.open = true;
+    d.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    const want = m && { fins: 'fins.root', avbay: 'avbay.pos', chute: 'chute.D' }[m[1]];
+    const inp = want ? d.querySelector(`[data-path="stages.${m[2]}.${want}"]`) : null;
+    if (inp) setTimeout(() => inp.focus({ preventScroll: true }), 350);
+  };
+
+  /* ---------- motores ---------- */
+  const onMotorClick = (e) => {
+    const c = e.target.closest('[data-motor]');
+    if (c) { S.selMotor = c.dataset.motor; V.motorList(S); V.motorSel(S); return; }
+    const a = e.target.closest('[data-mact]');
+    if (!a) return;
+    const p = S.proj, m = p.motors.find((q) => q.id === S.selMotor);
+    if (!m) return;
+    const act = a.dataset.mact;
+    if (act === 'use') { const i = +B.$('#useStage').value; p.stages[i].motorId = m.id; B.toast(`${m.name} no ${p.stages[i].name}`); E.render(B.$('#editor'), p, E.openSet(B.$('#editor'))); }
+    if (act === 'eng') B.download(B.slug(m.name) + '.eng', DR.Motors.toEng(m), 'text/plain');
+    if (act === 'dup') { const c2 = JSON.parse(JSON.stringify(m)); c2.id = 'm-' + U.uid(); c2.name = m.name + '-copia'; p.motors.push(c2); S.selMotor = c2.id; }
+    if (act === 'del') { p.motors = p.motors.filter((q) => q.id !== m.id); S.selMotor = p.motors[0]?.id; }
+    if (act === 'edit' && m.design) { S.kd = Object.assign(DR.KNSU.defaults(), m.design, { motorId: m.id }); V.knsuForm(S); V.knsuResult(S); B.$('#kForm').scrollIntoView({ block: 'start' }); }
+    pushHist(); compute(); renderAll();
+  };
+  const onKnsuClick = (e) => {
+    if (e.target.id === 'kSave') {
+      const r = S.kres; if (!r || !r.ok) return;
+      const p = S.proj;
+      const ex = S.kd.motorId && p.motors.find((q) => q.id === S.kd.motorId && q.source === 'projetado');
+      const m = DR.KNSU.toMotor(S.kd, r, ex ? ex.id : undefined);
+      if (ex) Object.assign(ex, m); else { p.motors.push(m); S.kd.motorId = m.id; }
+      S.selMotor = m.id;
+      B.toast(ex ? `Motor ${m.name} atualizado` : `Motor ${m.name} salvo na biblioteca`);
+      E.render(B.$('#editor'), p, E.openSet(B.$('#editor')));
+      pushHist(); compute(); renderAll();
+    }
+    if (e.target.id === 'kEng') {
+      const r = S.kres; if (!r || !r.ok) return;
+      const m = DR.KNSU.toMotor(S.kd, r);
+      B.download(B.slug(m.name) + '.eng', DR.Motors.toEng(m), 'text/plain');
+    }
+  };
+  const importEng = async (files) => {
+    let n = 0;
+    for (const f of files) {
+      try {
+        const txt = await B.readFile(f);
+        for (const m of DR.Motors.parseEng(txt)) { m.id = 'm-' + U.uid(); S.proj.motors.push(m); S.selMotor = m.id; n++; }
+      } catch (e) { /* ignora */ }
+    }
+    B.toast(n ? `${n} motor(es) importado(s)` : 'Nenhum motor válido no arquivo');
+    E.render(B.$('#editor'), S.proj, E.openSet(B.$('#editor')));
+    pushHist(); compute(); renderAll();
+  };
+
+  /* ---------- impressão / STL ---------- */
+  const meshCache = new Map();
+  const partById = (id) => S.M.parts.find((q) => q.id === id);
+  const showPart = () => {
+    if (!S.M) return;
+    if (!partById(S.selPart)) S.selPart = S.M.parts.find((q) => q.main)?.id || S.M.parts[0]?.id;
+    const pt = partById(S.selPart);
+    if (!pt) return;
+    const key = JSON.stringify([pt.polys, pt.extras.map((x) => [x.type, x.ang, x.f, x.u0, x.len]), pt.flip]);
+    let tris = meshCache.get(key);
+    if (!tris) { tris = G.partMesh(pt, { res: 0.35, seg: 48 }); meshCache.clear(); meshCache.set(key, tris); }
+    const e = G.partEnvelope(pt);
+    ctx.v3d.show(tris, { plate: { w: S.proj.print.w, d: S.proj.print.d }, color: pt.color, label: `${pt.name} · ${U.fmt(e.h, 0)} mm de altura · arraste para girar` });
+  };
+  const stlOf = (pt) => G.toSTL(G.partMesh(pt, { res: 0.1, seg: 144 }), pt.id);
+  const fileName = (pt) => `${B.slug(S.proj.name)}_${B.slug(pt.name)}.stl`;
+  const onPrintClick = (e) => {
+    const b = e.target.closest('[data-stl]');
+    if (b) {
+      const pt = partById(b.dataset.stl);
+      B.toast('Gerando STL…');
+      setTimeout(() => B.download(fileName(pt), stlOf(pt), 'model/stl'), 30);
+      return;
+    }
+    const r = e.target.closest('tr[data-part]');
+    if (r) { S.selPart = r.dataset.part; B.$$('#partsTable tr[data-part]').forEach((t) => t.classList.toggle('sel', t.dataset.part === S.selPart)); showPart(); }
+  };
+  const zipAll = () => {
+    B.toast('Gerando todas as peças…', 6000);
+    setTimeout(() => {
+      const files = S.M.parts.map((pt) => ({ name: fileName(pt), data: stlOf(pt) }));
+      files.push({ name: B.slug(S.proj.name) + '.duck.json', data: JSON.stringify(S.proj, null, 1) });
+      S.proj.motors.filter((m) => S.proj.stages.some((s) => s.motorId === m.id)).forEach((m) => files.push({ name: 'motores/' + B.slug(m.name) + '.eng', data: DR.Motors.toEng(m) }));
+      files.push({ name: 'LEIA-ME.txt', data: readme() });
+      B.download(B.slug(S.proj.name) + '_pecas.zip', B.zip(files));
+    }, 40);
+  };
+  const readme = () => {
+    const st = V.partStats(S);
+    return ['Duck Rocket — ' + S.proj.name, '', 'Peças (imprimir sem suporte, 4 paredes, 25% giroide, camada 0,2 mm):',
+      ...st.map((q) => `- ${q.pt.name} x${q.pt.qty}: ${U.fmt(q.e.w, 0)} x ${U.fmt(q.e.d, 0)} x ${U.fmt(q.e.h, 0)} mm, ${U.fmt(q.m, 0)} g. ${q.pt.note || ''}`),
+      '', 'Os arquivos .eng da pasta motores funcionam no OpenRocket (copie para a pasta ThrustCurves).',
+      'O arquivo .duck.json abre de novo no Duck Rocket (botão Abrir).'].join('\r\n');
+  };
+
+  /* ---------- abas ---------- */
+  const route = () => {
+    const h = (location.hash || '').replace('#', '');
+    S.tab = TABS.includes(h) ? h : 'projeto';
+    TABS.forEach((t) => {
+      B.$('#v-' + t).classList.toggle('on', t === S.tab);
+      const a = B.$(`nav.tabs a[href="#${t}"]`);
+      if (t === S.tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (S.tab === 'motor') { V.knsuForm(S); V.knsuResult(S); }
+    renderAll();
+  };
+
+  /* ---------- arquivos de projeto ---------- */
+  const saveFile = () => B.download(B.slug(S.proj.name) + '.duck.json', JSON.stringify(S.proj, null, 1), 'application/json');
+  const openFile = async (f) => {
+    try {
+      const raw = JSON.parse(await B.readFile(f));
+      S.hist.push(snapshot()); S.proj = raw; afterLoad(); lastSnap = snapshot();
+      B.toast('Projeto aberto: ' + (S.proj.name || f.name));
+    } catch (e) { B.toast('Não consegui ler este arquivo (.duck.json esperado).'); }
+  };
+
+  /* ---------- início ---------- */
+  const init = () => {
+    S.proj = B.store.get(KEY) || P.templates.duck2.make();
+    S.kd = Object.assign(DR.KNSU.defaults(), B.store.get(KKEY) || {});
+    S.proj = P.normalize(S.proj);
+    lastSnap = snapshot();
+    ctx.draw = DR.Draw(B.$('#rocketSvg'));
+    ctx.draw.onPick(pick);
+    ctx.simChart = DR.Chart(B.$('#simChart'), B.$('#simTip'));
+    ctx.traj = DR.Chart(B.$('#trajSvg'), null);
+    ctx.v3d = DR.Viewer3D(B.$('#cv3d'), B.$('#ov3d'));
+
+    E.render(B.$('#editor'), S.proj, new Set(['sec-stage-0']));
+    V.launchForm(S); V.printForm(S);
+    for (const sel of ['#editor', '#launchForm', '#printForm', '#kForm']) {
+      B.$(sel).addEventListener('input', onField);
+      B.$(sel).addEventListener('change', onField);
+    }
+    B.$('#editor').addEventListener('click', onEditorClick);
+    B.$('#v-motor').addEventListener('click', onMotorClick);
+    B.$('#kRes').addEventListener('click', onKnsuClick);
+    B.$('#v-impressao').addEventListener('click', onPrintClick);
+    B.$('#zipAll').addEventListener('click', zipAll);
+    B.$('#cut').addEventListener('change', () => ctx.draw.set(S.M, B.$('#cut').checked));
+    B.$('#picks').addEventListener('click', (e) => {
+      if (e.target.closest('[data-zoom]')) { S.zoomAscent = !S.zoomAscent; V.sim(S, ctx); return; }
+      const b = e.target.closest('[data-pick]'); if (!b) return;
+      const k = b.dataset.pick;
+      S.picks = S.picks.includes(k) ? S.picks.filter((x) => x !== k) : S.picks.concat(k);
+      if (!S.picks.length) S.picks = [k];
+      V.sim(S, ctx);
+    });
+    B.$('#play').addEventListener('click', animate);
+    B.$('#pname').addEventListener('input', (e) => { S.proj.name = e.target.value; pushHist(); });
+    B.$('#bSave').addEventListener('click', saveFile);
+    B.$('#bOpen').addEventListener('click', () => B.$('#fOpen').click());
+    B.$('#fOpen').addEventListener('change', (e) => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; });
+    B.$('#mImport').addEventListener('click', () => B.$('#fEng').click());
+    B.$('#fEng').addEventListener('change', (e) => { importEng(Array.from(e.target.files)); e.target.value = ''; });
+    B.$('#bUndo').addEventListener('click', undo);
+    B.$('#bRedo').addEventListener('click', redo);
+    document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.target.matches('input[type=text],input:not([type])')) return;
+      if (e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+      if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+    });
+    // novo projeto
+    const dlg = B.$('#dlgNew');
+    B.$('#tplList').innerHTML = Object.entries(P.templates).map(([k, t]) => `<button data-tpl="${k}"><b>${B.esc(t.title)}</b><span class="muted">${B.esc(t.desc)}</span></button>`).join('');
+    B.$('#bNew').addEventListener('click', () => { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
+    B.$('#dlgClose').addEventListener('click', () => dlg.close());
+    B.$('#tplList').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tpl]'); if (!b) return;
+      S.hist.push(snapshot()); S.proj = P.templates[b.dataset.tpl].make(); lastSnap = snapshot();
+      dlg.close(); afterLoad(); location.hash = '#projeto';
+    });
+    window.addEventListener('hashchange', route);
+    compute();
+    route();
+    updUndo();
+  };
+
+  /* animação da trajetória */
+  let animRaf = 0;
+  const animate = () => {
+    const r = S.sim; if (!r || !r.ok) return;
+    const svg = B.$('#trajSvg'), dot = svg.querySelector('#rk'), m = svg._map;
+    if (!dot || !m) return;
+    cancelAnimationFrame(animRaf);
+    const s = r.series, T = s.t[s.t.length - 1];
+    const speed = T / 12;            // o voo todo em ~12 s
+    const t0 = performance.now();
+    dot.style.display = '';
+    const step = (now) => {
+      const t = (now - t0) / 1000 * speed;
+      let i = s.t.findIndex((x) => x >= t); if (i < 0) i = s.t.length - 1;
+      dot.setAttribute('cx', m.X(s.x[i])); dot.setAttribute('cy', m.Y(s.y[i]));
+      B.$('#play').textContent = `${U.fmt(s.t[i], 1)} s · ${U.fmt(s.y[i], 0)} m`;
+      if (t < T) animRaf = requestAnimationFrame(step); else B.$('#play').textContent = '▶ Animar voo';
+    };
+    animRaf = requestAnimationFrame(step);
+  };
+
+  DR.App = { S, init, compute };
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  }
+})(globalThis.DR = globalThis.DR || {});
+
+</script>
+</body>
+</html>

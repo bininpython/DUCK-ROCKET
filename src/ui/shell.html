@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duck Rocket — projeto de minifoguetes</title>
+<meta name="claude:search" content="Duck Rocket é um programa de navegador, em português, para projetar minifoguetes de um ou mais estágios: desenha o foguete, calcula estabilidade (CG e CP), simula o voo, projeta motores KNSU e gera os arquivos STL para impressora 3D. Parecido com o OpenRocket, mas simplificado para iniciantes, com interface branca e detalhes em vermelho e amarelo.">
+<meta name="description" content="Projeto, simulação e impressão 3D de minifoguetes, em português, direto no navegador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand" aria-label="Duck Rocket">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M27 6c5 4 7 11 5 19l-5 7H13l-5-7c-2-8 0-15 5-19 4-3 10-3 14 0z" fill="#ff4a1c"/>
+        <circle cx="20" cy="17" r="7.5" fill="#ffc21a"/>
+        <path d="M26 17.5l6 1.6-6 1.8z" fill="#ff8a00"/>
+        <circle cx="22" cy="15.5" r="1.4" fill="#141414"/>
+        <path d="M13 32l-4 5h8zM27 32l4 5h-8z" fill="#141414"/>
+        <path d="M17 33h6l-3 6z" fill="#ffc21a"/>
+      </svg>
+      Duck Rocket
+    </div>
+    <input id="pname" class="pname" aria-label="Nome do projeto" maxlength="80">
+    <div class="actions">
+      <button class="btn small" id="bNew" title="Novo projeto a partir de um modelo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Novo</span></button>
+      <button class="btn small" id="bOpen" title="Abrir arquivo .duck.json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="lbl">Abrir</span></button>
+      <button class="btn small" id="bSave" title="Salvar o projeto no computador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg><span class="lbl">Salvar</span></button>
+      <button class="btn small ghost" id="bUndo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
+      <button class="btn small ghost" id="bRedo" title="Refazer (Ctrl+Y)" aria-label="Refazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button>
+      <input type="file" id="fOpen" accept=".json,.duck,application/json" hidden>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Seções">
+    <a href="#projeto">Projeto</a>
+    <a href="#motor">Motor</a>
+    <a href="#simulacao">Simulação</a>
+    <a href="#impressao">Impressão 3D</a>
+    <a href="#ajuda">Ajuda</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ PROJETO ============ -->
+  <section class="view" id="v-projeto">
+    <div class="stage-view">
+      <div class="view-tools">
+        <div class="legend">
+          <span><i class="dot" style="background:var(--cg)"></i>CG: centro de gravidade</span>
+          <span><i class="dot" style="background:var(--cp)"></i>CP: centro de pressão</span>
+        </div>
+        <div class="row">
+          <label class="check" style="min-height:36px"><input type="checkbox" id="cut"> Ver por dentro</label>
+        </div>
+      </div>
+      <svg id="rocketSvg" role="img" aria-label="Desenho lateral do foguete"></svg>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="cols">
+      <div id="editor"></div>
+      <div class="grid">
+        <div class="card">
+          <div class="spread"><h3>Estabilidade por fase</h3><span class="chip">calibres = (CP − CG) ÷ diâmetro</span></div>
+          <div id="stabTable"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:10px">Alertas do projeto</h3>
+          <div class="alerts" id="alerts"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:6px">Massas</h3>
+          <div id="massTable" class="scroll"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MOTOR ============ -->
+  <section class="view" id="v-motor">
+    <div class="cols">
+      <div class="grid">
+        <div class="card">
+          <div class="spread"><h3>Biblioteca de motores</h3>
+            <div class="row"><button class="btn small" id="mImport">Importar .eng</button><input type="file" id="fEng" accept=".eng,.txt" hidden multiple></div></div>
+          <p class="hint">Motores deste projeto. Clique num motor para ver a curva e escolher onde usar.</p>
+          <div class="mlist" id="mlist" style="margin-top:10px"></div>
+        </div>
+        <div class="card" id="mSel"></div>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <div class="spread"><h3>Projetista de motor KNSU</h3><span class="chip">grãos BATES</span></div>
+          <p class="hint">Preencha as medidas do seu tubo e dos grãos. A curva de empuxo é calculada na hora.</p>
+          <div id="kForm" style="margin-top:10px"></div>
+        </div>
+        <div class="card" id="kRes"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SIMULAÇÃO ============ -->
+  <section class="view" id="v-simulacao">
+    <div class="card" style="margin-bottom:14px">
+      <div class="spread"><h3>Condições do lançamento</h3><span class="muted" id="simTime"></span></div>
+      <div class="fields" id="launchForm" style="margin-top:10px"></div>
+    </div>
+    <div class="kpis" id="simKpis"></div>
+    <div class="cols">
+      <div class="grid">
+        <div class="card">
+          <div class="series-picks" id="picks"></div>
+          <div class="chartbox"><svg class="chart" id="simChart"></svg><div class="tip" id="simTip"></div></div>
+        </div>
+        <div class="card">
+          <div class="spread"><h3>Trajetória</h3><button class="btn small primary" id="play">▶ Animar voo</button></div>
+          <div class="chartbox"><svg class="chart" id="trajSvg" style="height:380px"></svg></div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="card"><h3 style="margin-bottom:8px">Eventos do voo</h3><div id="events" class="scroll"></div></div>
+        <div class="card"><h3 style="margin-bottom:8px">Efeito do vento</h3><div id="windCmp" class="scroll"></div></div>
+        <div class="card"><h3 style="margin-bottom:10px">Alertas do voo</h3><div class="alerts" id="simAlerts"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ IMPRESSÃO ============ -->
+  <section class="view" id="v-impressao">
+    <div class="cols">
+      <div class="grid">
+        <div class="card">
+          <div class="spread"><h3>Impressora e folgas</h3></div>
+          <div class="fields" id="printForm" style="margin-top:10px"></div>
+          <p class="hint">Configuração recomendada no fatiador: camada 0,20 mm, <b>4 paredes</b>, preenchimento 25% giroide, <b>sem suporte</b>, brim de 5 mm nas peças com aletas e na coifa.</p>
+        </div>
+        <div class="card">
+          <div class="spread"><h3>Peças</h3><button class="btn primary" id="zipAll">Baixar todas (.zip)</button></div>
+          <div class="scroll" id="partsTable" style="margin-top:8px"></div>
+          <p class="hint" id="partsTotal"></p>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="viewer" id="viewer"><canvas id="cv3d" aria-label="Pré-visualização 3D da peça"></canvas><div class="ov" id="ov3d"></div></div>
+        <div class="card"><h3 style="margin-bottom:8px">Ordem de impressão</h3><ol class="steps" id="printOrder"></ol></div>
+        <div class="card"><h3 style="margin-bottom:8px">Ferragens e materiais</h3><div id="hardware"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ AJUDA ============ -->
+  <section class="view" id="v-ajuda">
+    <div class="prose">
+      <h2>Como usar o Duck Rocket</h2>
+      <ol class="steps" style="margin:16px 0 24px">
+        <li><div><b>Projeto:</b> ajuste coifa, estágios, aletas e paraquedas. O desenho, o CG, o CP e os alertas mudam na hora.</div></li>
+        <li><div><b>Motor:</b> escolha um motor da biblioteca, importe um arquivo <code>.eng</code> ou projete o seu motor KNSU.</div></li>
+        <li><div><b>Simulação:</b> veja apogeu, velocidades, a separação dos estágios e onde o foguete pousa com vento.</div></li>
+        <li><div><b>Impressão 3D:</b> baixe os STL de cada peça, já com encaixes e porta-motor, e siga a ordem de impressão.</div></li>
+        <li><div><b>Salvar:</b> o projeto fica guardado neste navegador. Use <b>Salvar</b> para ter o arquivo no computador.</div></li>
+      </ol>
+      <h3>O semáforo</h3>
+      <p><span style="color:var(--bad);font-weight:700">Vermelho</span>: não lance assim. <span style="color:var(--warn);font-weight:700">Amarelo</span>: funciona, mas com pouca margem. <span style="color:var(--ok);font-weight:700">Verde</span>: dentro do recomendado.</p>
+      <h3 style="margin-top:20px">Glossário</h3>
+      <dl class="gl" style="margin-top:10px">
+        <dt>CG</dt><dd>Centro de gravidade: o ponto de equilíbrio do foguete. Meça equilibrando o foguete pronto num dedo.</dd>
+        <dt>CP</dt><dd>Centro de pressão: onde o ar "empurra" o foguete. Tem que ficar atrás do CG.</dd>
+        <dt>Calibre (cal)</dt><dd>Distância entre CP e CG dividida pelo diâmetro. Entre 1,3 e 2 é o ideal. Abaixo de 1 é instável.</dd>
+        <dt>Apogeu</dt><dd>Altura máxima do voo. É quando o paraquedas abre.</dd>
+        <dt>Saída da vareta</dt><dd>Velocidade ao sair da guia de lançamento. Abaixo de 15 m/s as aletas ainda não seguram o foguete.</dd>
+        <dt>Kn</dt><dd>Área de queima do grão dividida pela área da garganta do bocal. Kn maior significa pressão e empuxo maiores.</dd>
+        <dt>Impulso total</dt><dd>Força × tempo do motor (N·s). Define a classe do motor: E = 20 a 40 N·s, F = 40 a 80 N·s.</dd>
+        <dt>Grão BATES</dt><dd>Cilindro de propelente com furo no meio, que queima por dentro e pelas pontas.</dd>
+        <dt>Ombro</dt><dd>Parte mais fina que entra no tubo vizinho para encaixar as peças.</dd>
+      </dl>
+      <h3 style="margin-top:22px">Como os cálculos são feitos</h3>
+      <ul>
+        <li>CP pelo método de Barrowman (coifa + aletas com interferência do corpo).</li>
+        <li>Arrasto: atrito de pele com rugosidade do acabamento, pressão nas aletas, base e guias de lançamento.</li>
+        <li>Voo: integração RK4 em 2D, atmosfera padrão, vento com perfil de camada-limite. Depois da vareta, o foguete aponta para o vento relativo.</li>
+        <li>Massas: volume exato de cada peça impressa × densidade do PLA, mais motores, eletrônica e lastro.</li>
+        <li>Motor: equilíbrio de pressão na câmara com taxa de queima por faixas de pressão (dados de Richard Nakka para KNSU, KNDX e KNSB).</li>
+      </ul>
+      <p>Comparação com o OpenRocket 23.09 no foguete de 2 estágios de exemplo, sem vento e com acabamento pintado: apogeu de 368 m contra 368 m, velocidade máxima de 83 m/s contra 84 m/s, CP a 463 mm contra 461 mm.</p>
+      <h3 style="margin-top:22px">Limites</h3>
+      <ul>
+        <li>Simulação para voos subsônicos (abaixo de Mach 0,8) com corpo de diâmetro único.</li>
+        <li>As curvas de motores caseiros são estimativas. Meça o empuxo em bancada e importe a curva real (.eng).</li>
+      </ul>
+      <div class="note" style="margin-top:18px"><b>Segurança e legalidade.</b> Motores de KNO₃ com açúcar podem explodir. Faça teste estático atrás de proteção, use ignição elétrica e fique a pelo menos 15 m. No Brasil, o nitrato de potássio pode ser produto controlado pelo Exército, e lançamentos precisam respeitar o espaço aéreo (DECEA/ANAC). Lance em campo aberto, com pouco vento, de preferência com um clube de foguetemodelismo.</div>
+      <p class="muted" style="margin-top:18px">Duck Rocket: projeto aberto, código próprio, sem dependências. Os arquivos <code>.eng</code> funcionam também no OpenRocket.</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlgNew">
+  <h3>Novo projeto</h3>
+  <p class="muted">Escolha um modelo para começar. O projeto atual continua salvo se você baixou o arquivo.</p>
+  <div class="tpl" id="tplList"></div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" id="dlgClose">Cancelar</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
