@@ -1,4 +1,6 @@
-# 🦆 Duck Rocket
+# Duck Rocket
+
+<p align="center"><img src="assets/logo.png" alt="Logo Duck Rocket" width="220"></p>
 
 **Projete, simule e imprima foguetes amadores — direto no navegador.**
 
@@ -25,17 +27,27 @@ Seu projeto é salvo automaticamente no navegador. Use **Salvar** para baixar um
 
 ## O que ele faz
 
+### Construir do zero, peça por peça
+1. Clique em **Novo → Começar do zero**. O foguete começa só com coifa e tubo.
+2. A **barra de passos** no topo mostra os 7 passos: corpo, motor, aletas, estabilidade, paraquedas, voo seguro e impressão. Ela também diz qual é o próximo, com um botão que faz o passo por você.
+3. Em **Adicionar peça**, clique em Aletas, Motor, Paraquedas, Fita, Baia eletrônica, Massa, Lastro, Guia de lançamento ou Booster. Cada peça já vem com um tamanho bom para o seu diâmetro.
+4. Clique numa peça da **Montagem** ou do **desenho** para editar as medidas. O painel de **Dicas** explica a peça com os números do seu foguete.
+5. Ajustes automáticos:
+   - **Ajustar estabilidade:** muda aletas, tubo e lastro até chegar a cerca de 1,6 calibre, respeitando a mesa da impressora.
+   - **Dimensionar paraquedas:** escolhe um tamanho que desce a 5 m/s.
+   - **Escolher o melhor motor:** simula todos os motores da biblioteca e mostra um ranking.
+
+### Abas
 | Aba | Para que serve |
 |---|---|
-| **Projeto** | Monte o foguete (coifa, estágios, aletas, baia de eletrônica, paraquedas, massas extras). O desenho mostra o CG e o CP, a estabilidade em calibres e um corte por dentro. Há desfazer e refazer (Ctrl+Z / Ctrl+Y). |
-| **Motor** | Biblioteca de motores e **projetista de motor KNSU / KNDX / KNSB**: grãos BATES, pressão na câmara, curva de empuxo, classe (D, E, F…), avisos de segurança. Importa e exporta `.eng` (o mesmo formato do OpenRocket). |
-| **Simulação** | Voo em 2D com vento, vareta de lançamento, separação de estágios, paraquedas e queda do booster. Mostra apogeu, velocidades e Mach, gráficos que você escolhe, trajetória animada e comparação com vento de 0 a 6 m/s. |
-| **Impressão** | Divide o foguete em peças que cabem na sua impressora (A1 mini, A1, P1S, Ender 3, MK4 ou medida própria). As peças são pensadas para **imprimir sem suporte**. Mostra a prévia em 3D, a massa e o tempo de cada peça, e baixa o STL de uma peça ou um ZIP com tudo, junto com a lista de materiais e a ordem de impressão. |
-| **Ajuda** | Guia passo a passo, glossário, explicação dos métodos de cálculo e cuidados de segurança. |
-
-Os alertas aparecem em linguagem simples. Por exemplo: "estabilidade baixa", "velocidade baixa ao sair da vareta", "descida rápida demais" ou "pressão do motor perigosa".
-
----
+| **Projeto** | Assistente de passos, desenho com CG/CP, montagem, propriedades, dicas, estabilidade, alertas e massas. |
+| **Motor** | Biblioteca e **projetista de motor KNSU / KNDX / KNSB** (grãos BATES, pressão, curva de empuxo). Importa e exporta `.eng`. |
+| **Simulação** | Voo 2D com vento, vareta, estágios e paraquedas. Mostra gráficos, trajetória animada e efeito do vento. |
+| **Aerodinâmica** | CP de cada peça (Barrowman), arrasto por componente, Cd × velocidade, CG/CP durante a queima, estabilidade e Mach no voo, flutter das aletas e sugestões de melhoria com o ganho de altura já simulado. |
+| **Calculadoras** | Tamanho do paraquedas, velocidade de descida, empuxo/peso e saída da vareta, classe do motor, estabilidade rápida, lastro necessário, flutter, cordão de choque, energia no pouso e conversor de unidades. |
+| **Impressão 3D** | Peças que cabem na sua impressora, sem suporte. Mostra prévia 3D, massa e tempo, e gera STL ou ZIP com tudo. |
+| **Nuvem** | Conta grátis (Supabase). Você pode: <ul><li>guardar projetos e abri-los em qualquer lugar;</li><li>compartilhar na **galeria da comunidade**;</li><li>guardar motores;</li><li>usar o **diário de voos**, que compara o apogeu real com o simulado.</li></ul> |
+| **Ajuda** | Guia, glossário, métodos de cálculo e segurança. |
 
 ## Precisão (comparação com o OpenRocket)
 
@@ -58,12 +70,34 @@ Métodos usados:
 
 ---
 
+## Nuvem (Supabase)
+
+O banco está no projeto Supabase **DUCKROCKET**. O SQL das tabelas e das regras de segurança fica em [`supabase/migrations`](supabase/migrations). São 4 tabelas: `projects`, `motors`, `flights` e `profiles`.
+
+Cada usuário só lê e altera o que é dele. Projetos e motores marcados como públicos aparecem para todos.
+
+O programa usa a chave **publicável** do Supabase, que pode ficar no código. Quem protege os dados são as regras de segurança por linha (RLS) do banco.
+
+Depois de ativar o GitHub Pages, configure o endereço do site no Supabase. Assim, o link de confirmação de e-mail volta para o programa:
+
+1. Abra **Authentication → URL Configuration**.
+2. Em **Site URL**, coloque `https://bininpython.github.io/DUCK-ROCKET/`.
+3. Adicione o mesmo endereço em **Redirect URLs**.
+
+Se preferir não confirmar e-mails, desligue **Confirm email** em *Authentication → Providers → Email*.
+
+---
+
 ## Estrutura
 
 ```
 index.html            ← o programa pronto (gerado, não edite à mão)
-src/core/             ← cálculos: motores, KNSU, geometria/STL, aerodinâmica, simulação, alertas
-src/ui/               ← interface: estilo, desenho, gráficos, visualizador 3D, editor
+src/core/             ← cálculos: motores, KNSU, geometria/STL, aerodinâmica, simulação, alertas,
+                        calculadoras (calc.js) e assistente/dicas/ajustes automáticos (coach.js)
+src/ui/               ← interface: estilo, desenho, gráficos, 3D, construtor (builder.js),
+                        aerodinâmica, calculadoras, nuvem (cloud.js)
+assets/               ← logo
+supabase/migrations/  ← banco de dados da nuvem
 tools/build.mjs       ← junta src/ em index.html
 tests/                ← testes (malhas STL e interface)
 projetos/             ← projetos de exemplo (foguete de 2 estágios KNSU com STL, OpenRocket, tutorial em PDF)
@@ -73,6 +107,12 @@ Para desenvolver (precisa de Node.js 18 ou mais novo):
 
 ```bash
 node tools/build.mjs
+```
+
+Testes da interface (Playwright, com a nuvem simulada):
+
+```bash
+node tests/ui_v2.cjs /tmp/telas
 ```
 
 Para conferir se as malhas STL estão fechadas (precisa de Python com trimesh):

@@ -18,8 +18,9 @@
       const st = A.stability(M, k, tm);
       const nm = k === n - 1 ? (n > 1 ? 'Foguete completo' : 'Foguete') : `Depois da separação (${p.stages[k].name})`;
       const lvl = C.stabilityLevel(st.cal);
+      if (p.stages.slice(0, k + 1).every((s) => s.fins.n === 0)) { add('perigo', 'Estabilidade', `${nm}: sem aletas o foguete gira no ar.`, 'Clique em Aletas, em "Adicionar peça".'); continue; }
       if (lvl === 'perigo') add('perigo', 'Estabilidade', `${nm}: ${U.fmt(st.cal, 2)} cal. Instável: o foguete pode girar e voar em direção imprevisível.`,
-        'Aumente as aletas (envergadura), ponha lastro na coifa ou alongue o corpo.');
+        'Use o botão "Ajustar estabilidade" ou aumente as aletas, ponha lastro na coifa ou alongue o corpo.');
       else if (st.cal < 1.3) add('atencao', 'Estabilidade', `${nm}: ${U.fmt(st.cal, 2)} cal, margem pequena.`, 'Tente chegar a 1,3–2 cal: aletas um pouco maiores ou 5–10 g de lastro na coifa.');
       else if (st.cal > 3) add('atencao', 'Estabilidade', `${nm}: ${U.fmt(st.cal, 2)} cal (sobre-estável): com vento, ele vira contra o vento.`, 'Aletas menores ou menos lastro.');
     }
@@ -27,7 +28,7 @@
     // motores
     p.stages.forEach((s, i) => {
       const mi = A.motorInfo(M, i);
-      if (!mi.m) { add('perigo', 'Motor', `${s.name}: nenhum motor escolhido.`, 'Escolha um motor na aba Motor ou no estágio.'); return; }
+      if (!mi.m) { add('perigo', 'Motor', `${s.name}: nenhum motor escolhido.`, 'Clique em Motor, em "Adicionar peça": eu escolho o melhor da biblioteca.'); return; }
       const d = D.st[i];
       if (d.mo > D.Ri - 1.5) add('perigo', 'Motor', `${s.name}: o motor de ${mi.m.D} mm é largo demais para um corpo de ${p.body.D} mm.`, 'Aumente o diâmetro do corpo.');
       if (i === 0 && s.avbay.on) {
@@ -43,7 +44,7 @@
 
     // recuperação
     const ch = p.stages[0].chute;
-    if (!ch || !ch.on) add('perigo', 'Recuperação', 'O estágio de cima não tem paraquedas: ele cai como um projétil.', 'Ative o paraquedas do estágio de cima.');
+    if (!ch || !ch.on) add('perigo', 'Recuperação', 'O estágio de cima não tem paraquedas: ele cai como um projétil.', 'Clique em Paraquedas, em "Adicionar peça": já vem no tamanho certo.');
     for (let i = 1; i < n; i++) if (!(p.stages[i].chute && p.stages[i].chute.on)) {
       add('info', 'Recuperação', `${p.stages[i].name} cai sem paraquedas, tombando.`, 'Uma fita (streamer) de 1 m reduz a velocidade de queda.');
     }
@@ -66,6 +67,7 @@
   C.flight = (M, r) => {
     const out = [], p = M.proj;
     const add = (lvl, area, msg, fix) => out.push({ lvl, area, msg, fix });
+    if (!r.ok && p.stages.some((s) => !s.motorId)) return out;
     if (!r.ok) { add('perigo', 'Voo', 'O foguete não decola: o empuxo é menor que o peso.', 'Use um motor mais forte ou reduza a massa.'); return out; }
     if (r.rodV !== null) {
       if (r.rodV < 10) add('perigo', 'Voo', `Sai da vareta a só ${U.fmt(r.rodV, 1)} m/s: as aletas ainda não seguram o foguete.`, 'Vareta mais longa, motor com mais empuxo inicial ou menos massa (ideal ≥ 15 m/s).');

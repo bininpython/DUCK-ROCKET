@@ -1,6 +1,6 @@
 // carrega os scripts do núcleo no Node (sem navegador)
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const files = ['util', 'motors', 'knsu', 'geometry', 'aero', 'sim', 'checks', 'project'];
+const files = ['util', 'motors', 'knsu', 'geometry', 'aero', 'sim', 'checks', 'project', 'calc', 'coach'];
 globalThis.DR = {};
 for (const f of files) {
   const p = path.join(__dirname, '..', 'src', 'core', f + '.js');

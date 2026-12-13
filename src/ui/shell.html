@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Duck Rocket — projeto de minifoguetes</title>
-<meta name="claude:search" content="Duck Rocket é um programa de navegador, em português, para projetar minifoguetes de um ou mais estágios: desenha o foguete, calcula estabilidade (CG e CP), simula o voo, projeta motores KNSU e gera os arquivos STL para impressora 3D. Parecido com o OpenRocket, mas simplificado para iniciantes, com interface branca e detalhes em vermelho e amarelo.">
+<meta name="claude:search" content="Duck Rocket é um programa de navegador, em português, para projetar minifoguetes de um ou mais estágios: desenha o foguete, calcula estabilidade (CG e CP), simula o voo, projeta motores KNSU e gera os arquivos STL para impressora 3D. Parecido com o OpenRocket, mas simplificado para iniciantes, com montagem peça por peça, assistente com dicas, calculadoras, análise aerodinâmica e projetos salvos na nuvem. Visual escuro e futurista, com fundo de estrelas, cantos quadrados, títulos em caixa alta e detalhes em laranja, seguindo a logo do pato.">
+<link rel="icon" id="favicon" href="data:,">
+<meta name="theme-color" content="#02050b">
 <meta name="description" content="Projeto, simulação e impressão 3D de minifoguetes, em português, direto no navegador.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /*CSS*/
 </style>
@@ -16,24 +18,16 @@
 <body>
 <header>
   <div class="bar">
-    <div class="brand" aria-label="Duck Rocket">
-      <svg viewBox="0 0 40 40" aria-hidden="true">
-        <path d="M27 6c5 4 7 11 5 19l-5 7H13l-5-7c-2-8 0-15 5-19 4-3 10-3 14 0z" fill="#ff4a1c"/>
-        <circle cx="20" cy="17" r="7.5" fill="#ffc21a"/>
-        <path d="M26 17.5l6 1.6-6 1.8z" fill="#ff8a00"/>
-        <circle cx="22" cy="15.5" r="1.4" fill="#141414"/>
-        <path d="M13 32l-4 5h8zM27 32l4 5h-8z" fill="#141414"/>
-        <path d="M17 33h6l-3 6z" fill="#ffc21a"/>
-      </svg>
-      Duck Rocket
-    </div>
+    <a class="brand" href="#projeto" aria-label="Duck Rocket — início" style="color:inherit;text-decoration:none"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt=""><span>Duck <b>Rocket</b></span></a>
     <input id="pname" class="pname" aria-label="Nome do projeto" maxlength="80">
     <div class="actions">
-      <button class="btn small" id="bNew" title="Novo projeto a partir de um modelo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Novo</span></button>
+      <button class="btn small primary" id="bNew" title="Novo projeto: do zero ou a partir de um modelo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Novo</span></button>
       <button class="btn small" id="bOpen" title="Abrir arquivo .duck.json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="lbl">Abrir</span></button>
       <button class="btn small" id="bSave" title="Salvar o projeto no computador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg><span class="lbl">Salvar</span></button>
       <button class="btn small ghost" id="bUndo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
       <button class="btn small ghost" id="bRedo" title="Refazer (Ctrl+Y)" aria-label="Refazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button>
+      <button class="btn small" id="bCloudSave" title="Salvar na nuvem (Supabase)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 18a5 5 0 01-.6-9.96A6 6 0 0118 9a4 4 0 01-1 7.9M12 12v8m0-8l-3 3m3-3l3 3"/></svg><span class="lbl">Nuvem</span></button>
+      <a class="user-chip" id="userChip" href="#nuvem"><i></i><span>Entrar</span></a>
       <input type="file" id="fOpen" accept=".json,.duck,application/json" hidden>
     </div>
   </div>
@@ -41,7 +35,10 @@
     <a href="#projeto">Projeto</a>
     <a href="#motor">Motor</a>
     <a href="#simulacao">Simulação</a>
+    <a href="#aerodinamica">Aerodinâmica</a>
+    <a href="#calculadoras">Calculadoras</a>
     <a href="#impressao">Impressão 3D</a>
+    <a href="#nuvem">Nuvem</a>
     <a href="#ajuda">Ajuda</a>
   </nav>
 </header>
@@ -49,11 +46,13 @@
 <main>
   <!-- ============ PROJETO ============ -->
   <section class="view" id="v-projeto">
+    <div class="coach" id="coach" aria-live="polite"></div>
     <div class="stage-view">
       <div class="view-tools">
         <div class="legend">
           <span><i class="dot" style="background:var(--cg)"></i>CG: centro de gravidade</span>
           <span><i class="dot" style="background:var(--cp)"></i>CP: centro de pressão</span>
+          <span>Clique numa peça do desenho para editar</span>
         </div>
         <div class="row">
           <label class="check" style="min-height:36px"><input type="checkbox" id="cut"> Ver por dentro</label>
@@ -62,11 +61,22 @@
       <svg id="rocketSvg" role="img" aria-label="Desenho lateral do foguete"></svg>
     </div>
     <div class="kpis" id="kpis"></div>
-    <div class="cols">
-      <div id="editor"></div>
+    <div class="cols3">
+      <div class="card">
+        <h3>Montagem</h3>
+        <p class="hint" style="margin-top:2px">Todas as peças do foguete, da ponta para a traseira.</p>
+        <div class="tree" id="tree" role="listbox" aria-label="Peças do foguete"></div>
+        <h3 style="margin-top:6px">Adicionar peça</h3>
+        <div class="stage-pick" id="addStageBox"></div>
+        <div class="palette" id="palette"></div>
+      </div>
+      <div class="grid">
+        <div class="card props" id="props"></div>
+        <div class="tipbox" id="tips"></div>
+      </div>
       <div class="grid">
         <div class="card">
-          <div class="spread"><h3>Estabilidade por fase</h3><span class="chip">calibres = (CP − CG) ÷ diâmetro</span></div>
+          <div class="spread"><h3>Estabilidade</h3><button class="btn small" data-coach="auto-stab">Ajustar estabilidade</button></div>
           <div id="stabTable"></div>
         </div>
         <div class="card">
@@ -130,6 +140,37 @@
     </div>
   </section>
 
+  <!-- ============ AERODINÂMICA ============ -->
+  <section class="view" id="v-aerodinamica">
+    <div class="kpis" id="aeroKpis"></div>
+    <div class="cols">
+      <div class="grid">
+        <div class="card"><div class="spread"><h3>Onde o ar empurra: centro de pressão</h3><span class="chip">método de Barrowman</span></div><div id="cpBox" style="margin-top:10px"></div></div>
+        <div class="card"><div class="spread"><h3>Arrasto por componente</h3><div id="dragVBox"></div></div><div id="dragBox" style="margin-top:12px"></div></div>
+        <div class="card"><h3>Coeficiente de arrasto (Cd) × velocidade</h3><div class="chartbox"><svg class="chart" id="cdChart" style="height:260px"></svg><div class="tip" id="cdTip"></div></div></div>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>Como melhorar a aerodinâmica</h3><div id="aeroTips" class="alerts" style="margin-top:10px"></div></div>
+        <div class="card"><h3>CG e CP durante a queima</h3><p class="hint">O motor perde massa ao queimar: o CG vai para a frente e a estabilidade aumenta.</p><div class="chartbox"><svg class="chart" id="cgcpChart" style="height:240px"></svg><div class="tip" id="cgcpTip"></div></div></div>
+        <div class="card"><h3>Estabilidade e Mach durante o voo</h3><div class="chartbox"><svg class="chart" id="stabChart" style="height:240px"></svg><div class="tip" id="stabTip"></div></div></div>
+        <div class="card"><div class="spread"><h3>Flutter das aletas</h3><div id="flMatBox"></div></div><div id="flutterBox" style="margin-top:10px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CALCULADORAS ============ -->
+  <section class="view" id="v-calculadoras">
+    <div class="spread" style="margin-bottom:14px"><div><h2>Calculadoras</h2><p class="muted" style="margin:4px 0 0">Contas rápidas de foguetemodelismo. Os campos começam com os valores do seu projeto.</p></div>
+      <button class="btn" id="calcReset">Usar valores do projeto</button></div>
+    <div class="calcs" id="calcs"></div>
+  </section>
+
+  <!-- ============ NUVEM ============ -->
+  <section class="view" id="v-nuvem">
+    <div class="cloud-hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt=""><div><h2>Duck Rocket na nuvem</h2><p>Guarde seus projetos, abra em qualquer computador, compartilhe com a comunidade e registre os voos reais.</p></div></div>
+    <div id="cloud"></div>
+  </section>
+
   <!-- ============ IMPRESSÃO ============ -->
   <section class="view" id="v-impressao">
     <div class="cols">
@@ -158,11 +199,15 @@
     <div class="prose">
       <h2>Como usar o Duck Rocket</h2>
       <ol class="steps" style="margin:16px 0 24px">
-        <li><div><b>Projeto:</b> ajuste coifa, estágios, aletas e paraquedas. O desenho, o CG, o CP e os alertas mudam na hora.</div></li>
+        <li><div><b>Novo → Começar do zero:</b> o foguete começa só com coifa e tubo. A barra de passos no topo mostra o próximo passo.</div></li>
+        <li><div><b>Adicionar peça:</b> clique em Motor, Aletas, Paraquedas, Baia, Massa, Lastro, Guia ou Booster. Cada peça já vem com um tamanho bom para o seu diâmetro.</div></li>
+        <li><div><b>Editar:</b> clique numa peça da lista Montagem (ou no desenho). As medidas aparecem no meio, com dicas calculadas para o seu foguete.</div></li>
+        <li><div><b>Ajustar estabilidade:</b> o botão muda aletas, tubo e lastro até o foguete ficar com cerca de 1,6 calibre.</div></li>
         <li><div><b>Motor:</b> escolha um motor da biblioteca, importe um arquivo <code>.eng</code> ou projete o seu motor KNSU.</div></li>
         <li><div><b>Simulação:</b> veja apogeu, velocidades, a separação dos estágios e onde o foguete pousa com vento.</div></li>
         <li><div><b>Impressão 3D:</b> baixe os STL de cada peça, já com encaixes e porta-motor, e siga a ordem de impressão.</div></li>
-        <li><div><b>Salvar:</b> o projeto fica guardado neste navegador. Use <b>Salvar</b> para ter o arquivo no computador.</div></li>
+        <li><div><b>Aerodinâmica e Calculadoras:</b> veja o que gera arrasto, o CP de cada peça, o flutter das aletas e faça contas de paraquedas, lastro e motor.</div></li>
+        <li><div><b>Salvar:</b> o projeto fica guardado neste navegador. <b>Salvar</b> baixa o arquivo; <b>Nuvem</b> guarda na sua conta e permite compartilhar.</div></li>
       </ol>
       <h3>O semáforo</h3>
       <p><span style="color:var(--bad);font-weight:700">Vermelho</span>: não lance assim. <span style="color:var(--warn);font-weight:700">Amarelo</span>: funciona, mas com pouca margem. <span style="color:var(--ok);font-weight:700">Verde</span>: dentro do recomendado.</p>
@@ -198,11 +243,10 @@
   </section>
 </main>
 
-<dialog id="dlgNew">
-  <h3>Novo projeto</h3>
-  <p class="muted">Escolha um modelo para começar. O projeto atual continua salvo se você baixou o arquivo.</p>
-  <div class="tpl" id="tplList"></div>
-  <div class="row" style="justify-content:flex-end"><button class="btn" id="dlgClose">Cancelar</button></div>
+<dialog id="dlgNew" class="welcome">
+  <div class="hero"><img data-logo src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Logo Duck Rocket"><div><h2>Vamos construir um foguete</h2><p>Escolha como começar. Você pode trocar tudo depois, e o assistente explica cada passo.</p></div></div>
+  <div class="opts" id="tplList"></div>
+  <div class="foot"><span class="muted" style="font-size:14px">O projeto atual fica no histórico: use Desfazer para voltar.</span><button class="btn" id="dlgClose">Fechar</button></div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>

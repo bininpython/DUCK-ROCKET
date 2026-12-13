@@ -41,7 +41,7 @@
       make: () => ({
         version: P.VERSION, name: 'Foguete 2 estágios KNSU',
         body: { D: 50, wall: 1.6, fit: 0.4, stageFit: 0.8, finish: 'impresso', density: 1.24, fill: 100 },
-        nose: { shape: 'ogiva', L: 130, shoulder: 30, ballast: 20, color: '#e8432f' },
+        nose: { shape: 'ogiva', L: 130, shoulder: 30, ballast: 20, color: '#fd6502' },
         stages: [
           stage({
             name: 'Estágio 2 (sustentador)', L: 355, motorId: 'knsu-e21', color: '#f4f4f2',
@@ -71,7 +71,7 @@
       make: () => ({
         version: P.VERSION, name: 'Meu primeiro foguete',
         body: { D: 50, wall: 1.6, fit: 0.4, stageFit: 0.8, finish: 'impresso', density: 1.24, fill: 100 },
-        nose: { shape: 'ogiva', L: 130, shoulder: 30, ballast: 25, color: '#e8432f' },
+        nose: { shape: 'ogiva', L: 130, shoulder: 30, ballast: 25, color: '#fd6502' },
         stages: [
           stage({
             name: 'Foguete', L: 350, motorId: 'knsu-e21',
@@ -92,11 +92,47 @@
     }
   };
 
+  /* projeto em branco: só coifa e tubo — o resto é adicionado peça por peça */
+  P.templates.branco = {
+    title: 'Começar do zero',
+    desc: 'Coifa e tubo vazios. O assistente mostra o próximo passo e explica cada peça.',
+    make: () => ({
+      version: P.VERSION, name: 'Meu foguete',
+      body: { D: 50, wall: 1.6, fit: 0.4, stageFit: 0.8, finish: 'impresso', density: 1.24, fill: 100 },
+      nose: { shape: 'ogiva', L: 150, shoulder: 30, ballast: 0, color: '#fd6502' },
+      stages: [stage({
+        name: 'Foguete', L: 400, motorId: null, lug: false,
+        fins: { n: 0, root: 90, tip: 40, span: 55, sweep: 50, t: 3, profile: 'arredondado', offset: 0 },
+        avbay: { on: false, pos: 160, L: 60, band: 10 },
+        chute: { on: false, D: 500, cd: 0.8, mass: 20, pos: 60, deploy: 'apogeu', delay: 0, alt: 150 },
+        masses: []
+      })],
+      motors: DR.Motors.builtin(),
+      launch: { rod: 2, rodD: 8, angle: 5, wind: 0, alt: 0, temp: 20 },
+      print: { printer: 'a1mini', w: 180, d: 180, h: 180, foil: 0.2, motorClear: 0.6 }
+    })
+  };
+  // ordem em que os modelos aparecem
+  P.templateOrder = ['branco', 'simples', 'duck2'];
+
+  /* aletas com proporções boas para um diâmetro D (trapezoidal clássica) */
+  P.finDefaults = (D, n = 3) => {
+    const root = Math.round(D * 1.8), tip = Math.round(D * 0.8), span = Math.round(D * 1.1);
+    return { n, root, tip, span, sweep: root - tip, t: D >= 60 ? 4 : 3, profile: 'arredondado', offset: 0 };
+  };
+  P.FIN_PRESETS = {
+    trapezio: { name: 'Trapezoidal', f: (D) => P.finDefaults(D) },
+    delta: { name: 'Delta (triangular)', f: (D) => ({ root: Math.round(D * 2), tip: 0, span: Math.round(D * 1.2), sweep: Math.round(D * 2) }) },
+    retangular: { name: 'Retangular', f: (D) => ({ root: Math.round(D * 1.4), tip: Math.round(D * 1.4), span: Math.round(D * 0.9), sweep: 0 }) },
+    enflechada: { name: 'Enflechada', f: (D) => ({ root: Math.round(D * 1.6), tip: Math.round(D * 0.7), span: Math.round(D * 1.1), sweep: Math.round(D * 1.6) }) }
+  };
+
   P.newStage = (proj) => {
     // novo booster: copia aletas um pouco maiores do estágio de baixo
     const last = proj.stages[proj.stages.length - 1];
     const s = stage({ name: 'Novo booster', L: 140, motorId: last.motorId, shoulder: 24 });
-    s.fins = Object.assign({}, last.fins, { root: last.fins.root + 10, tip: last.fins.tip + 10, span: last.fins.span + 5, sweep: last.fins.sweep });
+    const lf = last.fins.n > 0 ? last.fins : P.finDefaults(proj.body.D);
+    s.fins = Object.assign({}, lf, { root: lf.root + 10, tip: lf.tip + 10, span: lf.span + 5 });
     s.fins.sweep = Math.max(0, s.fins.root - s.fins.tip);
     return s;
   };

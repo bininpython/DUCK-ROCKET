@@ -20,9 +20,10 @@
     const { M, sim, checks } = S, p = M.proj, n = p.stages.length;
     const st = A.stability(M, n - 1, null);
     const lvl = C.stabilityLevel(st.cal);
+    const noFins = p.stages.some((s) => s.fins.n === 0);
     B.$('#kpis').innerHTML =
-      kpi('Estabilidade na decolagem', st.cal, 'cal', lvl, 2) +
-      kpi('Apogeu previsto', sim && sim.ok ? sim.apogee : '—', sim && sim.ok ? 'm' : '') +
+      (noFins ? kpi('Estabilidade na decolagem', '—', '', '', 0, 'adicione aletas para calcular') : kpi('Estabilidade na decolagem', st.cal, 'cal', lvl, 2)) +
+      kpi('Apogeu previsto', sim && sim.ok ? sim.apogee : '—', sim && sim.ok ? 'm' : '', '', 0, sim && sim.ok ? '' : p.stages.some((s) => !s.motorId) ? 'escolha um motor' : 'não decola') +
       kpi('Massa na decolagem', st.m, 'g') +
       kpi('Saída da vareta', sim && sim.rodV ? sim.rodV : '—', sim && sim.rodV ? 'm/s' : '', sim && sim.rodV ? (sim.rodV < 10 ? 'perigo' : sim.rodV < 14 ? 'atencao' : 'ok') : '', 1);
     // tabela de estabilidade
@@ -84,6 +85,7 @@
         <button class="btn small" data-mact="eng">Exportar .eng</button>
         ${m.design ? '<button class="btn small" data-mact="edit">Abrir no projetista</button>' : ''}
         <button class="btn small" data-mact="dup">Duplicar</button>
+        <button class="btn small" data-mact="cloud" title="Guardar este motor na sua conta">Guardar na nuvem</button>
         <button class="btn small ghost" data-mact="del" ${inUse ? 'disabled title="Em uso num estágio"' : ''}>Excluir</button>
       </div>`;
     const c = DR.Chart(B.$('#mChart'), B.$('#mTip'));

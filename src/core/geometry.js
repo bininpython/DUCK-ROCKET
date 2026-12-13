@@ -191,7 +191,7 @@
       for (let k = 0; k < fins.n; k++) {
         extras.push({ type: 'fin', ang: 2 * Math.PI * k / fins.n, f: fins, r0: R - w / 2, uAft: fins.offset });
       }
-      if (s.lug) extras.push({ type: 'lug', ang: Math.PI / fins.n, rod: p.launch.rodD || 8, u0: 2, len: Math.min(30, uFcPart - 4), R });
+      if (s.lug) extras.push({ type: 'lug', ang: Math.PI / (fins.n || 4), rod: p.launch.rodD || 8, u0: 2, len: Math.min(30, uFcPart - 4), R });
 
       parts.push({
         id: `aletas-${i}`, name: `${sName}: aletas e motor`, stage: i, qty: 1, polys, extras,
