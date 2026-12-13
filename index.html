@@ -447,6 +447,92 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
 #simKpis .kpi b{font-size:clamp(32px,2.7vw,46px)}
 @media(min-width:900px){#simKpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
+/* ================= ÁREA DE TRABALHO CAD ================= */
+:root{--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;--dim:#8fa3bf;--hdr:0px}
+.ws{display:grid;gap:14px;align-items:start;margin-top:14px;
+  grid-template-columns:270px minmax(0,1fr) 340px;grid-template-areas:"left vp right"}
+.ws-left{grid-area:left}.ws-right{grid-area:right;display:grid;gap:14px}.vp{grid-area:vp}
+.vp{position:sticky;top:calc(var(--hdr) + 10px);z-index:5;background:#000;border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;min-width:0}
+.vp::before,.vp::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none;z-index:2}
+.vp::before{left:-1px;top:-1px;border-left:2px solid var(--accent);border-top:2px solid var(--accent)}
+.vp::after{right:-1px;bottom:-1px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent)}
+.vp-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.09)}
+.vp-opts{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
+.vp[data-mode="lateral"] .vp-opts[data-for="lateral"],.vp[data-mode="cad"] .vp-opts[data-for="cad"],.vp[data-mode="3d"] .vp-opts[data-for="3d"]{display:flex}
+.vp-opts .check{min-height:32px;font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+.seg{display:inline-flex;border:1px solid rgba(255,255,255,.22)}
+.seg button{font:600 12px/1 var(--head);letter-spacing:.14em;text-transform:uppercase;color:#cfd3da;background:transparent;border:0;border-right:1px solid rgba(255,255,255,.14);padding:0 14px;min-height:34px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button:hover{color:#fff;background:rgba(255,255,255,.06)}
+.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:#fff;color:#000}
+.seg.small button{padding:0 9px;min-height:30px;font-size:11px;letter-spacing:.08em}
+.vp-body{position:relative;height:clamp(300px,52vh,620px);
+  background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/24px 24px,
+             linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px) 0 0/120px 120px,linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px) 0 0/120px 120px,#030507}
+.vp-body .vpv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vp-body .vpv[hidden]{display:none}
+#rocketSvg.vpv,#cadSvg.vpv{max-height:none;padding:10px 12px}
+#cad3d{cursor:grab;touch-action:none;outline:none}
+#cad3d:active{cursor:grabbing}
+#cad3d:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.vp-legend{position:absolute;left:10px;top:8px;display:flex;gap:14px;flex-wrap:wrap;font:500 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#7d8590;pointer-events:none}
+#cadSvg [data-go]{cursor:pointer}
+#cadSvg .hl{stroke:var(--accent)!important;fill:rgba(253,101,2,.18)!important}
+#cadSvg text.hl{fill:var(--accent)!important;stroke:none!important}
+#rocketSvg{color:#e9ecf1}
+.kpis.mini{margin:0;gap:0;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.09)}
+.kpis.mini .kpi{border:0;border-right:1px solid rgba(255,255,255,.09);padding:8px 12px;background:transparent}
+.kpis.mini .kpi:last-child{border-right:0}
+.kpis.mini .kpi::before{display:none}
+.kpis.mini .kpi b{font-size:clamp(20px,1.9vw,28px)}
+.kpis.mini .kpi span{font-size:10px;letter-spacing:.12em}
+.kpis.mini .kpi small{font-size:11px;margin-top:2px}
+.cols3.lower{margin-top:16px}
+/* otimizador */
+.opt{margin-top:16px}
+.opt-form{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:12px}
+.opt-groups{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.opt-groups .check{min-height:34px}
+.opt-prog{position:relative;height:28px;margin-top:12px;border:1px solid rgba(255,255,255,.14)}
+.opt-prog i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(253,101,2,.35),rgba(253,101,2,.7));transition:width .2s}
+.opt-prog span{position:relative;display:block;padding:0 10px;line-height:26px;font:500 12px var(--mono);color:#fff}
+.om-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border:1px solid rgba(255,255,255,.09);margin-top:12px}
+.om{padding:10px 12px;border-right:1px solid rgba(255,255,255,.09);position:relative}
+.om span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+.om b{display:block;font:400 20px var(--head);margin-top:4px;white-space:nowrap}
+.om b em{font-style:normal;color:var(--accent);margin:0 2px}
+.om b small{font-size:11px;color:var(--muted);margin-left:3px;letter-spacing:.06em}
+.om i{font:600 12px var(--mono);font-style:normal;color:var(--muted)}
+.om i.up{color:var(--ok)}.om i.dn{color:var(--bad)}
+.eyebrow{font-size:12px;letter-spacing:.16em;color:#cfd3da;margin:0}
+.optplan td small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-top:2px}
+.optplan td.to{color:#fff;font-weight:600}
+.optplan tr.done td{opacity:.55}
+@media(max-width:1280px){
+  .ws{grid-template-columns:270px minmax(0,1fr);grid-template-areas:"vp vp" "left right"}
+  .vp-body{height:clamp(260px,42vh,480px)}
+}
+@media(max-width:760px){
+  .ws{grid-template-columns:minmax(0,1fr);grid-template-areas:"vp" "right" "left";gap:10px}
+  .vp{top:0;margin:0 -12px}
+  .vp-body{height:34vh;min-height:220px}
+  .vp-bar{padding:6px 8px;gap:6px}
+  .vp-opts{margin-left:0}
+  .seg button{padding:0 10px}
+  .kpis.mini .kpi{padding:6px 8px}
+  .kpis.mini .kpi b{font-size:17px}
+  .kpis.mini .kpi small{display:none}
+  .vp-legend{display:none}
+}
+.kpis.mini .kpi span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){
+  #spin3{display:none}
+  .seg.small button{padding:0 7px;font-size:10px}
+  .vp-bar .seg button{min-height:30px}
+  .vp-body{height:30vh}
+  .kpis.mini .kpi span{font-size:9px;letter-spacing:.08em}
+}
+
 </style>
 </head>
 <body>
@@ -481,46 +567,72 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
   <!-- ============ PROJETO ============ -->
   <section class="view" id="v-projeto">
     <div class="coach" id="coach" aria-live="polite"></div>
-    <div class="stage-view">
-      <div class="view-tools">
-        <div class="legend">
-          <span><i class="dot" style="background:var(--cg)"></i>CG: centro de gravidade</span>
-          <span><i class="dot" style="background:var(--cp)"></i>CP: centro de pressão</span>
-          <span>Clique numa peça do desenho para editar</span>
-        </div>
-        <div class="row">
-          <label class="check" style="min-height:36px"><input type="checkbox" id="cut"> Ver por dentro</label>
-        </div>
-      </div>
-      <svg id="rocketSvg" role="img" aria-label="Desenho lateral do foguete"></svg>
-    </div>
-    <div class="kpis" id="kpis"></div>
-    <div class="cols3">
-      <div class="card">
+    <div class="ws">
+      <aside class="card ws-left">
         <h3>Montagem</h3>
-        <p class="hint" style="margin-top:2px">Todas as peças do foguete, da ponta para a traseira.</p>
+        <p class="hint" style="margin-top:2px">Peças do foguete, da ponta para a traseira.</p>
         <div class="tree" id="tree" role="listbox" aria-label="Peças do foguete"></div>
         <h3 style="margin-top:6px">Adicionar peça</h3>
         <div class="stage-pick" id="addStageBox"></div>
         <div class="palette" id="palette"></div>
+      </aside>
+      <div class="vp" id="vp">
+        <div class="vp-bar">
+          <div class="seg" role="tablist" aria-label="Tipo de vista">
+            <button role="tab" data-vmode="lateral" aria-selected="true">Lateral</button>
+            <button role="tab" data-vmode="cad" aria-selected="false">Cotas</button>
+            <button role="tab" data-vmode="3d" aria-selected="false">3D</button>
+          </div>
+          <div class="vp-opts" data-for="lateral"><label class="check"><input type="checkbox" id="cut"> Ver por dentro</label></div>
+          <div class="vp-opts" data-for="cad"><button class="btn small ghost" id="cadSvgDl" title="Baixar o desenho técnico em SVG">Baixar SVG</button></div>
+          <div class="vp-opts" data-for="3d">
+            <div class="seg small" aria-label="Vistas prontas">
+              <button data-view3="iso" title="Isométrica">ISO</button><button data-view3="frente" title="De frente">FRENTE</button><button data-view3="lado" title="De lado">LADO</button><button data-view3="topo" title="De cima (ponta)">TOPO</button><button data-view3="base" title="De baixo (bocal)">BASE</button>
+            </div>
+            <label class="check"><input type="checkbox" id="xray"> Raio-X</label>
+            <button class="btn small ghost" id="spin3" aria-pressed="false" title="Girar sozinho">Girar</button>
+            <button class="btn small ghost" id="fit3" title="Enquadrar (ou duplo clique)">Enquadrar</button>
+          </div>
+        </div>
+        <div class="vp-body">
+          <svg id="rocketSvg" class="vpv" data-v="lateral" role="img" aria-label="Desenho lateral do foguete"></svg>
+          <svg id="cadSvg" class="vpv" data-v="cad" role="img" aria-label="Desenho técnico cotado do foguete" hidden></svg>
+          <canvas id="cad3d" class="vpv" data-v="3d" tabindex="0" aria-label="Foguete em 3D. Arraste para girar, role para aproximar." hidden></canvas>
+          <div class="vp-legend" id="vpLegend"></div>
+        </div>
+        <div class="kpis mini" id="kpis"></div>
       </div>
-      <div class="grid">
+      <aside class="ws-right">
         <div class="card props" id="props"></div>
         <div class="tipbox" id="tips"></div>
+      </aside>
+    </div>
+
+    <div class="card opt" id="optCard">
+      <div class="spread">
+        <div><h3>Corrigir e otimizar o projeto</h3><p class="hint" style="margin:2px 0 0">O Duck Rocket testa centenas de combinações de coifa, aletas, tubo, acabamento e motor, simula cada uma e mostra o que melhora.</p></div>
       </div>
-      <div class="grid">
-        <div class="card">
-          <div class="spread"><h3>Estabilidade</h3><button class="btn small" data-coach="auto-stab">Ajustar estabilidade</button></div>
-          <div id="stabTable"></div>
-        </div>
-        <div class="card">
-          <h3 style="margin-bottom:10px">Alertas do projeto</h3>
-          <div class="alerts" id="alerts"></div>
-        </div>
-        <div class="card">
-          <h3 style="margin-bottom:6px">Massas</h3>
-          <div id="massTable" class="scroll"></div>
-        </div>
+      <div class="opt-form">
+        <div class="seg" role="radiogroup" aria-label="Objetivo" id="optGoal"></div>
+        <div class="opt-groups" id="optGroups"></div>
+        <button class="btn primary" id="optRun">Corrigir projeto</button>
+      </div>
+      <div class="opt-prog" id="optProg" hidden><i></i><span></span></div>
+      <div id="optOut"></div>
+    </div>
+
+    <div class="cols3 lower">
+      <div class="card">
+        <div class="spread"><h3>Estabilidade</h3><button class="btn small" data-coach="auto-stab">Ajustar estabilidade</button></div>
+        <div id="stabTable"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:10px">Alertas do projeto</h3>
+        <div class="alerts" id="alerts"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:6px">Massas</h3>
+        <div id="massTable" class="scroll"></div>
       </div>
     </div>
   </section>
@@ -635,7 +747,9 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
       <ol class="steps" style="margin:16px 0 24px">
         <li><div><b>Novo → Começar do zero:</b> o foguete começa só com coifa e tubo. A barra de passos no topo mostra o próximo passo.</div></li>
         <li><div><b>Adicionar peça:</b> clique em Motor, Aletas, Paraquedas, Baia, Massa, Lastro, Guia ou Booster. Cada peça já vem com um tamanho bom para o seu diâmetro.</div></li>
-        <li><div><b>Editar:</b> clique numa peça da lista Montagem (ou no desenho). As medidas aparecem no meio, com dicas calculadas para o seu foguete.</div></li>
+        <li><div><b>Editar:</b> clique numa peça da lista Montagem ou no desenho. As medidas aparecem à direita. O desenho fica fixo na tela e muda enquanto você digita.</div></li>
+        <li><div><b>Vistas:</b> <b>Lateral</b> mostra CG e CP. <b>Cotas</b> é o desenho técnico com todas as medidas, vista traseira e carimbo (baixe em SVG). <b>3D</b> mostra o foguete montado: arraste para girar, use a roda ou dois dedos para aproximar, Shift ou botão direito para mover. <b>Raio-X</b> mostra motor, paraquedas e massas por dentro.</div></li>
+        <li><div><b>Corrigir projeto:</b> escolha o objetivo (máxima altura, equilibrado ou mais seguro) e o que pode mudar. O Duck Rocket simula centenas de combinações de coifa, aletas, tubo, acabamento e motor. Depois ele mostra o plano de melhorias e as melhores combinações. Aplique uma mudança de cada vez ou todas de uma vez.</div></li>
         <li><div><b>Ajustar estabilidade:</b> o botão muda aletas, tubo e lastro até o foguete ficar com cerca de 1,6 calibre.</div></li>
         <li><div><b>Motor:</b> escolha um motor da biblioteca, importe um arquivo <code>.eng</code> ou projete o seu motor KNSU.</div></li>
         <li><div><b>Simulação:</b> veja apogeu, velocidades, a separação dos estágios e onde o foguete pousa com vento.</div></li>
@@ -2671,6 +2785,376 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
   DR.Coach = K;
 })(globalThis.DR = globalThis.DR || {});
 
+/* ===== src/core/optimize.js ===== */
+/* Duck Rocket — "Corrigir projeto": procura a melhor combinação de coifa, aletas, acabamento, tubo e motor.
+   Busca por coordenadas (uma variável de cada vez, várias voltas), cada candidato com lastro corrigido e simulado.
+   Roda em pedaços (gerador) para não travar a página. */
+(function (DR) {
+  'use strict';
+  const U = DR.U, A = DR.Aero, G = DR.Geo, P = DR.Project, Ca = DR.Calc;
+  const O = {};
+  const f0 = (v, d = 0) => U.fmt(v, d);
+
+  O.GOALS = {
+    altura: { name: 'Máxima altura', desc: 'O mais alto possível, sem sair das margens de segurança.', cal: 1.45 },
+    equilibrado: { name: 'Equilibrado', desc: 'Boa altura com folga de estabilidade e estrutura.', cal: 1.7 },
+    seguro: { name: 'Mais seguro', desc: 'Sai rápido da vareta, estável e aletas bem rígidas.', cal: 2.0 }
+  };
+  O.GROUPS = { coifa: 'Coifa', aletas: 'Aletas', motor: 'Motor', corpo: 'Corpo', acabamento: 'Acabamento' };
+
+  /* ---------- avaliação de um projeto ---------- */
+  O.evaluate = (proj, goal = 'equilibrado', opts = {}) => {
+    const g = O.GOALS[goal] || O.GOALS.equilibrado;
+    const p = proj;
+    const k = p.stages.length - 1, D = p.body.D;
+    // corrige o lastro para a estabilidade-alvo (só lastro: rápido e previsível)
+    let M = A.build(p), st = A.stability(M, k, null);
+    if (opts.ballast !== false && p.stages[k].fins.n > 0) {
+      const xb = p.nose.L * 0.42;
+      if (st.cal < g.cal - 0.04) {
+        const b = Ca.ballastFor(st.m, st.cg, st.cp, D, g.cal, xb);
+        if (isFinite(b) && b > 0 && b < st.m * 1.5) { p.nose.ballast = Math.ceil((+p.nose.ballast || 0) + b); M = A.build(p); st = A.stability(M, k, null); }
+      } else if (st.cal > g.cal + 0.35 && p.nose.ballast > 0) {
+        // tira lastro até chegar perto do alvo (CG anda para trás)
+        const m0 = st.m - p.nose.ballast, cg0 = (st.cg * st.m - xb * p.nose.ballast) / m0, cgT = st.cp - g.cal * D;
+        const b = cgT >= cg0 ? 0 : m0 * (cg0 - cgT) / (cgT - xb);
+        const nb = Math.max(0, Math.ceil(Math.min(p.nose.ballast, isFinite(b) ? b : p.nose.ballast)));
+        if (nb !== p.nose.ballast) { p.nose.ballast = nb; M = A.build(p); st = A.stability(M, k, null); }
+      }
+    }
+    const r = p.stages.every((s) => s.motorId) ? DR.Sim.run(p, { model: M }) : null;
+    const plate = Math.min(p.print.w, p.print.d);
+    let flm = Infinity, fitPen = 0;
+    const mat = Ca.MATERIALS[opts.mat || 'pla'];
+    p.stages.forEach((s) => {
+      if (!(s.fins.n > 0)) return;
+      const vf = Ca.flutter(s.fins, mat.G, p.launch.alt || 0);
+      if (r && r.ok && r.maxV > 1) flm = Math.min(flm, vf / r.maxV);
+      const need = D + 2 * s.fins.span;                    // a peça com aletas precisa caber na mesa
+      if (need > plate - 4) fitPen += need - (plate - 4);
+      if (s.fins.root > s.L - 5) fitPen += s.fins.root - s.L + 5;
+    });
+    const out = { cal: st.cal, m: st.m, ballast: p.nose.ballast, apogee: r && r.ok ? r.apogee : 0, rodV: r ? r.rodV || 0 : 0, maxV: r && r.ok ? r.maxV : 0, mach: r && r.ok ? r.maxMach : 0, flm, ok: !!(r && r.ok), fitPen, descentV: r ? r.descentV || 0 : 0 };
+    out.score = O.score(out, goal);
+    return out;
+  };
+
+  O.score = (e, goal) => {
+    const g = O.GOALS[goal] || O.GOALS.equilibrado;
+    if (!e.ok) return -1e6 + e.cal * 10;
+    let pen = 0;
+    if (e.cal < 1.2) pen += (1.2 - e.cal) * 4000;
+    if (e.cal > 3) pen += (e.cal - 3) * 600;
+    const rodMin = goal === 'seguro' ? 16 : 14;
+    if (e.rodV < rodMin) pen += (rodMin - e.rodV) * 400;
+    const flMin = goal === 'seguro' ? 2.2 : 1.6;
+    if (e.flm < flMin) pen += (flMin - e.flm) * 3000;
+    if (e.mach > 0.8) pen += (e.mach - 0.8) * 5000;
+    pen += e.fitPen * 200;
+    const fl = Math.min(e.flm, 4), rod = Math.min(e.rodV, 30);
+    if (goal === 'altura') return e.apogee - pen - Math.abs(e.cal - g.cal) * 20;
+    if (goal === 'seguro') return rod * 25 + fl * 40 - Math.abs(e.cal - g.cal) * 120 + e.apogee * 0.15 - pen;
+    return e.apogee + rod * 6 + fl * 15 - Math.abs(e.cal - g.cal) * 60 - pen;
+  };
+
+  /* ---------- variáveis de projeto ---------- */
+  O.vars = (proj, groups) => {
+    const D = proj.body.D, V = [];
+    const on = (g) => !groups || groups.includes(g);
+    const k = proj.stages.length - 1;
+    if (on('coifa')) {
+      V.push({ id: 'noseShape', grp: 'coifa', label: 'Formato da coifa', opts: Object.keys(G.NOSE_SHAPES), get: (p) => p.nose.shape, set: (p, v) => { p.nose.shape = v; }, txt: (v) => G.NOSE_SHAPES[v] });
+      const Ls = [2, 2.5, 3, 3.5, 4, 5].map((x) => Math.round(D * x / 5) * 5).filter((L) => L + proj.nose.shoulder <= proj.print.h - 2);
+      V.push({ id: 'noseL', grp: 'coifa', label: 'Comprimento da coifa', opts: [...new Set([proj.nose.L, ...Ls])], get: (p) => p.nose.L, set: (p, v) => { p.nose.L = v; }, txt: (v) => `${f0(v)} mm (${U.fmt(v / D, 1)} × Ø)` });
+    }
+    proj.stages.forEach((s, i) => {
+      const nm = proj.stages.length > 1 ? ` · ${s.name}` : '';
+      if (on('aletas') && (s.fins.n > 0 || i === k)) {
+        const base = { root: s.fins.root, tip: s.fins.tip, span: s.fins.span, sweep: s.fins.sweep };
+        const geo = { atual: base };
+        for (const [key, pr] of Object.entries(P.FIN_PRESETS)) geo[key] = pr.f(D);
+        const scaled = (key, sc) => { const q = geo[key]; return { root: Math.round(q.root * sc), tip: Math.round(q.tip * sc), span: Math.round(q.span * sc), sweep: Math.round(q.sweep * sc) }; };
+        const opts = [];
+        for (const key of Object.keys(geo)) for (const sc of [0.85, 1, 1.2]) opts.push(`${key}@${sc}`);
+        V.push({
+          id: `finGeo-${i}`, grp: 'aletas', label: `Formato e tamanho das aletas${nm}`, opts, start: 'atual@1',
+          get: (p) => p.stages[i]._geo || 'atual@1',
+          set: (p, v) => { const [key, sc] = v.split('@'); const q = scaled(key, +sc); Object.assign(p.stages[i].fins, q); if (p.stages[i].fins.n === 0) p.stages[i].fins.n = 3; p.stages[i]._geo = v; },
+          txt: (v) => { const [key, sc] = v.split('@'); const q = scaled(key, +sc); return `${key === 'atual' ? 'Atual' : P.FIN_PRESETS[key].name}${+sc !== 1 ? ` ${Math.round(+sc * 100)}%` : ''} · raiz ${q.root}, ponta ${q.tip}, envergadura ${q.span} mm`; }
+        });
+        V.push({ id: `finN-${i}`, grp: 'aletas', label: `Número de aletas${nm}`, opts: [3, 4], get: (p) => p.stages[i].fins.n || 3, set: (p, v) => { p.stages[i].fins.n = v; }, txt: (v) => `${v} aletas` });
+        V.push({ id: `finT-${i}`, grp: 'aletas', label: `Espessura das aletas${nm}`, opts: [...new Set([s.fins.t, 2.4, 3, 4, 5])].sort((a, b) => a - b), get: (p) => p.stages[i].fins.t, set: (p, v) => { p.stages[i].fins.t = v; }, txt: (v) => `${U.fmt(v, 1)} mm` });
+        V.push({ id: `finP-${i}`, grp: 'acabamento', label: `Bordas das aletas${nm}`, opts: Object.keys(P.FIN_PROFILES), get: (p) => p.stages[i].fins.profile, set: (p, v) => { p.stages[i].fins.profile = v; }, txt: (v) => P.FIN_PROFILES[v] });
+      }
+      if (on('motor')) {
+        const Ri = D / 2 - proj.body.wall;
+        const fit = proj.motors.filter((m) => (m.D + proj.print.foil + proj.print.motorClear) / 2 + proj.body.wall <= Ri - 0.5).map((m) => m.id);
+        if (fit.length) V.push({ id: `motor-${i}`, grp: 'motor', label: `Motor${nm}`, opts: fit, get: (p) => p.stages[i].motorId, set: (p, v) => { p.stages[i].motorId = v; }, txt: (v) => (proj.motors.find((m) => m.id === v) || {}).name || '—' });
+      }
+    });
+    if (on('corpo')) {
+      const L0 = proj.stages[0].L;
+      const Ls = [0.8, 0.9, 1, 1.15, 1.3, 1.5].map((x) => Math.round(L0 * x / 5) * 5);
+      V.push({ id: 'tubeL', grp: 'corpo', label: `Comprimento do tubo${proj.stages.length > 1 ? ' · ' + proj.stages[0].name : ''}`, opts: [...new Set(Ls)], get: (p) => p.stages[0].L, set: (p, v) => { p.stages[0].L = v; }, txt: (v) => `${f0(v)} mm` });
+    }
+    if (on('acabamento')) V.push({ id: 'finish', grp: 'acabamento', label: 'Acabamento da superfície', opts: Object.keys(P.FINISH), get: (p) => p.body.finish, set: (p, v) => { p.body.finish = v; }, txt: (v) => P.FINISH[v].name });
+    return V;
+  };
+
+  const prepare = (proj) => {
+    const p = P.normalize(U.clone(proj));
+    // sem motor: escolhe o melhor que cabe, para poder simular
+    p.stages.forEach((s, i) => { if (!s.motorId) { const m = DR.Coach.bestMotor(p, i); if (m) s.motorId = m.id; } });
+    const k = p.stages.length - 1;
+    if (!(p.stages[k].fins.n > 0)) p.stages[k].fins = P.finDefaults(p.body.D);
+    if (!p.stages[0].chute.on) DR.Coach.autoChute(p);
+    return p;
+  };
+  const clean = (p) => { p.stages.forEach((s) => { delete s._geo; }); return p; };
+
+  /* ---------- busca (gerador: cada yield = um candidato avaliado) ---------- */
+  O.search = function* (proj, goal = 'equilibrado', opt = {}) {
+    const groups = opt.groups || Object.keys(O.GROUPS);
+    const orig = U.clone(proj);
+    const base = prepare(proj);
+    const auto = [];   // o que foi preciso completar antes de começar
+    proj.stages.forEach((s, i) => { if (!s.motorId && base.stages[i].motorId) auto.push(`motor ${base.motors.find((m) => m.id === base.stages[i].motorId).name}`); });
+    if (!(proj.stages[proj.stages.length - 1].fins.n > 0)) auto.push('aletas');
+    if (!proj.stages[0].chute.on) auto.push('paraquedas');
+    const V = O.vars(base, groups);
+    const choice = {};
+    for (const v of V) choice[v.id] = v.start || v.get(base);
+    const make = (ch) => { const p = U.clone(base); for (const v of V) if (ch[v.id] !== (v.start || v.get(base))) v.set(p, ch[v.id]); return P.normalize(clean(p)); };
+    const cache = new Map();
+    let evals = 0;
+    const evalCh = (ch) => {
+      const key = JSON.stringify(ch);
+      if (cache.has(key)) return cache.get(key);
+      const p = make(ch);
+      let e;
+      try { e = O.evaluate(p, goal, opt); } catch (err) { e = { score: -1e9, err: true }; }
+      const res = { ch: Object.assign({}, ch), p, e };
+      cache.set(key, res); evals++;
+      return res;
+    };
+    const origEval = (() => { try { const p = P.normalize(U.clone(orig)); return p.stages.every((s) => s.motorId) ? O.evaluate(p, goal, Object.assign({}, opt, { ballast: false })) : null; } catch (e) { return null; } })();
+    let best = evalCh(choice);
+    const start = best;
+    const total = V.reduce((a, v) => a + v.opts.length, 0) * 2 + 12;
+    yield { evals, total, best };
+    // voltas de busca por coordenadas
+    for (let round = 0; round < 2; round++) {
+      let improved = false;
+      for (const v of V) {
+        for (const o of v.opts) {
+          if (o === best.ch[v.id]) continue;
+          const ch = Object.assign({}, best.ch, { [v.id]: o });
+          const r = evalCh(ch);
+          if (r.e.score > best.e.score + 0.5) { best = r; improved = true; }
+          yield { evals, total, best };
+        }
+      }
+      if (!improved) break;
+    }
+    // melhores combinações coifa × aletas (com o resto do melhor projeto)
+    const combos = [];
+    const vs = V.find((v) => v.id === 'noseShape'), k = base.stages.length - 1, vf = V.find((v) => v.id === `finGeo-${k}`);
+    if (vs && vf) {
+      const presets = ['atual', ...Object.keys(P.FIN_PRESETS)];
+      for (const sh of vs.opts) for (const pr of presets) {
+        // escolhe o melhor tamanho para este formato
+        let bb = null;
+        for (const sc of [0.85, 1, 1.2]) {
+          const r = evalCh(Object.assign({}, best.ch, { noseShape: sh, [`finGeo-${k}`]: `${pr}@${sc}` }));
+          if (!bb || r.e.score > bb.e.score) bb = r;
+        }
+        combos.push(bb);
+        yield { evals, total, best };
+      }
+      combos.sort((a, b) => b.e.score - a.e.score);
+    }
+    // plano: cada mudança do melhor em relação ao começo, com o ganho isolado
+    const plan = [];
+    for (const v of V) {
+      const from = start.ch[v.id], to = best.ch[v.id];
+      if (from === to) continue;
+      const solo = evalCh(Object.assign({}, start.ch, { [v.id]: to }));
+      plan.push({ id: v.id, grp: v.grp, label: v.label, from: v.txt(from), to: v.txt(to), value: to, d: { apogee: solo.e.apogee - start.e.apogee, cal: solo.e.cal - start.e.cal, rodV: solo.e.rodV - start.e.rodV, score: solo.e.score - start.e.score } });
+      yield { evals, total, best };
+    }
+    plan.sort((a, b) => b.d.score - a.d.score);
+    const apply = (target, ids) => {   // aplica só algumas mudanças a um projeto qualquer
+      const p = target;
+      for (const v of V) if (ids.includes(v.id)) v.set(p, best.ch[v.id]);
+      clean(p);
+      return p;
+    };
+    return {
+      goal, evals, auto, orig: origEval, start: start.e, best: best.e, proj: clean(U.clone(best.p)), plan,
+      combos: combos.slice(0, 8).map((c) => ({ nose: vs.txt(c.ch.noseShape), fins: vf.txt(c.ch[`finGeo-${k}`]), e: c.e, proj: clean(U.clone(c.p)) })),
+      apply, base: clean(U.clone(base))
+    };
+  };
+
+  /* versão síncrona (testes) */
+  O.runSync = (proj, goal, opt) => { const it = O.search(proj, goal, opt); let r; do { r = it.next(); } while (!r.done); return r.value; };
+
+  /* versão assíncrona em pedaços: onProgress(frac), devolve Promise */
+  O.run = (proj, goal, opt = {}) => new Promise((resolve, reject) => {
+    const it = O.search(proj, goal, opt);
+    let cancelled = false;
+    const step = () => {
+      if (cancelled) return;
+      const t0 = performance.now();
+      try {
+        while (performance.now() - t0 < 45) {
+          const r = it.next();
+          if (r.done) { resolve(r.value); return; }
+          if (opt.onProgress) opt.onProgress(Math.min(0.99, r.value.evals / r.value.total), r.value.best.e);
+        }
+      } catch (e) { reject(e); return; }
+      setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
+    if (opt.signal) opt.signal.cancel = () => { cancelled = true; reject(new Error('cancelado')); };
+  });
+
+  DR.Opt = O;
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/core/assembly.js ===== */
+/* Duck Rocket — modelo 3D do foguete montado (para o visualizador CAD).
+   Eixo do foguete em X (0 = ponta da coifa), Z para cima. Devolve polígonos com cor e linhas de contorno. */
+(function (DR) {
+  'use strict';
+  const G = DR.Geo, A = DR.Aero;
+  const Asm = {};
+
+  const hex = (h, def) => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return def; const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+
+  Asm.build = (M, opt = {}) => {
+    const p = M.proj, D = M.dims, R = D.R;
+    const SEG = opt.seg || 40;
+    const polys = [], lines = [];
+    const noseC = hex(p.nose.color, [253, 101, 2]);
+    const ang = (j) => 2 * Math.PI * j / SEG;
+    const ring = (x, r, j) => [x, r * Math.cos(ang(j)), r * Math.sin(ang(j))];
+
+    /* superfície de revolução a partir de um perfil [[x, r], …] */
+    const revolve = (prof, color, part, alpha = 1) => {
+      for (let i = 0; i < prof.length - 1; i++) {
+        const [x0, r0] = prof[i], [x1, r1] = prof[i + 1];
+        for (let j = 0; j < SEG; j++) {
+          const pts = [ring(x0, r0, j), ring(x1, r1, j), ring(x1, r1, j + 1), ring(x0, r0, j + 1)];
+          if (r0 < 1e-6) pts.splice(0, 1); else if (r1 < 1e-6) pts.splice(1, 1);
+          polys.push({ pts, color, part, alpha, shell: true });
+        }
+      }
+    };
+    const circle = (x, r, color = 'edge') => { for (let j = 0; j < SEG; j++) lines.push({ a: ring(x, r, j), b: ring(x, r, j + 1), color }); };
+    const disc = (x, r, color, part, facingAft) => {
+      for (let j = 0; j < SEG; j++) {
+        const pts = [[x, 0, 0], ring(x, r, j), ring(x, r, j + 1)];
+        if (!facingAft) pts.reverse();
+        polys.push({ pts, color, part, alpha: 1 });
+      }
+    };
+    const tube = (x0, x1, r, color, part, alpha = 1, step = 18) => {
+      const n = Math.max(1, Math.ceil((x1 - x0) / step)), prof = [];
+      for (let i = 0; i <= n; i++) prof.push([x0 + (x1 - x0) * i / n, r]);
+      revolve(prof, color, part, alpha);
+    };
+
+    /* coifa */
+    const Ln = p.nose.L, prof = [];
+    const N = 30;
+    for (let i = 0; i <= N; i++) { const x = Ln * (1 - Math.cos(Math.PI / 2 * i / N)); prof.push([x, Math.max(0, G.noseRadius(p.nose.shape, Ln, R, x))]); }
+    prof[0][1] = 0;
+    const xr = opt.xray ? 0.22 : 1;
+    revolve(prof, noseC, 'nose', xr);
+    circle(Ln, R);
+
+    /* estágios */
+    p.stages.forEach((s, i) => {
+      const P = D.pos[i], col = hex(s.color, [244, 244, 242]);
+      tube(P.xTop, P.xBot, R, col, `stage-${i}`, xr);
+      circle(P.xTop, R); circle(P.xBot, R);
+      if (i === 0 && s.avbay && s.avbay.on) {
+        const a = P.xTop + s.avbay.pos, b = a + s.avbay.band;
+        tube(a, b, R + 0.25, [24, 28, 36], 'avbay-0', 1, 50);
+        circle(a, R + 0.25); circle(b, R + 0.25);
+      }
+      if (i === p.stages.length - 1) disc(P.xBot, R, [60, 64, 72], `stage-${i}`, true);
+
+      /* aletas: prisma do trapézio, subdividido para ordenar bem a profundidade */
+      const f = s.fins;
+      if (f.n > 0) {
+        const te = P.xBot - f.offset, le = te - f.root;
+        const r0 = R - 0.4, t = f.t / 2;
+        const Q = [[le, r0], [le + f.sweep, R + f.span], [le + f.sweep + f.tip, R + f.span], [te, r0]];
+        const bil = (u, v) => { // u ao longo da corda, v ao longo da envergadura
+          const a = [Q[0][0] + (Q[3][0] - Q[0][0]) * u, Q[0][1]], b = [Q[1][0] + (Q[2][0] - Q[1][0]) * u, Q[1][1]];
+          return [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v];
+        };
+        for (let k = 0; k < f.n; k++) {
+          const th = 2 * Math.PI * k / f.n + Math.PI / 2;
+          const er = [0, Math.cos(th), Math.sin(th)], et = [0, -Math.sin(th), Math.cos(th)];
+          const P3 = ([x, r], side) => [x, r * er[1] + side * t * et[1], r * er[2] + side * t * et[2]];
+          const NU = 5, NV = 5;
+          for (const side of [1, -1]) {
+            for (let a = 0; a < NU; a++) for (let b = 0; b < NV; b++) {
+              const pts = [bil(a / NU, b / NV), bil((a + 1) / NU, b / NV), bil((a + 1) / NU, (b + 1) / NV), bil(a / NU, (b + 1) / NV)].map((q) => P3(q, side));
+              if (side < 0) pts.reverse();
+              polys.push({ pts, color: noseC, part: `fins-${i}`, alpha: 1 });
+            }
+            for (let q = 0; q < 4; q++) lines.push({ a: P3(Q[q], side), b: P3(Q[(q + 1) % 4], side), color: 'fin' });
+          }
+          // bordas (espessura)
+          for (let q = 0; q < 3; q++) {
+            const a = Q[q], b = Q[q + 1];
+            const pts = [P3(a, 1), P3(a, -1), P3(b, -1), P3(b, 1)];
+            polys.push({ pts, color: noseC.map((c) => c * 0.85), part: `fins-${i}`, alpha: 1 });
+          }
+        }
+      }
+      /* guia de lançamento */
+      if (s.lug) {
+        const th = Math.PI / (f.n || 4) + Math.PI / 2, rl = (p.launch.rodD || 8) / 2 + 1.4, rc = R + rl;
+        const cx = rc * Math.cos(th), cz = rc * Math.sin(th);
+        const x1 = P.xBot - 4, x0 = x1 - 30;
+        for (let j = 0; j < 16; j++) {
+          const a0 = 2 * Math.PI * j / 16, a1 = 2 * Math.PI * (j + 1) / 16;
+          const pt = (x, a) => [x, cx + rl * Math.cos(a), cz + rl * Math.sin(a)];
+          polys.push({ pts: [pt(x0, a0), pt(x1, a0), pt(x1, a1), pt(x0, a1)], color: [200, 204, 210], part: `lug-${i}`, alpha: 1 });
+        }
+      }
+      /* interior (modo raio-X) */
+      if (opt.xray) {
+        const mi = A.motorInfo(M, i);
+        if (mi.m) { const r = mi.m.D / 2; tube(P.motorFwd, P.motorAft, r, [150, 156, 166], `motor-${i}`, 1, 25); disc(P.motorFwd, r, [150, 156, 166], `motor-${i}`, false); }
+        if (s.chute && s.chute.on) { const x = P.xTop + s.chute.pos; tube(x - R * 0.5, x + R * 0.5, R * 0.62, [253, 101, 2], `chute-${i}`, 1, 30); }
+        s.masses.forEach((m, j) => {
+          const x = P.xTop + (+m.pos || 0), h = Math.max(4, 3.2 * Math.cbrt(+m.g || 1)) / 2;
+          box(polys, x, h, [255, 210, 63], `mass-${i}-${j}`);
+        });
+      }
+    });
+    if (opt.xray && p.nose.ballast > 0) box(polys, p.nose.L * 0.42, Math.max(3, 3 * Math.cbrt(p.nose.ballast)) / 2, [120, 124, 132], 'ballast');
+    const span = Math.max(0, ...p.stages.map((s) => (s.fins.n ? s.fins.span : 0)));
+    return { polys, lines, L: D.length, R, rmax: R + span };
+  };
+
+  function box(polys, x, h, color, part) {
+    const v = (a, b, c) => [x + a * h, b * h, c * h];
+    const F = [[[-1, -1, -1], [-1, 1, -1], [-1, 1, 1], [-1, -1, 1]], [[1, -1, -1], [1, -1, 1], [1, 1, 1], [1, 1, -1]],
+      [[-1, -1, -1], [-1, -1, 1], [1, -1, 1], [1, -1, -1]], [[-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]],
+      [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1]], [[-1, -1, 1], [-1, 1, 1], [1, 1, 1], [1, -1, 1]]];
+    for (const f of F) polys.push({ pts: f.map((q) => v(...q)), color, part, alpha: 1 });
+  }
+
+  DR.Asm = Asm;
+})(globalThis.DR = globalThis.DR || {});
+
 /* ===== src/ui/base.js ===== */
 /* Duck Rocket — utilidades de interface */
 (function (DR) {
@@ -3074,6 +3558,419 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
     const ro = new ResizeObserver(draw);
     ro.observe(svg);
     return { set(model, cutaway, selKey) { M = model; cut = !!cutaway; sel = selKey || null; draw(); }, onPick(f) { onPick = f; } };
+  };
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/ui/cad2d.js ===== */
+/* Duck Rocket — desenho técnico cotado (estilo CAD): vista lateral, vista traseira, cotas e carimbo. */
+(function (DR) {
+  'use strict';
+  const U = DR.U, G = DR.Geo, A = DR.Aero, B = DR.UI;
+  const f0 = (v) => U.fmt(v, 0), f1 = (v) => U.fmt(v, 1);
+
+  DR.CadDraw = (svg) => {
+    let M = null, sel = null, onPick = null;
+
+    const draw = () => {
+      if (!M || !svg.isConnected) return;
+      const p = M.proj, D = M.dims, R = D.R, L = D.length;
+      const spans = p.stages.map((s) => (s.fins.n > 0 ? s.fins.span : 0));
+      const maxSpan = Math.max(R * 0.4, ...spans);
+      const Rt = R + maxSpan;                        // raio total com aletas
+      const pxW = svg.clientWidth || 900;
+      const gap = Math.max(L * 0.06, Rt * 0.9), endW = 2 * Rt;
+      const pad = L * 0.025;
+      const vbW = L + gap + endW + 2 * pad + Rt * 0.6;
+      const k = pxW / vbW;                          // px por mm
+      const fs = 10.5 / k, sw = 1 / k, thin = 0.6 / k;
+      const ink = 'var(--ink)', dim = 'var(--dim, #8fa3bf)', ctr = 'var(--accent)';
+      const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || 'middle'}" ${o.rot ? `transform="rotate(${o.rot} ${x} ${y})"` : ''} style="font:${o.w || 500} ${(o.s || 1) * fs}px var(--mono);fill:${o.c || dim};letter-spacing:.02em">${t}</text>`;
+      const arrow = (x, y, dx, dy) => {
+        const a = 7 / k, b = 2.2 / k;
+        const ux = dx, uy = dy, px = -uy, py = ux;
+        return `<path d="M${x} ${y}L${x + ux * a + px * b} ${y + uy * a + py * b}L${x + ux * a - px * b} ${y + uy * a - py * b}Z" fill="${dim}"/>`;
+      };
+      /* cota horizontal: de x1 a x2 na altura y, com linhas de chamada desde ya (borda do objeto) */
+      const dimH = (x1, x2, y, txt, ya1, ya2, below) => {
+        if (Math.abs(x2 - x1) < 0.5) return '';
+        const o = 3 / k, sg = y < (ya1 ?? y) ? -1 : 1;
+        let s = '';
+        if (ya1 !== undefined) s += `<line x1="${x1}" x2="${x1}" y1="${ya1 + sg * o}" y2="${y + sg * o * 1.6}" stroke="${dim}" stroke-width="${thin}"/>`;
+        if (ya2 !== undefined) s += `<line x1="${x2}" x2="${x2}" y1="${ya2 + sg * o}" y2="${y + sg * o * 1.6}" stroke="${dim}" stroke-width="${thin}"/>`;
+        s += `<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" stroke="${dim}" stroke-width="${thin}"/>`;
+        const narrow = Math.abs(x2 - x1) * k < 26;
+        s += narrow ? arrow(x1, y, -1, 0) + arrow(x2, y, 1, 0) : arrow(x1, y, 1, 0) + arrow(x2, y, -1, 0);
+        const tw = txt.length * fs * 0.6;
+        const tx = Math.abs(x2 - x1) * k < tw * k + 10 ? Math.max(x1, x2) + 4 / k + tw / 2 : (x1 + x2) / 2;
+        s += T(tx, below ? y + fs * 1.15 : y - fs * 0.4, txt);
+        return s;
+      };
+      const dimV = (y1, y2, x, txt, xa) => {
+        const o = 3 / k, sg = x > (xa ?? x) ? 1 : -1;
+        let s = '';
+        if (xa !== undefined) { s += `<line x1="${xa + sg * o}" x2="${x + sg * o * 1.6}" y1="${y1}" y2="${y1}" stroke="${dim}" stroke-width="${thin}"/>`; s += `<line x1="${xa + sg * o}" x2="${x + sg * o * 1.6}" y1="${y2}" y2="${y2}" stroke="${dim}" stroke-width="${thin}"/>`; }
+        s += `<line x1="${x}" x2="${x}" y1="${y1}" y2="${y2}" stroke="${dim}" stroke-width="${thin}"/>`;
+        s += arrow(x, Math.min(y1, y2), 0, 1) + arrow(x, Math.max(y1, y2), 0, -1);
+        s += T(x - fs * 0.45, (y1 + y2) / 2, txt, { rot: -90 });
+        return s;
+      };
+
+      let s = '';
+      // linha de centro
+      s += `<line x1="${-pad * 0.6}" x2="${L + pad * 0.6}" y1="0" y2="0" stroke="${ctr}" stroke-width="${thin}" stroke-dasharray="${14 / k} ${3 / k} ${2 / k} ${3 / k}" opacity=".8"/>`;
+
+      // aletas (projeção lateral)
+      p.stages.forEach((st, i) => {
+        const f = st.fins, P = D.pos[i];
+        if (!(f.n > 0)) return;
+        const te = P.xBot - f.offset, le = te - f.root, tle = le + f.sweep, tte = tle + f.tip;
+        for (let q = 0; q < f.n; q++) {
+          const c = Math.cos(2 * Math.PI * q / f.n);
+          if (Math.abs(c) < 0.12) { // aleta de frente: só a espessura
+            const t = f.t / 2;
+            s += `<rect data-go="fins-${i}" x="${le}" y="${-t}" width="${f.root}" height="${2 * t}" fill="none" stroke="${ink}" stroke-width="${thin}" stroke-dasharray="${4 / k} ${2 / k}"/>`;
+            continue;
+          }
+          const sg = c > 0 ? -1 : 1, h = f.span * Math.abs(c);
+          s += `<path data-go="fins-${i}" d="M${te} ${sg * R}L${le} ${sg * R}L${tle} ${sg * (R + h)}L${tte} ${sg * (R + h)}Z" fill="rgba(253,101,2,.06)" stroke="${ink}" stroke-width="${sw}"/>`;
+        }
+      });
+      // coifa
+      const N = 60;
+      let up = '', dn = '';
+      for (let j = 0; j <= N; j++) {
+        const x = p.nose.L * (1 - Math.cos(Math.PI / 2 * j / N)), r = G.noseRadius(p.nose.shape, p.nose.L, R, x);
+        up += (j ? 'L' : 'M') + x.toFixed(2) + ' ' + (-r).toFixed(2);
+        dn = 'L' + x.toFixed(2) + ' ' + r.toFixed(2) + dn;
+      }
+      s += `<path data-go="nose" d="${up}${dn}Z" fill="rgba(253,101,2,.06)" stroke="${ink}" stroke-width="${sw}"/>`;
+      // ombro da coifa (oculto)
+      const sh = p.nose.shoulder, Rc = D.Rc || R - 1.5;
+      if (sh > 0) s += `<path d="M${p.nose.L} ${-Rc}H${p.nose.L + sh}V${Rc}H${p.nose.L}" fill="none" stroke="${ink}" stroke-width="${thin}" stroke-dasharray="${4 / k} ${2 / k}" opacity=".6"/>`;
+      // tubos
+      p.stages.forEach((st, i) => {
+        const P = D.pos[i];
+        s += `<rect data-go="stage-${i}" x="${P.xTop}" y="${-R}" width="${st.L}" height="${2 * R}" fill="rgba(255,255,255,.025)" stroke="${ink}" stroke-width="${sw}"/>`;
+        if (st.avbay && st.avbay.on && i === 0) {
+          const a = P.xTop + st.avbay.pos;
+          s += `<rect data-go="avbay-0" x="${a}" y="${-R}" width="${st.avbay.band}" height="${2 * R}" fill="rgba(255,255,255,.1)" stroke="${ink}" stroke-width="${thin}"/>`;
+        }
+        // motor (oculto)
+        const mi = A.motorInfo(M, i);
+        if (mi.m) {
+          const r = mi.m.D / 2;
+          s += `<rect data-go="motor-${i}" x="${P.motorFwd}" y="${-r}" width="${mi.m.L}" height="${2 * r}" fill="none" stroke="${ink}" stroke-width="${thin}" stroke-dasharray="${4 / k} ${2 / k}" opacity=".7"/>`;
+        }
+        if (st.lug) {
+          const yl = R + 2.5;
+          s += `<rect data-go="lug-${i}" x="${P.xBot - 34}" y="${-yl - 2.5}" width="30" height="5" fill="none" stroke="${ink}" stroke-width="${thin}"/>`;
+        }
+      });
+
+      // CG / CP
+      const kk = p.stages.length - 1;
+      const stb = A.stability(M, kk, null);
+      const rr = Math.max(R * 0.32, 6 / k), cg = stb.cg, cp = stb.cp;
+      s += `<circle cx="${cg}" cy="0" r="${rr}" fill="none" stroke="var(--cg)" stroke-width="${1.4 / k}"/><path d="M${cg} 0L${cg} ${-rr}A${rr} ${rr} 0 0 1 ${cg + rr} 0ZM${cg} 0L${cg} ${rr}A${rr} ${rr} 0 0 1 ${cg - rr} 0Z" fill="var(--cg)"/>`;
+      s += `<circle cx="${cp}" cy="0" r="${rr}" fill="none" stroke="var(--cp)" stroke-width="${1.6 / k}"/><circle cx="${cp}" cy="0" r="${rr * 0.35}" fill="var(--cp)"/>`;
+
+      // ---- cotas acima: aletas e CG/CP ----
+      const topF = -Rt;
+      p.stages.forEach((st, i) => {
+        const f = st.fins, P = D.pos[i];
+        if (!(f.n > 0)) return;
+        const te = P.xBot - f.offset, le = te - f.root, tle = le + f.sweep, tte = tle + f.tip, yT = -(R + f.span);
+        s += dimH(tle, tte, yT - fs * 1.6, f0(f.tip), yT, yT);
+        if (f.sweep > 0.5) s += dimH(le, tle, yT - fs * 1.6, f0(f.sweep), -R, yT);
+        s += dimH(le, te, yT - fs * 3.4, f0(f.root), -R, -R);
+        s += dimV(-R, yT, te + Math.max(fs * 1.6, 10 / k) + (f.offset > 0 ? 0 : 0), f0(f.span), tte);
+      });
+      const yCP = topF - fs * 6.2, yCG = yCP - fs * 2.4;
+      s += `<line x1="${cg}" x2="${cg}" y1="${-rr}" y2="${yCG - fs * 0.2}" stroke="var(--cg)" stroke-width="${thin}" stroke-dasharray="${3 / k} ${2 / k}"/>`;
+      s += `<line x1="${cp}" x2="${cp}" y1="${-rr}" y2="${yCP - fs * 0.2}" stroke="var(--cp)" stroke-width="${thin}" stroke-dasharray="${3 / k} ${2 / k}"/>`;
+      s += dimH(0, cg, yCG, `CG ${f0(cg)}`, -0.01, undefined).replace(/fill:var\(--dim, #8fa3bf\)/, 'fill:var(--cg)');
+      s += dimH(0, cp, yCP, `CP ${f0(cp)}`, undefined, undefined).replace(/fill:var\(--dim, #8fa3bf\)/, 'fill:var(--cp)');
+      s += T(cp + fs * 0.8, yCP + fs * 0.35, `MARGEM ${U.fmt(stb.cal, 2)} cal`, { a: 'start', c: stb.cal >= 1 && stb.cal <= 2.5 ? 'var(--ok, #4cd07d)' : 'var(--cp)', w: 700 });
+
+      // ---- cotas abaixo: cadeia de comprimentos e total ----
+      const y1 = Rt + fs * 2.2, y2 = y1 + fs * 3.8;
+      s += dimH(0, p.nose.L, y1, f0(p.nose.L), R * 0.05, R, true);
+      p.stages.forEach((st, i) => { const P = D.pos[i]; s += dimH(P.xTop, P.xBot, y1, f0(st.L), R, R, true); });
+      s += dimH(0, L, y2, `${f0(L)}`, 0, R, true);
+      // nomes das peças (etiquetas)
+      s += `<g data-go="nose" style="cursor:pointer">${T(p.nose.L / 2, y1 + fs * 2.3, 'COIFA', { s: 0.8, c: ink, w: 600 })}</g>`;
+      p.stages.forEach((st, i) => { const P = D.pos[i]; s += `<g data-go="stage-${i}" style="cursor:pointer">${T((P.xTop + P.xBot) / 2, y1 + fs * 2.3, B.esc(String(st.name).toUpperCase().replace(/\s*\(.*\)/, '')), { s: 0.8, c: ink, w: 600 })}</g>`; });
+
+      // ---- vista traseira (A) ----
+      const ex = L + gap + Rt, ey = 0;
+      s += `<circle data-go="stage-${kk}" cx="${ex}" cy="${ey}" r="${R}" fill="rgba(255,255,255,.025)" stroke="${ink}" stroke-width="${sw}"/>`;
+      const mi = A.motorInfo(M, kk);
+      if (mi.m) s += `<circle cx="${ex}" cy="${ey}" r="${mi.m.D / 2}" fill="none" stroke="${ink}" stroke-width="${thin}"/>`;
+      if (D.Ri) s += `<circle cx="${ex}" cy="${ey}" r="${D.Ri}" fill="none" stroke="${ink}" stroke-width="${thin}" opacity=".6"/>`;
+      const fl = p.stages[kk].fins;
+      for (let q = 0; q < (fl.n || 0); q++) {
+        const th = 2 * Math.PI * q / fl.n - Math.PI / 2, c = Math.cos(th), sn = Math.sin(th), t = fl.t / 2;
+        const px = -sn * t, py = c * t;
+        const a = [ex + c * R, ey + sn * R], b = [ex + c * (R + fl.span), ey + sn * (R + fl.span)];
+        s += `<path data-go="fins-${kk}" d="M${a[0] + px} ${a[1] + py}L${b[0] + px} ${b[1] + py}L${b[0] - px} ${b[1] - py}L${a[0] - px} ${a[1] - py}Z" fill="rgba(253,101,2,.06)" stroke="${ink}" stroke-width="${sw}"/>`;
+      }
+      s += `<line x1="${ex - Rt - 4 / k}" x2="${ex + Rt + 4 / k}" y1="${ey}" y2="${ey}" stroke="${ctr}" stroke-width="${thin}" stroke-dasharray="${10 / k} ${3 / k} ${2 / k} ${3 / k}" opacity=".7"/>`;
+      s += `<line x1="${ex}" x2="${ex}" y1="${ey - Rt - 4 / k}" y2="${ey + Rt + 4 / k}" stroke="${ctr}" stroke-width="${thin}" stroke-dasharray="${10 / k} ${3 / k} ${2 / k} ${3 / k}" opacity=".7"/>`;
+      s += dimH(ex - R, ex + R, y1, `Ø${f0(p.body.D)}`, ey + R * 0.2, ey + R * 0.2, true);
+      if (fl.n > 0) s += dimH(ex - (R + fl.span), ex + (R + fl.span), y2, `Ø${f0(2 * (R + fl.span))}`, undefined, undefined, true);
+      s += T(ex, -Rt - fs * 1.4, 'VISTA A (TRASEIRA)', { s: 0.85, c: ink, w: 600 });
+      if (fl.n > 0) s += T(ex, -Rt - fs * 0.3, `${fl.n} ALETAS · e=${f1(fl.t)}`, { s: 0.8 });
+
+      // ---- carimbo ----
+      const tw = Math.min(vbW * 0.62, 420 / k), th = fs * 6.6;
+      const tx = L + gap + endW + pad + Rt * 0.6 - tw, ty = y2 + fs * 3.2;
+      const cells = [
+        ['PROJETO', B.esc(p.name || 'Sem nome'), 0, 0, 0.55],
+        ['ESCALA', `1:${Math.max(1, Math.round(1 / (k * 0.2646)))}`, 0.55, 0, 0.2],
+        ['UNID.', 'mm', 0.75, 0, 0.25],
+        ['MASSA', `${f0(stb.m)} g`, 0, 1, 0.25],
+        ['ESTAB.', `${U.fmt(stb.cal, 2)} cal`, 0.25, 1, 0.25],
+        ['Ø × C', `${f0(p.body.D)} × ${f0(L)}`, 0.5, 1, 0.25],
+        ['DATA', new Date().toLocaleDateString('pt-BR'), 0.75, 1, 0.25]
+      ];
+      s += `<rect x="${tx}" y="${ty}" width="${tw}" height="${th}" fill="none" stroke="${ink}" stroke-width="${sw}"/>`;
+      s += `<line x1="${tx}" x2="${tx + tw}" y1="${ty + th / 2}" y2="${ty + th / 2}" stroke="${ink}" stroke-width="${thin}"/>`;
+      for (const [lab, val, cx, row, w] of cells) {
+        const x = tx + cx * tw, y = ty + row * th / 2;
+        if (cx > 0) s += `<line x1="${x}" x2="${x}" y1="${y}" y2="${y + th / 2}" stroke="${ink}" stroke-width="${thin}"/>`;
+        s += T(x + fs * 0.5, y + fs * 1.1, lab, { a: 'start', s: 0.72 });
+        s += T(x + fs * 0.5, y + fs * 2.6, val, { a: 'start', c: ink, w: 600, s: lab === 'PROJETO' ? 1.15 : 0.95 });
+      }
+      s += `<g transform="translate(${tx - fs * 9} ${ty})">${T(0, fs * 1.4, 'DUCK ROCKET', { a: 'start', c: ink, w: 700 })}${T(0, fs * 2.7, 'DESENHO TÉCNICO', { a: 'start', s: 0.75 })}${T(0, fs * 3.9, 'FOLHA 1/1', { a: 'start', s: 0.75 })}</g>`;
+
+      const top = yCG - fs * 2.2, bot = ty + th + fs;
+      svg.setAttribute('viewBox', `${-pad} ${top} ${vbW} ${bot - top}`);
+      svg.innerHTML = s;
+      if (sel) {
+        const go = sel.replace(/^tube-/, 'stage-');
+        svg.querySelectorAll(`[data-go="${go}"]`).forEach((el) => el.classList.add('hl'));
+      }
+    };
+
+    svg.addEventListener('click', (e) => { const t = e.target.closest('[data-go]'); if (t && onPick) onPick(t.getAttribute('data-go')); });
+    new ResizeObserver(draw).observe(svg);
+    return { set(model, selKey) { M = model; sel = selKey || null; draw(); }, onPick(f) { onPick = f; } };
+  };
+})(globalThis.DR = globalThis.DR || {});
+
+/* ===== src/ui/cad3d.js ===== */
+/* Duck Rocket — vista 3D do foguete montado, estilo CAD (projeção ortográfica, órbita, zoom, seleção por clique).
+   Arraste: girar · roda/pinça: zoom · botão direito/Shift+arraste ou 2 dedos: mover · duplo clique: enquadrar. */
+(function (DR) {
+  'use strict';
+  DR.Cad3D = (canvas) => {
+    const ctx = canvas.getContext('2d');
+    let model = null, items = null, yaw = 0.75, pitch = 0.32, zoom = 1, pan = [0, 0];
+    let onPick = null, sel = null, drawn = [], spin = false, raf = 0;
+    const ptrs = new Map();
+    let moved = 0, last = null, pinch = 0, mode = 'rot';
+
+    const VIEWS = { iso: [0.75, 0.32], frente: [0, 0], lado: [Math.PI / 2, 0], topo: [0, 1.5], base: [0, -1.5] };
+
+    /* rocket (x ao longo do eixo, ponta em 0) → mundo com Z para cima, foguete de pé */
+    const prep = (m) => {
+      const L = m.L, h = L / 2;
+      const W = (p) => [p[1], p[2], h - p[0]];
+      const out = [];
+      for (const q of m.polys) {
+        const pts = q.pts.map(W);
+        const n = pts.length;
+        let cx = 0, cy = 0, cz = 0;
+        for (const p of pts) { cx += p[0]; cy += p[1]; cz += p[2]; }
+        cx /= n; cy /= n; cz /= n;
+        // normal (Newell)
+        let nx = 0, ny = 0, nz = 0;
+        for (let i = 0; i < n; i++) {
+          const a = pts[i], b = pts[(i + 1) % n];
+          nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]);
+        }
+        const l = Math.hypot(nx, ny, nz) || 1;
+        nx /= l; ny /= l; nz /= l;
+        let cull = false;
+        if (q.shell) { // orienta para fora (radial a partir do eixo)
+          if (nx * cx + ny * cy < 0) { nx = -nx; ny = -ny; nz = -nz; }
+          cull = q.alpha >= 1;
+        }
+        out.push({ t: 0, pts, c: [cx, cy, cz], n: [nx, ny, nz], color: q.color, alpha: q.alpha, part: q.part, cull });
+      }
+      for (const ln of m.lines) {
+        const a = W(ln.a), b = W(ln.b);
+        out.push({ t: 1, pts: [a, b], c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], kind: ln.color });
+      }
+      return out;
+    };
+
+    const css = (name, def) => (getComputedStyle(canvas).getPropertyValue(name) || def).trim() || def;
+
+    const render = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const Wd = canvas.clientWidth, H = canvas.clientHeight;
+      if (!Wd || !H) return;
+      if (canvas.width !== Math.round(Wd * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(Wd * dpr); canvas.height = Math.round(H * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, Wd, H);
+      drawn = [];
+      if (!model) return;
+      const L = model.L, rmax = model.rmax;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const ext = Math.max(L * Math.abs(cp) + 2 * rmax * Math.abs(sp), 2 * rmax * 1.6);
+      const sc = Math.min(H * 0.86 / ext, Wd * 0.8 / (2 * rmax + L * Math.abs(sp) * 0.2 + 1)) * zoom;
+      const ox = Wd / 2 + pan[0], oy = H / 2 + pan[1];
+      // câmera: yaw em torno de Z, pitch em torno do eixo horizontal da tela
+      const P = (x, y, z) => {
+        const x1 = x * cy - y * sy, y1 = x * sy + y * cy;
+        const yv = z * cp - y1 * sp, d = y1 * cp + z * sp; // d: profundidade (maior = mais longe)
+        return [ox + x1 * sc, oy - yv * sc, d];
+      };
+      const ink = css('--ink', '#e9ecf1'), grid = css('--line', 'rgba(255,255,255,.1)');
+
+      // chão (grade) e sombra do eixo
+      const g0 = -L / 2 - 1, gs = Math.max(20, Math.round(L / 12 / 10) * 10), gn = 8;
+      ctx.lineWidth = 1; ctx.strokeStyle = grid; ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      for (let k = -gn; k <= gn; k++) {
+        let a = P(k * gs, -gn * gs, g0), b = P(k * gs, gn * gs, g0); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+        a = P(-gn * gs, k * gs, g0); b = P(gn * gs, k * gs, g0); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+      }
+      ctx.stroke(); ctx.globalAlpha = 1;
+
+      // projeta e ordena
+      const lx = -0.35, ly = -0.6, lz = 0.72; // luz (em coordenadas de câmera)
+      const list = [];
+      for (const it of items) {
+        const c = P(it.c[0], it.c[1], it.c[2]);
+        if (it.t === 0) {
+          const [nx, ny, nz] = it.n;
+          const nx1 = nx * cy - ny * sy, ny1 = nx * sy + ny * cy;
+          const ny2 = nz * cp - ny1 * sp, nd = ny1 * cp + nz * sp; // nd < 0 → virada para a câmera
+          if (it.cull && nd > 0.02) continue;
+          const lam = Math.abs(nx1 * lx + ny2 * -ly + -nd * lz);
+          list.push({ it, d: c[2], lam, s: it.pts.map((p) => P(p[0], p[1], p[2])) });
+        } else {
+          list.push({ it, d: c[2] - 0.6, s: it.pts.map((p) => P(p[0], p[1], p[2])) });
+        }
+      }
+      list.sort((a, b) => b.d - a.d);
+      const selRe = sel ? new RegExp('^' + sel.replace(/^tube-/, 'stage-').replace(/[-]/g, '\\-') + '$') : null;
+      for (const e of list) {
+        const it = e.it, s = e.s;
+        ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]);
+        for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]);
+        if (it.t === 0) {
+          ctx.closePath();
+          const sh = 0.42 + 0.58 * e.lam;
+          let [r, g, b] = it.color;
+          if (selRe && selRe.test(it.part)) { r = r * 0.55 + 253 * 0.45; g = g * 0.55 + 101 * 0.45; b = b * 0.55 + 2 * 0.45; }
+          const col = `rgb(${r * sh | 0},${g * sh | 0},${b * sh | 0})`;
+          ctx.globalAlpha = it.alpha;
+          ctx.fillStyle = col; ctx.fill();
+          if (it.alpha >= 1) { ctx.strokeStyle = col; ctx.lineWidth = 0.7; ctx.stroke(); }
+          ctx.globalAlpha = 1;
+          drawn.push(e);
+        } else {
+          ctx.strokeStyle = it.kind === 'fin' ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.45)';
+          ctx.lineWidth = 1; ctx.stroke();
+        }
+      }
+      // triedro
+      const T = [[1, 0, 0, '#ff5a4f', 'X'], [0, 1, 0, '#4cd07d', 'Y'], [0, 0, 1, '#4a9dff', 'Z']];
+      const bx = 34, by = H - 30;
+      ctx.font = '600 10px ui-monospace,Menlo,Consolas,monospace';
+      for (const [x, y, z, c, t] of T) {
+        const x1 = x * cy - y * sy, y1 = x * sy + y * cy, yv = z * cp - y1 * sp;
+        ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + x1 * 20, by - yv * 20); ctx.stroke();
+        ctx.fillText(t, bx + x1 * 25 - 3, by - yv * 25 + 3);
+      }
+      ctx.fillStyle = ink; ctx.globalAlpha = 0.55;
+      ctx.fillText(`AZ ${Math.round(((yaw * 180 / Math.PI) % 360 + 360) % 360)}°  EL ${Math.round(pitch * 180 / Math.PI)}°  ${Math.round(zoom * 100)}%`, Wd - 150, H - 12);
+      ctx.globalAlpha = 1;
+    };
+
+    const kick = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); if (spin) { yaw += 0.008; kick(); } }); };
+
+    const hit = (x, y) => {
+      for (let k = drawn.length - 1; k >= 0; k--) {
+        const s = drawn[k].s;
+        let inside = false;
+        for (let i = 0, j = s.length - 1; i < s.length; j = i++) {
+          if ((s[i][1] > y) !== (s[j][1] > y) && x < (s[j][0] - s[i][0]) * (y - s[i][1]) / (s[j][1] - s[i][1]) + s[i][0]) inside = !inside;
+        }
+        if (inside && drawn[k].it.alpha >= 0.5) return drawn[k].it.part;
+      }
+      return null;
+    };
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      moved = 0; spin = false;
+      mode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 'pan' : 'rot';
+      if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); last = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+      else last = [e.clientX, e.clientY];
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!ptrs.has(e.pointerId)) return;
+      ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      if (ptrs.size === 2) {
+        const [a, b] = [...ptrs.values()];
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if (pinch) zoom = Math.max(0.3, Math.min(8, zoom * d / pinch));
+        pan[0] += m[0] - last[0]; pan[1] += m[1] - last[1];
+        pinch = d; last = m; moved += 10; kick(); return;
+      }
+      const dx = e.clientX - last[0], dy = e.clientY - last[1];
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (mode === 'pan') { pan[0] += dx; pan[1] += dy; }
+      else { yaw -= dx * 0.009; pitch = Math.max(-1.55, Math.min(1.55, pitch + dy * 0.009)); }
+      last = [e.clientX, e.clientY]; kick();
+    });
+    const up = (e) => {
+      if (!ptrs.has(e.pointerId)) return;
+      ptrs.delete(e.pointerId);
+      if (ptrs.size === 1) { last = [...ptrs.values()][0]; pinch = 0; }
+      if (!ptrs.size && moved < 5 && e.type === 'pointerup' && onPick) {
+        const r = canvas.getBoundingClientRect();
+        const part = hit(e.clientX - r.left, e.clientY - r.top);
+        if (part) onPick(part);
+      }
+    };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left - r.width / 2 - pan[0], my = e.clientY - r.top - r.height / 2 - pan[1];
+      const f = e.deltaY > 0 ? 0.88 : 1.14, nz = Math.max(0.3, Math.min(8, zoom * f)), k = nz / zoom;
+      pan[0] -= mx * (k - 1); pan[1] -= my * (k - 1); zoom = nz; kick();
+    }, { passive: false });
+    canvas.addEventListener('dblclick', () => api.fit());
+    canvas.addEventListener('keydown', (e) => {
+      const st = 0.12;
+      if (e.key === 'ArrowLeft') yaw += st; else if (e.key === 'ArrowRight') yaw -= st;
+      else if (e.key === 'ArrowUp') pitch = Math.min(1.55, pitch + st); else if (e.key === 'ArrowDown') pitch = Math.max(-1.55, pitch - st);
+      else if (e.key === '+' || e.key === '=') zoom = Math.min(8, zoom * 1.15); else if (e.key === '-') zoom = Math.max(0.3, zoom / 1.15);
+      else return;
+      e.preventDefault(); kick();
+    });
+    new ResizeObserver(() => kick()).observe(canvas);
+
+    const api = {
+      set(m, selKey) { model = m; items = m ? prep(m) : null; sel = selKey || null; kick(); },
+      select(k) { sel = k || null; kick(); },
+      view(name) { const v = VIEWS[name]; if (!v) return; yaw = v[0]; pitch = v[1]; spin = false; kick(); },
+      fit() { zoom = 1; pan = [0, 0]; kick(); },
+      spin(on) { spin = on === undefined ? !spin : !!on; kick(); return spin; },
+      onPick(f) { onPick = f; },
+      render,
+      get state() { return { yaw, pitch, zoom, n: items ? items.length : 0 }; }
+    };
+    return api;
   };
 })(globalThis.DR = globalThis.DR || {});
 
@@ -4287,6 +5184,130 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
   DR.Cloud = Cl;
 })(globalThis.DR = globalThis.DR || {});
 
+/* ===== src/ui/optview.js ===== */
+/* Duck Rocket — painel "Corrigir e otimizar o projeto" */
+(function (DR) {
+  'use strict';
+  const U = DR.U, B = DR.UI, O = DR.Opt;
+  const f = (v, d = 0) => U.fmt(v, d);
+  const OV = {};
+  let res = null, running = null, applied = new Set();
+
+  const sgn = (v, d = 0, unit = '') => (Math.abs(v) < Math.pow(10, -d) / 2 ? '0' : (v > 0 ? '+' : '−') + f(Math.abs(v), d)) + unit;
+
+  OV.form = (S) => {
+    S.optGoal = S.optGoal || 'equilibrado';
+    S.optGroups = S.optGroups || Object.keys(O.GROUPS);
+    B.$('#optGoal').innerHTML = Object.entries(O.GOALS).map(([k, g]) => `<button role="radio" aria-checked="${k === S.optGoal}" data-goal="${k}" title="${B.esc(g.desc)}">${g.name}</button>`).join('');
+    B.$('#optGroups').innerHTML = '<span class="hint">Pode mudar:</span>' + Object.entries(O.GROUPS).map(([k, n]) => `<label class="check"><input type="checkbox" data-ogrp="${k}" ${S.optGroups.includes(k) ? 'checked' : ''}> ${n}</label>`).join('');
+  };
+
+  const metric = (lab, a, b, d, unit, better) => {
+    const dv = b - a, good = better === 'up' ? dv > 0 : better === 'down' ? dv < 0 : false;
+    return `<div class="om"><span>${lab}</span><b>${a === null ? '—' : f(a, d)} <em>→</em> ${f(b, d)}<small>${unit}</small></b>${a === null ? '' : `<i class="${Math.abs(dv) < Math.pow(10, -d) || !better ? '' : good ? 'up' : 'dn'}">${sgn(dv, d)}</i>`}</div>`;
+  };
+
+  OV.render = (S) => {
+    const out = B.$('#optOut');
+    if (!res) { out.innerHTML = ''; return; }
+    const a = res.orig || null, b = res.best;
+    const fl = (x) => (isFinite(x) ? x : 9.9);
+    let h = '';
+    if (res.auto.length) h += `<p class="hint">Para conseguir simular, completei: <b>${B.esc(res.auto.join(', '))}</b>. Isso entra junto quando você aplicar.</p>`;
+    h += `<div class="om-row">
+      ${metric('Apogeu', a ? a.apogee : null, b.apogee, 0, 'm', 'up')}
+      ${metric('Estabilidade', a ? a.cal : null, b.cal, 2, 'cal', '')}
+      ${metric('Saída da vareta', a ? a.rodV : null, b.rodV, 1, 'm/s', 'up')}
+      ${metric('Massa', a ? a.m : null, b.m, 0, 'g', 'down')}
+      ${metric('Folga de flutter', a ? fl(a.flm) : null, fl(b.flm), 1, '×', 'up')}
+      ${metric('Lastro', a ? a.ballast : null, b.ballast, 0, 'g', 'down')}
+    </div>`;
+    if (res.plan.length) {
+      h += `<div class="spread" style="margin-top:14px"><h4 class="eyebrow">Plano de melhorias · ${O.GOALS[res.goal].name}</h4><button class="btn primary small" data-oapply="all">Aplicar todas</button></div>
+      <div class="scroll"><table class="stack optplan"><thead><tr><th>O que mudar</th><th>Agora</th><th>Sugerido</th><th class="n">Sozinha</th><th></th></tr></thead><tbody>
+      ${res.plan.map((q, i) => `<tr class="${applied.has(q.id) ? 'done' : ''}"><td data-l="O que mudar"><b>${B.esc(q.label)}</b><small>${B.esc(O.GROUPS[q.grp])}</small></td><td data-l="Agora">${B.esc(q.from)}</td><td data-l="Sugerido" class="to">${B.esc(q.to)}</td>
+        <td data-l="Sozinha" class="n">${q.d.apogee >= 0.5 || q.d.apogee <= -0.5 ? `${sgn(q.d.apogee, 0)} m` : '—'}${q.d.score < 0 ? '<small>funciona junto com as outras</small>' : ''}</td>
+        <td class="n">${applied.has(q.id) ? '<span class="yes">aplicado</span>' : `<button class="btn small" data-oapply="${i}">Aplicar</button>`}</td></tr>`).join('')}
+      </tbody></table></div>`;
+    } else h += '<div class="al ok"><div><b>Seu projeto já está na melhor combinação que encontrei.</b><div class="hint">Nada do que testei melhora o objetivo escolhido sem sair das margens de segurança.</div></div></div>';
+    if (res.combos.length) {
+      h += `<h4 class="eyebrow" style="margin-top:16px">Melhores combinações de coifa e aletas</h4>
+      <div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Coifa</th><th>Aletas</th><th class="n">Apogeu</th><th class="n">Estab.</th><th class="n">Vareta</th><th></th></tr></thead><tbody>
+      ${res.combos.map((c, i) => `<tr><td data-l="#">${i + 1}</td><td data-l="Coifa">${B.esc(c.nose)}</td><td data-l="Aletas">${B.esc(c.fins)}</td><td data-l="Apogeu" class="n">${f(c.e.apogee)} m</td><td data-l="Estab." class="n">${f(c.e.cal, 2)}</td><td data-l="Vareta" class="n">${f(c.e.rodV, 1)} m/s</td><td class="n"><button class="btn small ghost" data-ocombo="${i}">Usar</button></td></tr>`).join('')}
+      </tbody></table></div>`;
+    }
+    h += `<p class="hint" style="margin-top:10px">${res.evals} projetos simulados. Cada candidato tem o lastro corrigido para ${f(O.GOALS[res.goal].cal, 2)} cal, precisa sair da vareta a 14 m/s ou mais, ter aletas longe do flutter e caber na mesa da impressora. Tudo pode ser desfeito com Ctrl+Z.</p>`;
+    out.innerHTML = h;
+  };
+
+  OV.bind = (S, api) => {
+    OV.form(S);
+    const card = B.$('#optCard');
+    card.addEventListener('change', (e) => {
+      const g = e.target.closest('[data-ogrp]');
+      if (g) { S.optGroups = [...card.querySelectorAll('[data-ogrp]')].filter((x) => x.checked).map((x) => x.dataset.ogrp); }
+    });
+    card.addEventListener('click', async (e) => {
+      const gb = e.target.closest('[data-goal]');
+      if (gb) { S.optGoal = gb.dataset.goal; OV.form(S); return; }
+      if (e.target.closest('#optRun')) {
+        if (running) { running.cancel && running.cancel(); return; }
+        if (!S.optGroups.length) { B.toast('Marque pelo menos uma parte que pode mudar.'); return; }
+        const btn = B.$('#optRun'), prog = B.$('#optProg');
+        btn.textContent = 'Parar'; prog.hidden = false; res = null; applied = new Set(); OV.render(S);
+        running = {};
+        try {
+          res = await O.run(S.proj, S.optGoal, {
+            groups: S.optGroups, signal: running,
+            onProgress: (fr, e2) => { prog.querySelector('i').style.width = `${Math.round(fr * 100)}%`; prog.querySelector('span').textContent = `Testando combinações… ${Math.round(fr * 100)}% · melhor até agora: ${f(e2.apogee)} m, ${f(e2.cal, 2)} cal`; }
+          });
+          OV.render(S);
+          B.$('#optOut').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        } catch (err) {
+          if (err.message !== 'cancelado') { console.error(err); B.toast('Não consegui otimizar: confira o projeto.'); }
+        }
+        running = null; btn.textContent = 'Corrigir projeto'; prog.hidden = true;
+        return;
+      }
+      const ap = e.target.closest('[data-oapply]');
+      if (ap && res) {
+        const fill = () => { // completa o que faltava (motor, aletas, paraquedas)
+          S.proj.stages.forEach((s, i) => {
+            const b = res.base.stages[i]; if (!b) return;
+            if (!s.motorId && b.motorId) s.motorId = b.motorId;
+            if (!(s.fins.n > 0) && b.fins.n > 0) s.fins = U.clone(b.fins);
+          });
+          if (!S.proj.stages[0].chute.on && res.base.stages[0].chute.on) S.proj.stages[0].chute = U.clone(res.base.stages[0].chute);
+        };
+        if (ap.dataset.oapply === 'all') {
+          const name = S.proj.name;
+          S.proj = U.clone(res.proj); S.proj.name = name;
+          res.plan.forEach((q) => applied.add(q.id));
+          api.commit(); B.toast('Plano aplicado. Use Ctrl+Z para desfazer.'); B.$('#vp').scrollIntoView({ block: 'start', behavior: 'smooth' });
+        } else {
+          const q = res.plan[+ap.dataset.oapply];
+          fill();
+          res.apply(S.proj, [q.id]);
+          try { O.evaluate(S.proj, res.goal); } catch (err) { /* só lastro */ }
+          applied.add(q.id);
+          api.commit(); B.toast(`${q.label}: ${q.to}`);
+        }
+        OV.render(S);
+        return;
+      }
+      const cb = e.target.closest('[data-ocombo]');
+      if (cb && res) {
+        const name = S.proj.name;
+        S.proj = U.clone(res.combos[+cb.dataset.ocombo].proj); S.proj.name = name;
+        api.commit(); B.toast('Combinação aplicada. Use Ctrl+Z para desfazer.'); B.$('#vp').scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+    });
+  };
+  OV.reset = () => { res = null; applied = new Set(); const o = B.$('#optOut'); if (o) o.innerHTML = ''; };
+
+  DR.OptView = OV;
+})(globalThis.DR = globalThis.DR || {});
+
 /* ===== src/ui/app.js ===== */
 /* Duck Rocket — aplicação: estado, histórico, cálculo e eventos */
 (function (DR) {
@@ -4298,7 +5319,7 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
   const S = {
     proj: null, M: null, sim: null, checks: [], kd: null, kres: null,
     selMotor: null, selPart: null, picks: ['y', 'v'], zoomAscent: true,
-    hist: [], fut: [], tab: 'projeto', dirty: {}, sel: null, addStage: 0, coachStep: null, rank: null, cloud: null, calc: null
+    hist: [], fut: [], tab: 'projeto', vmode: 'lateral', dirty: {}, sel: null, addStage: 0, coachStep: null, rank: null, cloud: null, calc: null
   };
   const ctx = {};
 
@@ -4334,7 +5355,7 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
   const renderAll = () => {
     if (!S.M) return;
     B.$('#pname').value = S.proj.name || '';
-    if (S.tab === 'projeto') { ctx.draw.set(S.M, B.$('#cut').checked, S.sel); V.project(S); Bd.render(S); }
+    if (S.tab === 'projeto') { drawVP(); V.project(S); Bd.render(S); }
     if (S.tab === 'aerodinamica') aeroLater();
     if (S.tab === 'nuvem') Cl.View.render();
     if (S.tab === 'simulacao') { V.sim(S, ctx); scheduleWind(); }
@@ -4342,7 +5363,43 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
     if (S.tab === 'motor') { V.motorList(S); V.motorSel(S); }
     S.dirty = {};
   };
-  const recalc = B.debounce(() => { compute(); renderAll(); }, 140);
+  const recalc = B.debounce(() => { compute(); renderAll(); }, 120);
+
+  /* ---------- vista do projeto: lateral / cotas / 3D ---------- */
+  const drawVP = () => {
+    if (!S.M) return;
+    if (S.vmode === 'cad') ctx.cad.set(S.M, S.sel);
+    else if (S.vmode === '3d') ctx.c3.set(DR.Asm.build(S.M, { xray: B.$('#xray').checked }), S.sel);
+    else ctx.draw.set(S.M, B.$('#cut').checked, S.sel);
+  };
+  const setVMode = (m) => {
+    S.vmode = ['lateral', 'cad', '3d'].includes(m) ? m : 'lateral';
+    B.store.set('duckrocket.vista.v1', S.vmode);
+    const vp = B.$('#vp');
+    vp.dataset.mode = S.vmode;
+    vp.querySelectorAll('[data-vmode]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.vmode === S.vmode)));
+    vp.querySelectorAll('.vpv').forEach((el) => el.toggleAttribute('hidden', el.dataset.v !== S.vmode));
+    B.$('#vpLegend').innerHTML = S.vmode === '3d' ? 'Arraste: girar · roda ou pinça: zoom · Shift ou botão direito: mover · clique: editar peça'
+      : S.vmode === 'cad' ? 'Medidas em mm a partir da ponta da coifa · clique numa peça para editar'
+        : '<span><i class="dot" style="background:var(--cg)"></i>CG</span><span><i class="dot" style="background:var(--cp)"></i>CP</span><span>Clique numa peça para editar</span>';
+    drawVP();
+  };
+  /* redesenho imediato enquanto digita (geometria e CG/CP); a simulação vem logo depois */
+  let liveRaf = 0;
+  const live = () => {
+    if (liveRaf || S.tab !== 'projeto') return;
+    liveRaf = requestAnimationFrame(() => {
+      liveRaf = 0;
+      try { S.M = DR.Aero.build(P.normalize(S.proj)); drawVP(); } catch (e) { /* a recalculação completa avisa */ }
+    });
+  };
+  const svgDownload = () => {
+    const svg = B.$('#cadSvg'), cs = getComputedStyle(svg);
+    let src = svg.outerHTML.replace(/ hidden=""/, '').replace(/var\(--([\w-]+)(?:,\s*([^)]+))?\)/g, (m0, n, fb) => (cs.getPropertyValue('--' + n).trim() || (fb || '#fff').trim()));
+    const vb = svg.getAttribute('viewBox').split(' ');
+    src = src.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" style="background:#000" `).replace('>', `><rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#000"/>`);
+    B.download(`${B.slug(S.proj.name)}_desenho.svg`, src, 'image/svg+xml');
+  };
   const scheduleWind = B.debounce(() => { if (S.tab === 'simulacao') V.windCompare(S); }, 400);
   const aeroLater = B.debounce(() => { if (S.tab === 'aerodinamica' && S.M) DR.AeroView.render(S, ctx); }, 60);
 
@@ -4357,6 +5414,7 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
   const afterLoad = () => {
     S.proj = P.normalize(S.proj);
     S.calc = null; S.rank = null; S.coachStep = null;
+    DR.OptView.reset();
     V.launchForm(S); V.printForm(S);
     compute(); renderAll(); Bd.props(S); updUndo();
     B.store.set(KEY, S.proj);
@@ -4391,7 +5449,7 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
     if (path === 'print.printer' && v !== 'custom') Object.assign(S.proj.print, { w: P.PRINTERS[v].w, d: P.PRINTERS[v].d, h: P.PRINTERS[v].h });
     if (e.type === 'change' && path === 'print.printer') V.printForm(S);
     if (e.type === 'change' && el.dataset.struct && el.closest('#props')) setTimeout(() => Bd.props(S), 160);
-    pushHist(); recalc();
+    pushHist(); live(); recalc();
   };
   const knsuRecalc = B.debounce(() => V.knsuResult(S), 120);
 
@@ -4542,6 +5600,11 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
     lastSnap = snapshot();
     ctx.draw = DR.Draw(B.$('#rocketSvg'));
     ctx.draw.onPick(pick);
+    ctx.cad = DR.CadDraw(B.$('#cadSvg'));
+    ctx.cad.onPick(pick);
+    ctx.c3 = DR.Cad3D(B.$('#cad3d'));
+    ctx.c3.onPick(pick);
+    S.vmode = B.store.get('duckrocket.vista.v1') || 'lateral';
     ctx.simChart = DR.Chart(B.$('#simChart'), B.$('#simTip'));
     ctx.traj = DR.Chart(B.$('#trajSvg'), null);
     ctx.v3d = DR.Viewer3D(B.$('#cv3d'), B.$('#ov3d'));
@@ -4554,7 +5617,7 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
       B.$(sel).addEventListener('input', onField);
       B.$(sel).addEventListener('change', onField);
     }
-    Bd.bind(S, { commit, redraw: () => { if (S.M) ctx.draw.set(S.M, B.$('#cut').checked, S.sel); } });
+    Bd.bind(S, { commit, redraw: drawVP });
     DR.AeroView.bind(S, ctx, () => DR.AeroView.render(S, ctx));
     DR.CalcView.bind(S);
     Cl.View.bind({ S, load, persistLink, addMotor: (m) => { const c = DR.Motors.normalize(U.clone(m)); c.id = 'm-' + U.uid(); S.proj.motors.push(c); commit(); B.toast(`Motor ${c.name} adicionado ao projeto.`); } });
@@ -4569,7 +5632,18 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
     B.$('#kRes').addEventListener('click', onKnsuClick);
     B.$('#v-impressao').addEventListener('click', onPrintClick);
     B.$('#zipAll').addEventListener('click', zipAll);
-    B.$('#cut').addEventListener('change', () => ctx.draw.set(S.M, B.$('#cut').checked, S.sel));
+    B.$('#cut').addEventListener('change', drawVP);
+    B.$('#xray').addEventListener('change', drawVP);
+    B.$('#vp').addEventListener('click', (e) => {
+      const m = e.target.closest('[data-vmode]'); if (m) { setVMode(m.dataset.vmode); return; }
+      const v = e.target.closest('[data-view3]'); if (v) { ctx.c3.view(v.dataset.view3); return; }
+      if (e.target.closest('#spin3')) { const on = ctx.c3.spin(); B.$('#spin3').setAttribute('aria-pressed', String(on)); return; }
+      if (e.target.closest('#fit3')) { ctx.c3.fit(); return; }
+      if (e.target.closest('#cadSvgDl')) svgDownload();
+    });
+    const hdr = () => document.documentElement.style.setProperty('--hdr', `${getComputedStyle(B.$('header')).position === 'sticky' ? B.$('header').offsetHeight : 0}px`);
+    hdr(); window.addEventListener('resize', hdr);
+    DR.OptView.bind(S, { commit });
     B.$('#picks').addEventListener('click', (e) => {
       if (e.target.closest('[data-zoom]')) { S.zoomAscent = !S.zoomAscent; V.sim(S, ctx); return; }
       const b = e.target.closest('[data-pick]'); if (!b) return;
@@ -4613,6 +5687,7 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
     window.addEventListener('hashchange', route);
     const back = await Cl.init();
     compute();
+    setVMode(S.vmode);
     route();
     Bd.props(S);
     updUndo();

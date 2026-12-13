@@ -40,7 +40,7 @@ Seu projeto é salvo automaticamente no navegador. Use **Salvar** para baixar um
 ### Abas
 | Aba | Para que serve |
 |---|---|
-| **Projeto** | Assistente de passos, desenho com CG/CP, montagem, propriedades, dicas, estabilidade, alertas e massas. |
+| **Projeto** | Área de trabalho estilo CAD. A vista fica fixa e muda ao vivo enquanto você edita. Tem três vistas: **Lateral** (CG/CP), **Cotas** (desenho técnico com medidas, vista traseira e carimbo, baixa em SVG) e **3D** (gira, aproxima e move; tem Raio-X e clique na peça para editar). Também tem montagem, propriedades, dicas, o otimizador **Corrigir projeto**, estabilidade, alertas e massas. |
 | **Motor** | Biblioteca e **projetista de motor KNSU / KNDX / KNSB** (grãos BATES, pressão, curva de empuxo). Importa e exporta `.eng`. |
 | **Simulação** | Voo 2D com vento, vareta, estágios e paraquedas. Mostra gráficos, trajetória animada e efeito do vento. |
 | **Aerodinâmica** | CP de cada peça (Barrowman), arrasto por componente, Cd × velocidade, CG/CP durante a queima, estabilidade e Mach no voo, flutter das aletas e sugestões de melhoria com o ganho de altura já simulado. |
@@ -48,6 +48,18 @@ Seu projeto é salvo automaticamente no navegador. Use **Salvar** para baixar um
 | **Impressão 3D** | Peças que cabem na sua impressora, sem suporte. Mostra prévia 3D, massa e tempo, e gera STL ou ZIP com tudo. |
 | **Nuvem** | Conta grátis (Supabase). Você pode: <ul><li>guardar projetos e abri-los em qualquer lugar;</li><li>compartilhar na **galeria da comunidade**;</li><li>guardar motores;</li><li>usar o **diário de voos**, que compara o apogeu real com o simulado.</li></ul> |
 | **Ajuda** | Guia, glossário, métodos de cálculo e segurança. |
+
+### Corrigir projeto (otimizador)
+Você escolhe o objetivo: **Máxima altura**, **Equilibrado** ou **Mais seguro**. Também escolhe o que pode mudar: coifa, aletas, motor, corpo e acabamento. O otimizador faz uma busca por coordenadas, simulando cada candidato. Em cada um:
+- o lastro é corrigido para a estabilidade-alvo;
+- o candidato é penalizado se sair da vareta abaixo de 14 m/s, tiver pouca folga de flutter, passar de Mach 0,8 ou não couber na mesa da impressora.
+
+O resultado tem três partes:
+- o antes e depois;
+- um **plano de melhorias**, com o ganho de cada mudança sozinha e um botão para aplicar cada uma ou todas;
+- as **melhores combinações de coifa e aletas**.
+
+Tudo pode ser desfeito com Ctrl+Z.
 
 ## Precisão (comparação com o OpenRocket)
 
@@ -93,9 +105,11 @@ Se preferir não confirmar e-mails, desligue **Confirm email** em *Authenticatio
 ```
 index.html            ← o programa pronto (gerado, não edite à mão)
 src/core/             ← cálculos: motores, KNSU, geometria/STL, aerodinâmica, simulação, alertas,
-                        calculadoras (calc.js) e assistente/dicas/ajustes automáticos (coach.js)
-src/ui/               ← interface: estilo, desenho, gráficos, 3D, construtor (builder.js),
-                        aerodinâmica, calculadoras, nuvem (cloud.js)
+                        calculadoras (calc.js), assistente/dicas/ajustes automáticos (coach.js),
+                        otimizador (optimize.js) e modelo 3D montado (assembly.js)
+src/ui/               ← interface: estilo, desenho lateral, desenho técnico cotado (cad2d.js),
+                        vista 3D CAD (cad3d.js), gráficos, construtor (builder.js),
+                        aerodinâmica, calculadoras, otimizador (optview.js), nuvem (cloud.js)
 assets/               ← logo
 supabase/migrations/  ← banco de dados da nuvem
 tools/build.mjs       ← junta src/ em index.html
@@ -113,6 +127,7 @@ Testes da interface (Playwright, com a nuvem simulada):
 
 ```bash
 node tests/ui_v2.cjs /tmp/telas
+node tests/ui_cad.cjs /tmp/telas   # vistas, 3D, edição ao vivo e otimizador
 ```
 
 Para conferir se as malhas STL estão fechadas (precisa de Python com trimesh):

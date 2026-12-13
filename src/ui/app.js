@@ -8,7 +8,7 @@
   const S = {
     proj: null, M: null, sim: null, checks: [], kd: null, kres: null,
     selMotor: null, selPart: null, picks: ['y', 'v'], zoomAscent: true,
-    hist: [], fut: [], tab: 'projeto', dirty: {}, sel: null, addStage: 0, coachStep: null, rank: null, cloud: null, calc: null
+    hist: [], fut: [], tab: 'projeto', vmode: 'lateral', dirty: {}, sel: null, addStage: 0, coachStep: null, rank: null, cloud: null, calc: null
   };
   const ctx = {};
 
@@ -44,7 +44,7 @@
   const renderAll = () => {
     if (!S.M) return;
     B.$('#pname').value = S.proj.name || '';
-    if (S.tab === 'projeto') { ctx.draw.set(S.M, B.$('#cut').checked, S.sel); V.project(S); Bd.render(S); }
+    if (S.tab === 'projeto') { drawVP(); V.project(S); Bd.render(S); }
     if (S.tab === 'aerodinamica') aeroLater();
     if (S.tab === 'nuvem') Cl.View.render();
     if (S.tab === 'simulacao') { V.sim(S, ctx); scheduleWind(); }
@@ -52,7 +52,43 @@
     if (S.tab === 'motor') { V.motorList(S); V.motorSel(S); }
     S.dirty = {};
   };
-  const recalc = B.debounce(() => { compute(); renderAll(); }, 140);
+  const recalc = B.debounce(() => { compute(); renderAll(); }, 120);
+
+  /* ---------- vista do projeto: lateral / cotas / 3D ---------- */
+  const drawVP = () => {
+    if (!S.M) return;
+    if (S.vmode === 'cad') ctx.cad.set(S.M, S.sel);
+    else if (S.vmode === '3d') ctx.c3.set(DR.Asm.build(S.M, { xray: B.$('#xray').checked }), S.sel);
+    else ctx.draw.set(S.M, B.$('#cut').checked, S.sel);
+  };
+  const setVMode = (m) => {
+    S.vmode = ['lateral', 'cad', '3d'].includes(m) ? m : 'lateral';
+    B.store.set('duckrocket.vista.v1', S.vmode);
+    const vp = B.$('#vp');
+    vp.dataset.mode = S.vmode;
+    vp.querySelectorAll('[data-vmode]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.vmode === S.vmode)));
+    vp.querySelectorAll('.vpv').forEach((el) => el.toggleAttribute('hidden', el.dataset.v !== S.vmode));
+    B.$('#vpLegend').innerHTML = S.vmode === '3d' ? 'Arraste: girar · roda ou pinça: zoom · Shift ou botão direito: mover · clique: editar peça'
+      : S.vmode === 'cad' ? 'Medidas em mm a partir da ponta da coifa · clique numa peça para editar'
+        : '<span><i class="dot" style="background:var(--cg)"></i>CG</span><span><i class="dot" style="background:var(--cp)"></i>CP</span><span>Clique numa peça para editar</span>';
+    drawVP();
+  };
+  /* redesenho imediato enquanto digita (geometria e CG/CP); a simulação vem logo depois */
+  let liveRaf = 0;
+  const live = () => {
+    if (liveRaf || S.tab !== 'projeto') return;
+    liveRaf = requestAnimationFrame(() => {
+      liveRaf = 0;
+      try { S.M = DR.Aero.build(P.normalize(S.proj)); drawVP(); } catch (e) { /* a recalculação completa avisa */ }
+    });
+  };
+  const svgDownload = () => {
+    const svg = B.$('#cadSvg'), cs = getComputedStyle(svg);
+    let src = svg.outerHTML.replace(/ hidden=""/, '').replace(/var\(--([\w-]+)(?:,\s*([^)]+))?\)/g, (m0, n, fb) => (cs.getPropertyValue('--' + n).trim() || (fb || '#fff').trim()));
+    const vb = svg.getAttribute('viewBox').split(' ');
+    src = src.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" style="background:#000" `).replace('>', `><rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#000"/>`);
+    B.download(`${B.slug(S.proj.name)}_desenho.svg`, src, 'image/svg+xml');
+  };
   const scheduleWind = B.debounce(() => { if (S.tab === 'simulacao') V.windCompare(S); }, 400);
   const aeroLater = B.debounce(() => { if (S.tab === 'aerodinamica' && S.M) DR.AeroView.render(S, ctx); }, 60);
 
@@ -67,6 +103,7 @@
   const afterLoad = () => {
     S.proj = P.normalize(S.proj);
     S.calc = null; S.rank = null; S.coachStep = null;
+    DR.OptView.reset();
     V.launchForm(S); V.printForm(S);
     compute(); renderAll(); Bd.props(S); updUndo();
     B.store.set(KEY, S.proj);
@@ -101,7 +138,7 @@
     if (path === 'print.printer' && v !== 'custom') Object.assign(S.proj.print, { w: P.PRINTERS[v].w, d: P.PRINTERS[v].d, h: P.PRINTERS[v].h });
     if (e.type === 'change' && path === 'print.printer') V.printForm(S);
     if (e.type === 'change' && el.dataset.struct && el.closest('#props')) setTimeout(() => Bd.props(S), 160);
-    pushHist(); recalc();
+    pushHist(); live(); recalc();
   };
   const knsuRecalc = B.debounce(() => V.knsuResult(S), 120);
 
@@ -252,6 +289,11 @@
     lastSnap = snapshot();
     ctx.draw = DR.Draw(B.$('#rocketSvg'));
     ctx.draw.onPick(pick);
+    ctx.cad = DR.CadDraw(B.$('#cadSvg'));
+    ctx.cad.onPick(pick);
+    ctx.c3 = DR.Cad3D(B.$('#cad3d'));
+    ctx.c3.onPick(pick);
+    S.vmode = B.store.get('duckrocket.vista.v1') || 'lateral';
     ctx.simChart = DR.Chart(B.$('#simChart'), B.$('#simTip'));
     ctx.traj = DR.Chart(B.$('#trajSvg'), null);
     ctx.v3d = DR.Viewer3D(B.$('#cv3d'), B.$('#ov3d'));
@@ -264,7 +306,7 @@
       B.$(sel).addEventListener('input', onField);
       B.$(sel).addEventListener('change', onField);
     }
-    Bd.bind(S, { commit, redraw: () => { if (S.M) ctx.draw.set(S.M, B.$('#cut').checked, S.sel); } });
+    Bd.bind(S, { commit, redraw: drawVP });
     DR.AeroView.bind(S, ctx, () => DR.AeroView.render(S, ctx));
     DR.CalcView.bind(S);
     Cl.View.bind({ S, load, persistLink, addMotor: (m) => { const c = DR.Motors.normalize(U.clone(m)); c.id = 'm-' + U.uid(); S.proj.motors.push(c); commit(); B.toast(`Motor ${c.name} adicionado ao projeto.`); } });
@@ -279,7 +321,18 @@
     B.$('#kRes').addEventListener('click', onKnsuClick);
     B.$('#v-impressao').addEventListener('click', onPrintClick);
     B.$('#zipAll').addEventListener('click', zipAll);
-    B.$('#cut').addEventListener('change', () => ctx.draw.set(S.M, B.$('#cut').checked, S.sel));
+    B.$('#cut').addEventListener('change', drawVP);
+    B.$('#xray').addEventListener('change', drawVP);
+    B.$('#vp').addEventListener('click', (e) => {
+      const m = e.target.closest('[data-vmode]'); if (m) { setVMode(m.dataset.vmode); return; }
+      const v = e.target.closest('[data-view3]'); if (v) { ctx.c3.view(v.dataset.view3); return; }
+      if (e.target.closest('#spin3')) { const on = ctx.c3.spin(); B.$('#spin3').setAttribute('aria-pressed', String(on)); return; }
+      if (e.target.closest('#fit3')) { ctx.c3.fit(); return; }
+      if (e.target.closest('#cadSvgDl')) svgDownload();
+    });
+    const hdr = () => document.documentElement.style.setProperty('--hdr', `${getComputedStyle(B.$('header')).position === 'sticky' ? B.$('header').offsetHeight : 0}px`);
+    hdr(); window.addEventListener('resize', hdr);
+    DR.OptView.bind(S, { commit });
     B.$('#picks').addEventListener('click', (e) => {
       if (e.target.closest('[data-zoom]')) { S.zoomAscent = !S.zoomAscent; V.sim(S, ctx); return; }
       const b = e.target.closest('[data-pick]'); if (!b) return;
@@ -323,6 +376,7 @@
     window.addEventListener('hashchange', route);
     const back = await Cl.init();
     compute();
+    setVMode(S.vmode);
     route();
     Bd.props(S);
     updUndo();

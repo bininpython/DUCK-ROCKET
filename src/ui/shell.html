@@ -47,46 +47,72 @@
   <!-- ============ PROJETO ============ -->
   <section class="view" id="v-projeto">
     <div class="coach" id="coach" aria-live="polite"></div>
-    <div class="stage-view">
-      <div class="view-tools">
-        <div class="legend">
-          <span><i class="dot" style="background:var(--cg)"></i>CG: centro de gravidade</span>
-          <span><i class="dot" style="background:var(--cp)"></i>CP: centro de pressão</span>
-          <span>Clique numa peça do desenho para editar</span>
-        </div>
-        <div class="row">
-          <label class="check" style="min-height:36px"><input type="checkbox" id="cut"> Ver por dentro</label>
-        </div>
-      </div>
-      <svg id="rocketSvg" role="img" aria-label="Desenho lateral do foguete"></svg>
-    </div>
-    <div class="kpis" id="kpis"></div>
-    <div class="cols3">
-      <div class="card">
+    <div class="ws">
+      <aside class="card ws-left">
         <h3>Montagem</h3>
-        <p class="hint" style="margin-top:2px">Todas as peças do foguete, da ponta para a traseira.</p>
+        <p class="hint" style="margin-top:2px">Peças do foguete, da ponta para a traseira.</p>
         <div class="tree" id="tree" role="listbox" aria-label="Peças do foguete"></div>
         <h3 style="margin-top:6px">Adicionar peça</h3>
         <div class="stage-pick" id="addStageBox"></div>
         <div class="palette" id="palette"></div>
+      </aside>
+      <div class="vp" id="vp">
+        <div class="vp-bar">
+          <div class="seg" role="tablist" aria-label="Tipo de vista">
+            <button role="tab" data-vmode="lateral" aria-selected="true">Lateral</button>
+            <button role="tab" data-vmode="cad" aria-selected="false">Cotas</button>
+            <button role="tab" data-vmode="3d" aria-selected="false">3D</button>
+          </div>
+          <div class="vp-opts" data-for="lateral"><label class="check"><input type="checkbox" id="cut"> Ver por dentro</label></div>
+          <div class="vp-opts" data-for="cad"><button class="btn small ghost" id="cadSvgDl" title="Baixar o desenho técnico em SVG">Baixar SVG</button></div>
+          <div class="vp-opts" data-for="3d">
+            <div class="seg small" aria-label="Vistas prontas">
+              <button data-view3="iso" title="Isométrica">ISO</button><button data-view3="frente" title="De frente">FRENTE</button><button data-view3="lado" title="De lado">LADO</button><button data-view3="topo" title="De cima (ponta)">TOPO</button><button data-view3="base" title="De baixo (bocal)">BASE</button>
+            </div>
+            <label class="check"><input type="checkbox" id="xray"> Raio-X</label>
+            <button class="btn small ghost" id="spin3" aria-pressed="false" title="Girar sozinho">Girar</button>
+            <button class="btn small ghost" id="fit3" title="Enquadrar (ou duplo clique)">Enquadrar</button>
+          </div>
+        </div>
+        <div class="vp-body">
+          <svg id="rocketSvg" class="vpv" data-v="lateral" role="img" aria-label="Desenho lateral do foguete"></svg>
+          <svg id="cadSvg" class="vpv" data-v="cad" role="img" aria-label="Desenho técnico cotado do foguete" hidden></svg>
+          <canvas id="cad3d" class="vpv" data-v="3d" tabindex="0" aria-label="Foguete em 3D. Arraste para girar, role para aproximar." hidden></canvas>
+          <div class="vp-legend" id="vpLegend"></div>
+        </div>
+        <div class="kpis mini" id="kpis"></div>
       </div>
-      <div class="grid">
+      <aside class="ws-right">
         <div class="card props" id="props"></div>
         <div class="tipbox" id="tips"></div>
+      </aside>
+    </div>
+
+    <div class="card opt" id="optCard">
+      <div class="spread">
+        <div><h3>Corrigir e otimizar o projeto</h3><p class="hint" style="margin:2px 0 0">O Duck Rocket testa centenas de combinações de coifa, aletas, tubo, acabamento e motor, simula cada uma e mostra o que melhora.</p></div>
       </div>
-      <div class="grid">
-        <div class="card">
-          <div class="spread"><h3>Estabilidade</h3><button class="btn small" data-coach="auto-stab">Ajustar estabilidade</button></div>
-          <div id="stabTable"></div>
-        </div>
-        <div class="card">
-          <h3 style="margin-bottom:10px">Alertas do projeto</h3>
-          <div class="alerts" id="alerts"></div>
-        </div>
-        <div class="card">
-          <h3 style="margin-bottom:6px">Massas</h3>
-          <div id="massTable" class="scroll"></div>
-        </div>
+      <div class="opt-form">
+        <div class="seg" role="radiogroup" aria-label="Objetivo" id="optGoal"></div>
+        <div class="opt-groups" id="optGroups"></div>
+        <button class="btn primary" id="optRun">Corrigir projeto</button>
+      </div>
+      <div class="opt-prog" id="optProg" hidden><i></i><span></span></div>
+      <div id="optOut"></div>
+    </div>
+
+    <div class="cols3 lower">
+      <div class="card">
+        <div class="spread"><h3>Estabilidade</h3><button class="btn small" data-coach="auto-stab">Ajustar estabilidade</button></div>
+        <div id="stabTable"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:10px">Alertas do projeto</h3>
+        <div class="alerts" id="alerts"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:6px">Massas</h3>
+        <div id="massTable" class="scroll"></div>
       </div>
     </div>
   </section>
@@ -201,7 +227,9 @@
       <ol class="steps" style="margin:16px 0 24px">
         <li><div><b>Novo → Começar do zero:</b> o foguete começa só com coifa e tubo. A barra de passos no topo mostra o próximo passo.</div></li>
         <li><div><b>Adicionar peça:</b> clique em Motor, Aletas, Paraquedas, Baia, Massa, Lastro, Guia ou Booster. Cada peça já vem com um tamanho bom para o seu diâmetro.</div></li>
-        <li><div><b>Editar:</b> clique numa peça da lista Montagem (ou no desenho). As medidas aparecem no meio, com dicas calculadas para o seu foguete.</div></li>
+        <li><div><b>Editar:</b> clique numa peça da lista Montagem ou no desenho. As medidas aparecem à direita. O desenho fica fixo na tela e muda enquanto você digita.</div></li>
+        <li><div><b>Vistas:</b> <b>Lateral</b> mostra CG e CP. <b>Cotas</b> é o desenho técnico com todas as medidas, vista traseira e carimbo (baixe em SVG). <b>3D</b> mostra o foguete montado: arraste para girar, use a roda ou dois dedos para aproximar, Shift ou botão direito para mover. <b>Raio-X</b> mostra motor, paraquedas e massas por dentro.</div></li>
+        <li><div><b>Corrigir projeto:</b> escolha o objetivo (máxima altura, equilibrado ou mais seguro) e o que pode mudar. O Duck Rocket simula centenas de combinações de coifa, aletas, tubo, acabamento e motor. Depois ele mostra o plano de melhorias e as melhores combinações. Aplique uma mudança de cada vez ou todas de uma vez.</div></li>
         <li><div><b>Ajustar estabilidade:</b> o botão muda aletas, tubo e lastro até o foguete ficar com cerca de 1,6 calibre.</div></li>
         <li><div><b>Motor:</b> escolha um motor da biblioteca, importe um arquivo <code>.eng</code> ou projete o seu motor KNSU.</div></li>
         <li><div><b>Simulação:</b> veja apogeu, velocidades, a separação dos estágios e onde o foguete pousa com vento.</div></li>

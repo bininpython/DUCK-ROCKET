@@ -432,3 +432,89 @@ a.btn.primary{color:#000}a.btn.primary:hover{color:#fff}
 .kpi b{font-size:clamp(36px,3.3vw,54px);white-space:nowrap}
 #simKpis .kpi b{font-size:clamp(32px,2.7vw,46px)}
 @media(min-width:900px){#simKpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ================= ÁREA DE TRABALHO CAD ================= */
+:root{--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;--dim:#8fa3bf;--hdr:0px}
+.ws{display:grid;gap:14px;align-items:start;margin-top:14px;
+  grid-template-columns:270px minmax(0,1fr) 340px;grid-template-areas:"left vp right"}
+.ws-left{grid-area:left}.ws-right{grid-area:right;display:grid;gap:14px}.vp{grid-area:vp}
+.vp{position:sticky;top:calc(var(--hdr) + 10px);z-index:5;background:#000;border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;min-width:0}
+.vp::before,.vp::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none;z-index:2}
+.vp::before{left:-1px;top:-1px;border-left:2px solid var(--accent);border-top:2px solid var(--accent)}
+.vp::after{right:-1px;bottom:-1px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent)}
+.vp-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.09)}
+.vp-opts{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
+.vp[data-mode="lateral"] .vp-opts[data-for="lateral"],.vp[data-mode="cad"] .vp-opts[data-for="cad"],.vp[data-mode="3d"] .vp-opts[data-for="3d"]{display:flex}
+.vp-opts .check{min-height:32px;font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+.seg{display:inline-flex;border:1px solid rgba(255,255,255,.22)}
+.seg button{font:600 12px/1 var(--head);letter-spacing:.14em;text-transform:uppercase;color:#cfd3da;background:transparent;border:0;border-right:1px solid rgba(255,255,255,.14);padding:0 14px;min-height:34px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button:hover{color:#fff;background:rgba(255,255,255,.06)}
+.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:#fff;color:#000}
+.seg.small button{padding:0 9px;min-height:30px;font-size:11px;letter-spacing:.08em}
+.vp-body{position:relative;height:clamp(300px,52vh,620px);
+  background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/24px 24px,
+             linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px) 0 0/120px 120px,linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px) 0 0/120px 120px,#030507}
+.vp-body .vpv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vp-body .vpv[hidden]{display:none}
+#rocketSvg.vpv,#cadSvg.vpv{max-height:none;padding:10px 12px}
+#cad3d{cursor:grab;touch-action:none;outline:none}
+#cad3d:active{cursor:grabbing}
+#cad3d:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.vp-legend{position:absolute;left:10px;top:8px;display:flex;gap:14px;flex-wrap:wrap;font:500 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#7d8590;pointer-events:none}
+#cadSvg [data-go]{cursor:pointer}
+#cadSvg .hl{stroke:var(--accent)!important;fill:rgba(253,101,2,.18)!important}
+#cadSvg text.hl{fill:var(--accent)!important;stroke:none!important}
+#rocketSvg{color:#e9ecf1}
+.kpis.mini{margin:0;gap:0;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.09)}
+.kpis.mini .kpi{border:0;border-right:1px solid rgba(255,255,255,.09);padding:8px 12px;background:transparent}
+.kpis.mini .kpi:last-child{border-right:0}
+.kpis.mini .kpi::before{display:none}
+.kpis.mini .kpi b{font-size:clamp(20px,1.9vw,28px)}
+.kpis.mini .kpi span{font-size:10px;letter-spacing:.12em}
+.kpis.mini .kpi small{font-size:11px;margin-top:2px}
+.cols3.lower{margin-top:16px}
+/* otimizador */
+.opt{margin-top:16px}
+.opt-form{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:12px}
+.opt-groups{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.opt-groups .check{min-height:34px}
+.opt-prog{position:relative;height:28px;margin-top:12px;border:1px solid rgba(255,255,255,.14)}
+.opt-prog i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(253,101,2,.35),rgba(253,101,2,.7));transition:width .2s}
+.opt-prog span{position:relative;display:block;padding:0 10px;line-height:26px;font:500 12px var(--mono);color:#fff}
+.om-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border:1px solid rgba(255,255,255,.09);margin-top:12px}
+.om{padding:10px 12px;border-right:1px solid rgba(255,255,255,.09);position:relative}
+.om span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+.om b{display:block;font:400 20px var(--head);margin-top:4px;white-space:nowrap}
+.om b em{font-style:normal;color:var(--accent);margin:0 2px}
+.om b small{font-size:11px;color:var(--muted);margin-left:3px;letter-spacing:.06em}
+.om i{font:600 12px var(--mono);font-style:normal;color:var(--muted)}
+.om i.up{color:var(--ok)}.om i.dn{color:var(--bad)}
+.eyebrow{font-size:12px;letter-spacing:.16em;color:#cfd3da;margin:0}
+.optplan td small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-top:2px}
+.optplan td.to{color:#fff;font-weight:600}
+.optplan tr.done td{opacity:.55}
+@media(max-width:1280px){
+  .ws{grid-template-columns:270px minmax(0,1fr);grid-template-areas:"vp vp" "left right"}
+  .vp-body{height:clamp(260px,42vh,480px)}
+}
+@media(max-width:760px){
+  .ws{grid-template-columns:minmax(0,1fr);grid-template-areas:"vp" "right" "left";gap:10px}
+  .vp{top:0;margin:0 -12px}
+  .vp-body{height:34vh;min-height:220px}
+  .vp-bar{padding:6px 8px;gap:6px}
+  .vp-opts{margin-left:0}
+  .seg button{padding:0 10px}
+  .kpis.mini .kpi{padding:6px 8px}
+  .kpis.mini .kpi b{font-size:17px}
+  .kpis.mini .kpi small{display:none}
+  .vp-legend{display:none}
+}
+.kpis.mini .kpi span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){
+  #spin3{display:none}
+  .seg.small button{padding:0 7px;font-size:10px}
+  .vp-bar .seg button{min-height:30px}
+  .vp-body{height:30vh}
+  .kpis.mini .kpi span{font-size:9px;letter-spacing:.08em}
+}
