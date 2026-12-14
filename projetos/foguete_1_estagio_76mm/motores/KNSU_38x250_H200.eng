@@ -1,0 +1,17 @@
+;KNSU 38 mm x 250 mm - CURVA ESTIMADA (Duck Rocket). Substitua pela curva medida em teste estatico!
+;4 graos BATES 32x12x50 mm, ~242 g de KNSU (65/35), Isp entregue ~105 s
+KNSU-H200 38 250 P 0.242 0.470 DuckRocket
+   0.020 123.4
+   0.050 221.2
+   0.100 246.9
+   0.250 242.8
+   0.450 238.6
+   0.650 232.5
+   0.850 220.1
+   0.970 201.6
+   1.050 169.7
+   1.110 113.1
+   1.160 56.6
+   1.200 18.5
+   1.230 0.0
+;

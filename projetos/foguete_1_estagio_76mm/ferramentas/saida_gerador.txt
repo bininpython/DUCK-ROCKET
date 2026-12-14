@@ -1,0 +1,14 @@
+motor comercial: Cesaroni Technology Inc. H153  259 N.s  L=185 mm  m=304 g
+motor comercial: AeroTech H242T  244 N.s  L=152 mm  m=269 g
+KNSU H200: L=1200 mm  massa=2140 g (vazio 1898 g)  CG=782 mm  CP=919 mm  estab=1.80 cal (queima 2.29 cal)
+AeroTech H178DM: L=1200 mm  massa=1994 g (vazio 1817 g)  CG=765 mm  CP=919 mm  estab=2.02 cal (queima 2.45 cal)
+Cesaroni Technology Inc. H153: L=1200 mm  massa=1974 g (vazio 1830 g)  CG=762 mm  CP=919 mm  estab=2.06 cal (queima 2.41 cal)
+AeroTech H242T: L=1200 mm  massa=1939 g (vazio 1823 g)  CG=758 mm  CP=919 mm  estab=2.11 cal (queima 2.42 cal)
+SIM [KNSU H200 - sem vento (trilho 1,5 m)]: apogeu=512 m  vmax=108.5 m/s (Mach 0.32)  amax=107 m/s2  saida trilho=18.0 m/s  t_apogeu=10.3 s  v_abertura=11.5 m/s  v_descida=6.3 m/s  t_voo=91 s
+SIM [KNSU H200 - vento 3 m/s]: apogeu=503 m  vmax=108.4 m/s (Mach 0.32)  amax=107 m/s2  saida trilho=18.0 m/s  t_apogeu=10.2 s  v_abertura=15.2 m/s  v_descida=6.3 m/s  t_voo=89 s
+SIM [KNSU H200 - vento 5 m/s]: apogeu=496 m  vmax=108.1 m/s (Mach 0.32)  amax=107 m/s2  saida trilho=18.0 m/s  t_apogeu=10.1 s  v_abertura=16.0 m/s  v_descida=6.3 m/s  t_voo=88 s
+SIM [AeroTech H178DM - vento 3 m/s]: apogeu=645 m  vmax=127.4 m/s (Mach 0.38)  amax=100 m/s2  saida trilho=15.3 m/s  t_apogeu=11.5 s  v_abertura=16.8 m/s  v_descida=6.2 m/s  t_voo=115 s
+SIM [Cesaroni Technology Inc. H153 - vento 3 m/s]: apogeu=562 m  vmax=113.6 m/s (Mach 0.34)  amax=87 m/s2  saida trilho=15.2 m/s  t_apogeu=10.9 s  v_abertura=16.0 m/s  v_descida=6.2 m/s  t_voo=101 s
+SIM [AeroTech H242T - vento 3 m/s]: apogeu=528 m  vmax=110.5 m/s (Mach 0.33)  amax=100 m/s2  saida trilho=17.3 m/s  t_apogeu=10.4 s  v_abertura=15.9 m/s  v_descida=6.2 m/s  t_voo=95 s
+Salvo: /home/user/duck-rocket/projetos/foguete_1_estagio_76mm/Foguete_1_Estagio_76mm.ork (1241080 bytes)
+Recarregado OK: Duck Rocket 76 - 1 estagio, 1,20 m sims=6 avisos=Messages[]

@@ -1,0 +1,21 @@
+FERRAMENTAS DO DUCK ROCKET 76 (opcional: so para quem quer alterar o projeto)
+
+1) Pecas STL (OpenSCAD 2021 ou mais novo)
+   cd scad
+   openscad -D 'part="F10"' -o ../stl/foguete/F10.stl foguete_76mm.scad
+   openscad -D 'part="B01"' -o ../stl/base/B01.stl base_lancamento.scad
+   Espacador para motor mais curto (ex.: 191 mm):
+   openscad -D 'part="F14"' -D MOTOR_USE=191 -o F14_191.stl foguete_76mm.scad
+   Vistas: part="ALL" (foguete), "CORTE", "PECAS", e no base_lancamento.scad: "MONTAGEM", "BASE".
+
+2) Massas das pecas (volume do STL x 1,24 g/cm3) -> stl/massas.json
+   (o gerador do .ork le esse arquivo)
+
+3) Arquivo do OpenRocket (precisa do OpenRocket-23.09.jar e de tela, pois o banco de motores abre uma janela)
+   javac -cp OpenRocket-23.09.jar GerarOrk76.java
+   java -cp OpenRocket-23.09.jar:. GerarOrk76 <pasta_do_projeto> [lastro_em_gramas]
+   (no Windows troque ":" por ";")
+   Saida: Foguete_1_Estagio_76mm.ork + saida_gerador.txt + voo_knsu_sem_vento.csv
+
+4) Desenhos tecnicos e grafico do voo (Python 3 + numpy + matplotlib)
+   python3 desenhos.py <pasta_do_projeto>
